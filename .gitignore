@@ -11,9 +11,23 @@ data/*/*
 logs/*
 !logs/README.md
 
+# Claude Code agents, skills and settings: local to this machine only
+.claude/
+
 # Python
 .venv/
 __pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
 
-# Local secrets
+# Local secrets (.env.example is committed)
 .env
+.env.*
+!.env.example
+
+# Editor and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

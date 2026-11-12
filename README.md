@@ -45,7 +45,6 @@ kb/         fictional company documents the assistant can quote
 tests/      automated checks
 logs/       audit log of questions and answers (not committed)
 docs/       project-description/ (specs, Vietnamese; start with datapulse.md), adr/, api-docs/
-deck/       solution deck
-```
+deck/       solution deck```
 
 Each folder has its own README listing its files.
