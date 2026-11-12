@@ -1,0 +1,14 @@
+# docs/project-description/
+
+Project documents, written in Vietnamese. Start with `datapulse.md`; its header gives the reading order.
+
+| File | Purpose |
+|---|---|
+| `datapulse.md` | Main document: problem, design, application plan, timeline |
+| `milo2-thuc-te-va-voice.md` | Vietnam market context, related Nestlé use cases, voice layer, pilot plan |
+| `dac-ta-san-pham.md` | Product spec: features, priorities, acceptance criteria |
+| `tu-dien-chi-so.md` | Glossary, metric definitions, baselines, cause-to-action table |
+| `dac-ta-du-lieu-demo.md` | Synthetic data spec: files, columns, planted anomalies |
+| `demo-tro-ly-giong-noi.md` | Demo design: voice assistant, tools, script (stack parts are a draft) |
+| `moi-truong-va-cong-cu.md` | Setup checklist and folder layout (library list is a draft) |
+| `datastorm-so-sanh.md` | Comparison with our earlier FMCG project |

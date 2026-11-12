@@ -1,0 +1,3 @@
+# config/
+
+Settings that change between environments (demo, pilot), so switching provider is a config change rather than a code change. Examples: which language model and speech service to use, confidence-gate threshold, paths. Secrets do not go here; they live in `.env` (see `.env.example`). Empty for now.
