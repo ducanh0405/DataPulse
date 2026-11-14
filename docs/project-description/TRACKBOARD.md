@@ -1,0 +1,211 @@
+# MILO-2 trackboard
+
+Last updated: 13 Nov 2026 (night). Mark a task done by changing `[ ]` to `[x]`.
+
+Two people: **Bảo** and **Đức Anh**. "milo2" below means Bảo's earlier local folder; everything from it except the transcript and slides is now in this repo. The work list below gives every piece of work an ID (A1, B4, …), where it comes from, an owner and a state. Đức Anh has not yet confirmed the split.
+
+Fixed dates: early submission 16 Nov 23:59 ICT, final deadline 22 Nov 23:59 ICT (applications stay editable until then). Other dates are our own targets.
+
+| Part | What | Owner | Status |
+|---|---|---|---|
+| — | Research | Bảo | Done (12 Nov) |
+| — | Synthetic data | Bảo | Done (13 Nov) |
+| — | Questions to Nestlé | Bảo | Sent 13 Nov; waiting for answers |
+| — | Team setup and decisions | Both | Partly decided |
+| A | Shared base | Both | Not started |
+| B | Morning check | Đức Anh | Not started; Đức Anh writes his own plan |
+| C | Questions | Bảo | Not started |
+| D | Voice | Bảo | Not started |
+| E | Proof and proposal | Both | Not started |
+
+Nothing in parts A to E starts without Bảo's go-ahead for Bảo's items.
+
+## Team setup and decisions
+
+- [x] Match DataPulse against the 28 use cases (`docs/research/research_report.md` §10)
+- [x] Agree the product shape: the two pipelines (both, 13 Nov)
+- [x] Agree the proposal approach: real problems shown end to end with the product (both, 13 Nov)
+- [x] Write the newcomer overview: `README.md`
+- [x] D1 one repo in the end; merge only when Bảo says so (Bảo, 13 Nov)
+- [x] D2 use milo2's synthetic data, unchanged before the first submission (Bảo, 13 Nov)
+- [x] D3 build order: morning check, questions by text, voice (13 Nov)
+- [x] D5 use cases: MILO-2 primary, SC-3 and CMS-1 sections (13 Nov)
+- [x] D6 work split with owners per piece of work (Bảo, 13 Nov)
+- [x] Check the synthetic data against the three headline examples (`data/README.md`, status log)
+- [x] Confirm an early submission can be edited afterwards: yes (briefing 01:14:51)
+- [ ] Đức Anh confirms D1, D2, D3, D5, D6 and the work list
+- [ ] D4 tools: left open; blocks all building
+- [ ] D7 issue file format: left open; blocks C2, B10, B11
+- [ ] Đức Anh writes his own plan for the morning check, including how flagging works underneath (`README.md` §10, item 4)
+- [ ] Decide where shared code lives until the merge
+- [ ] Decide whether to submit early on 16 Nov
+- [ ] Choose new names for "Watch" and "Ask"
+- [ ] Get collaborator access to the DataPulse repo
+- [x] Reduce the Markdown files from 14 to 7 kept up to date, plus frozen sources (13 Nov)
+- [x] Remove the old morning check plan; Đức Anh decides his own (13 Nov)
+- [x] Write the merge plan (`README.md` §12)
+- [x] Move the overview, task board, assistant rules and research documents into the DataPulse repo, on branch `merge-milo2-docs` (13 Nov)
+- [ ] Đức Anh reviews and merges that branch
+- [x] Move the data generator, its settings and the data description; output re-generated and checked identical (13 Nov)
+- [ ] After the merge: `STATUS.md`, decision records, matching `CLAUDE.md` and `AGENTS.md`
+- [ ] Settle the briefing date (DataPulse's design says 11 Nov, the research notes 12 Nov)
+
+## Phase 1 — Research (done)
+
+- [x] Transcribe the 12 Nov briefing and pull key slides
+- [x] Briefing notes with timestamps
+- [x] Domain research (FMCG, Vietnam market, Milo, Microsoft tools)
+- [x] Draft metric spec and driver tree
+- [x] Assumptions register
+- [x] Open questions for Nestlé, prioritised
+- [x] Consolidated research report
+
+## Questions to Nestlé (runs alongside everything)
+
+- [x] Find the channels named in the briefing: BeyondPilot, WhatsApp group (link decoded from the closing slide), support email (address unverified)
+- [x] Draft the formal email and the WhatsApp message
+- [x] Join the WhatsApp group
+- [x] Send the email and post the WhatsApp message (13 Nov)
+- [ ] Find out where on BeyondPilot use-case questions are posted
+- [ ] Read Nestlé's written answers, expected around Sun 15 Nov
+- [ ] Update Parts 1, 2 and 3 of `docs/research/assumptions_register.md` together for each answer
+- [ ] Attend Final Briefing Day (19 or 20 Nov, tentative)
+
+## Phase 2 — Synthetic data (done)
+
+Output: `scripts/make_data.py`, `config/` (settings and planted incidents), `data/raw/`, `data/answer_key/`. Schema in `data/README.md`.
+
+- [x] Decide the data shape: 6 regions, 4 channels (TT, MT, eCommerce, OOH), 7 SKUs, 1 Jan 2024 to 12 Nov 2026
+- [x] Daily sales, distribution, rate of sale and price (150,768 rows)
+- [x] Daily sell-in and distributor stock for TT
+- [x] Monthly penetration and share, each with its publication date
+- [x] Tết and school-year seasonality
+- [x] Promotions calendar (109 promotions) and planned price changes
+- [x] Plant incidents: 19, three still open on the last day
+- [x] Separate answer key for the incidents, plus a list of normal events that must not be flagged
+- [x] Label every file as synthetic
+- [x] Sanity check: generator self-checks pass; Tết, stock-out, late load and share patterns inspected by hand
+- [x] Design rationale for the proposal: `data/README.md`, Part 2
+
+Carried forward: every level in the data is a placeholder; settings change when Nestlé answers.
+
+## Work list
+
+Every piece of work is listed once, with the pipeline step or document it comes from, and one owner. "Step" refers to a box in the two pipelines (`README.md` §6). "F" numbers are the features in DataPulse's product spec (`dac-ta-san-pham.md`). Days are rough estimates, not measurements. Change the State column as work moves: Not started, In progress, Done.
+
+### Part A — Shared base (both pipelines stand on it)
+
+| ID | Work | Comes from | Owner | Days | State |
+|---|---|---|---|---|---|
+| A1 | Synthetic data and answer key | `scripts/make_data.py`, `config/`, `data/` | Bảo | — | Done |
+| A2 | Metric list: each number's Vietnamese and English name, other names people use, formula, allowed filters, how often it updates; mapped to the real columns | Ask step "Validate"; F2; DataPulse `tu-dien-chi-so.md`; `docs/research/assumptions_register.md` Part 3 | Bảo | 0.5 | Not started |
+| A3 | Loader: reads the data files into one place for both pipelines | Step "Load" in both; F1 | Đức Anh | 0.25 | Not started |
+| A4 | Record of every alert and every answer, traceable to source rows | Step "Audit log" in both; F13 | Bảo | 0.25 | Not started |
+| A5 | "Sure enough?" rule: when to send, when to stay silent, when to refuse | Step "Gate" in both; DataPulse `datapulse.md` §3 | Đức Anh | 0.5 | Not started |
+
+### Part B — Morning check (the first pipeline)
+
+The rows below are what the morning check has to deliver, taken from the agreed pipeline. **How it is built, in what order, and whether the rows are split differently is Đức Anh's decision**; he writes his own plan. The days are placeholders until he does.
+
+| ID | Work | Comes from | Owner | Days | State |
+|---|---|---|---|---|---|
+| B1 | Quality check: missing days, days loaded twice, impossible values; on failure stop and report a data problem | Step "Quality check"; F1 | Đức Anh | 0.5 | Not started |
+| B2 | Day-by-day runner that sees only the past, and the normal level for each series: weekday, Tết by lunar date, school calendar, recorded promotions, price changes | Step "Compare"; F3 | Đức Anh | 1 | Not started |
+| B3 | Scoring against the answer key, built before the flagging rules | Answer key (`data/answer_key/`) | Đức Anh | 0.5 | Not started |
+| B4 | Flagging unusual moves: one-day, several-day, slow drift | Step "Flag"; F3 | Đức Anh | 1 | Not started |
+| B5 | Cause split: fewer shops buying, less sold per shop, or price; then by region, channel, product | Step "Explain"; F4 | Đức Anh | 0.5 | Not started |
+| B6 | Merge related alerts into one issue, rank by money at stake, write the daily issue file | Step "Morning brief" | Đức Anh | 0.5 | Not started |
+| B7 | Suggested next step for each kind of cause, from a fixed table | Step "Morning brief"; F5; DataPulse `tu-dien-chi-so.md` §4 | Đức Anh | 0.25 | Not started |
+| B8 | Monthly share and penetration handled apart from daily numbers, always shown "as of" their period | Slow numbers are monthly (`CLAUDE.md`, facts) | Đức Anh | 0.25 | Not started |
+| B9 | Early warning when distributor stock is running out (the SC-3 part) | `data/README.md` fit check; `README.md` §8 | Đức Anh | 0.5 | Not started |
+| B10 | Brief on screen: at most three issues, each with cause, evidence, suggested step | Step "Morning brief"; F6 | Đức Anh | 0.75 | Not started |
+| B11 | Wording of alerts by the language model, and a check that every figure in the text matches the computed one; Vietnamese and English | milo2 Phase 4; rule "numbers from code, words from the model" | Đức Anh | 1 | Not started |
+
+### Part C — Questions (the second pipeline)
+
+| ID | Work | Comes from | Owner | Days | State |
+|---|---|---|---|---|---|
+| C1 | Number lookup: one tested function that answers "this number, this period, these filters, compared with what" | Step "Run tool"; F7 | Bảo | 1 | Not started |
+| C2 | "Why did it change?": calls the cause split from B5 for any region, channel or product | Step "Run tool"; F4 | Bảo | 0.5 | Not started; needs B5 |
+| C3 | Understanding the question: the model picks a tool and fills in a form; follow-up questions keep the earlier context | Step "Understand"; F7 | Bảo | 0.75 | Not started |
+| C4 | Refusals with a reason: outside the project's data, unknown metric or filter, weak evidence | Steps "Refuse"; F12 | Bảo | 0.25 | Not started |
+| C5 | Chart rules written in code: line over time, bars by category, waterfall for causes, one big number | Step "Answer"; F8 | Bảo | 0.5 | Not started |
+| C6 | Chat screen: what was understood, the answer, table, chart, source | Step "Answer"; F7 | Bảo | 0.5 | Not started |
+| C7 | Fictional company documents (brand plan, promotion calendar, region list, metric definitions) and questions about them, answered with the document name | F9; DataPulse `dac-ta-du-lieu-demo.md` §6 | Bảo | 0.5 | Not started |
+| C8 | On-demand report, such as a weekly page for one region | F11 | Bảo | 0.5 | Optional; first to be cut |
+
+### Part D — Voice
+
+| ID | Work | Comes from | Owner | Days | State |
+|---|---|---|---|---|---|
+| D1 | Spoken question to text, in Vietnamese; shows "what I understood" before answering | Step "Speech to text"; F10 | Bảo | 0.5 | Not started |
+| D2 | Short spoken answer | Step "Answer"; F10 | Bảo | 0.5 | Not started |
+
+### Part E — Proof and proposal
+
+| ID | Work | Comes from | Owner | Days | State |
+|---|---|---|---|---|---|
+| E1 | Final scorecard: thresholds set on 2025 only, 2026 scored once, second random seed; misses reported | Answer key; `README.md` §11 (risk of tuning to our own key) | Đức Anh | 0.5 | Not started |
+| E2 | Demo put online with a link | Submission form | Đức Anh | 0.25 | Not started |
+| E3 | Demo script and video, about three minutes | DataPulse `demo-tro-ly-giong-noi.md` §6 | Bảo | 1 | Not started |
+| E4 | Proposal: the problem, the examples with their basis, how the product solves each | `README.md` §3, §7; `docs/research/` | Bảo | 1 | Not started |
+| E5 | Proposal: CMS-1 section | `docs/research/research_report.md` §10 | Bảo | 0.25 | Not started |
+| E6 | Proposal: SC-3 section | `data/README.md` fit check; B9 | Đức Anh | 0.25 | Not started |
+| E7 | Proposal: measured results | E1 | Đức Anh | 0.25 | Not started |
+| E8 | Proposal: running cost and indicative pricing | Briefing: cost is "one of the biggest measures" | Đức Anh | 0.25 | Not started |
+| E9 | Proposal: pilot plan, data protection | DataPulse `milo2-thuc-te-va-voice.md` §5; `datapulse.md` §7 | Đức Anh | 0.25 | Not started |
+| E10 | Assemble the PDF, fill the form, submit; early on 16 Nov, final on 21 Nov | Programme rules | Bảo | 0.5 | Not started |
+| E11 | Follow up Nestlé's answers and update the assumptions | `docs/research/assumptions_register.md` Part 2 | Bảo | as needed | Waiting |
+
+### Totals
+
+| | Bảo | Đức Anh |
+|---|---|---|
+| Part A | 0.75 | 0.75 |
+| Part B | — | 6.75 |
+| Part C | 4 (4.5 with C8) | — |
+| Part D | 1 | — |
+| Part E | 2.75 | 1.75 |
+| **Total** | **8.5** | **9.25** |
+
+Đức Anh is slightly heavier. If either side falls behind, the first things to move are B10 (brief on screen, to Bảo) or C7 (company documents, to Đức Anh).
+
+## The contract between the two halves
+
+D7 is open, so nothing here is fixed. It has to be settled before both sides build in parallel, because C2 and B10 both read what B5 and B6 produce.
+
+1. **Data schema:** `data/README.md` as it stands.
+2. **Issue file (B6):** one file per run day. Fields to agree: issue id, metric, scope (region, channel, product), period, size of the move, money at stake, cause split, evidence, confidence, suggested action, source rows.
+3. **Functions:** the number lookup (C1) and the cause split (B5).
+4. **Metric list (A2):** column names from the data schema.
+
+What can start before D7 is settled: A2 and C1 need only the data; B1 to B3 need only the data and the answer key.
+
+The data generator is in this repo, so each person runs `python3 scripts/make_data.py` and builds against identical data.
+
+## Day by day
+
+Dates are targets, not commitments, and assume both accept the split.
+
+| Day | Bảo | Đức Anh | Together |
+|---|---|---|---|
+| Fri 13 | Finish the milo2 folder | — | — |
+| Sat 14 | A2, C1 | A3, B1, B2, B3 | Settle D4 and D7. Send Đức Anh the data |
+| Sun 15 | C3, C4, C5, C6 by text | B4, B5, B6; first scorecard | Read Nestlé's answers if they arrive |
+| Mon 16 | C2; A4; E4 first version; E10 | A5, B10, E2 | **Early submission by 23:59** |
+| Tue 17 | C7; D1 | B7, B8, B9 | — |
+| Wed 18 | D2; E5 | B11 | — |
+| Thu 19 | Run the demo script twice by voice without error | E1; apply feedback | Final Briefing Day (19 or 20 Nov, tentative). Feature freeze at night |
+| Fri 20 | E3 | E6, E7, E8, E9 | Review each other's part |
+| Sat 21 | E4 final; E10 | Final check of the demo link | **Submit; status must read "Submitted"** |
+| Sun 22 | — | — | Spare day. Deadline 23:59 |
+
+## What gets cut if time runs short, in this order
+
+1. On-demand report ("make a weekly report for the Mekong region").
+2. Spoken answers (keep spoken questions).
+3. Questions about company documents.
+4. SC-3 in the demo (keep its section in the PDF).
+5. Spoken questions (keep text).
+
+Never cut: the morning brief from real engine output, the scorecard, asking by text with refusals, the synthetic-data label on every screen.

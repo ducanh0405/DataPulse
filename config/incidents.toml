@@ -1,0 +1,284 @@
+# Planted incidents. This file is the INPUT to the generator; the answer key
+# (data/answer_key/incidents.csv) is written from it with the computed VND effect.
+# The detection engine must never read this file or the answer key.
+#
+# Fields
+#   type          stockout | delisting | competitor_promo | pricing_error | price_increase |
+#                 activation | slow_fade | disruption | late_load | duplicate_load | sell_in_load | panel
+#   regions / channels / skus   lists; ["*"] = all. `segment` may replace `skus`.
+#   m_buy / m_drop / m_price    multipliers on outlets buying, units per buying outlet, net price
+#   shape         "step" (default) or "ramp" (drifts from 1 to the multiplier over the window)
+#   recovery_days days to return to normal after `end`
+#   true_driver   distribution | rate_of_sale | price | pipeline | data_quality | penetration
+
+# ---------------- 2025 (history, for back-testing) ----------------
+
+[[incident]]
+id = "I01"
+type = "stockout"
+title = "Distributor stock-out, Mekong Delta TT, RTD cartons"
+start = 2025-03-17
+end = 2025-03-23
+regions = ["Mekong"]
+channels = ["TT"]
+skus = ["RTD-180", "RTD-110"]
+m_buy = 0.30
+recovery_days = 3
+supply_block = true
+true_driver = "distribution"
+explanation = "Distributor ran out of stock; most outlets could not be supplied. Distributor stock cover fell to zero in the days before."
+
+[[incident]]
+id = "I02"
+type = "competitor_promo"
+title = "Competitor A promotion, Hanoi MT, ready-to-drink"
+start = 2025-05-05
+end = 2025-05-25
+regions = ["Hanoi"]
+channels = ["MT"]
+segment = "RTD"
+m_buy = 0.95
+m_drop = 0.80
+recovery_days = 5
+competitor = "Competitor A"
+true_driver = "rate_of_sale"
+explanation = "Stores still stocked Milo but each sold less while a competitor ran a deep promotion. Shows later as share gained by Competitor A."
+
+[[incident]]
+id = "I03"
+type = "pricing_error"
+title = "Wrong price live on eCommerce, powder tin 400 g"
+start = 2025-07-08
+end = 2025-07-10
+regions = ["*"]
+channels = ["eCommerce"]
+skus = ["PWD-TIN400"]
+m_price = 0.70
+m_drop = 2.2
+true_driver = "price"
+explanation = "Net price fell about 30% with no promotion in the calendar; volume jumped. Unplanned discount."
+
+[[incident]]
+id = "I04"
+type = "late_load"
+title = "Late data load, Central TT (one day missing, next day double)"
+start = 2025-08-19
+end = 2025-08-20
+regions = ["Central"]
+channels = ["TT"]
+skus = ["*"]
+true_driver = "data_quality"
+explanation = "Not a business event. One day's sales arrived a day late: zero on the first day, two days' worth on the next."
+
+[[incident]]
+id = "I05"
+type = "sell_in_load"
+title = "Quarter-end loading, North TT, powder bag and tin"
+start = 2025-09-29
+end = 2025-09-30
+regions = ["North"]
+channels = ["TT"]
+skus = ["PWD-BAG285", "PWD-TIN400"]
+extra_cover_days = 18
+true_driver = "pipeline"
+explanation = "Sell-in to the distributor jumped while sales to outlets stayed flat: stock moved into the pipeline, not real growth."
+
+[[incident]]
+id = "I06"
+type = "delisting"
+title = "Lost listing, Southeast MT, can 240 ml"
+start = 2025-10-13
+end = 2025-11-23
+regions = ["Southeast"]
+channels = ["MT"]
+skus = ["RTD-CAN240"]
+m_buy = 0.45
+recovery_days = 14
+true_driver = "distribution"
+explanation = "More than half the stores stopped ordering the can at the same time and stayed out for six weeks: a chain dropped the listing."
+
+[[incident]]
+id = "I07"
+type = "disruption"
+title = "Flooding, Central region, all channels"
+start = 2025-10-27
+end = 2025-10-31
+regions = ["Central"]
+channels = ["*"]
+skus = ["*"]
+m_buy = 0.40
+recovery_days = 4
+true_driver = "distribution"
+explanation = "Outlets across every channel and product in one region could not be served for five days: a regional disruption, not a product issue."
+
+# ---------------- 2026 ----------------
+
+[[incident]]
+id = "I08"
+type = "stockout"
+title = "Distributor stock-out, North TT, powder sachet"
+start = 2026-03-23
+end = 2026-03-31
+regions = ["North"]
+channels = ["TT"]
+skus = ["PWD-SACH22"]
+m_buy = 0.25
+recovery_days = 3
+supply_block = true
+true_driver = "distribution"
+explanation = "Distributor ran out of sachets for nine days; outlets could not be supplied."
+
+[[incident]]
+id = "I09"
+type = "price_increase"
+title = "Unplanned price rise passed on by distributor, Mekong Delta TT"
+start = 2026-04-13
+end = 2026-05-03
+regions = ["Mekong"]
+channels = ["TT"]
+skus = ["RTD-180", "RTD-180LS"]
+m_price = 1.08
+m_drop = 0.86
+recovery_days = 3
+true_driver = "price"
+explanation = "Net price rose about 8% with no list-price change on record; outlets bought less per order. Value looks almost flat, volume is down."
+
+[[incident]]
+id = "I10"
+type = "competitor_promo"
+title = "Competitor A promotion, HCMC MT, ready-to-drink"
+start = 2026-06-08
+end = 2026-06-28
+regions = ["HCMC"]
+channels = ["MT"]
+segment = "RTD"
+m_buy = 0.96
+m_drop = 0.78
+recovery_days = 5
+competitor = "Competitor A"
+true_driver = "rate_of_sale"
+explanation = "Stores still stocked Milo but each sold less for three weeks while a competitor promoted."
+
+[[incident]]
+id = "I11"
+type = "activation"
+title = "Unrecorded school event, Hanoi OOH (sales up)"
+start = 2026-05-11
+end = 2026-05-17
+regions = ["Hanoi"]
+channels = ["OOH"]
+skus = ["RTD-180", "RTD-110"]
+m_buy = 1.15
+m_drop = 1.60
+true_driver = "rate_of_sale"
+explanation = "Sales rose sharply for a week with nothing in the promotion calendar: an activity that was not recorded. Good news worth explaining and repeating."
+
+[[incident]]
+id = "I12"
+type = "duplicate_load"
+title = "Duplicated data load, Southeast eCommerce"
+start = 2026-07-14
+end = 2026-07-14
+regions = ["Southeast"]
+channels = ["eCommerce"]
+skus = ["*"]
+true_driver = "data_quality"
+explanation = "Not a business event. One day was loaded twice: every product exactly doubled, price unchanged."
+
+[[incident]]
+id = "I13"
+type = "slow_fade"
+title = "Slow loss of outlets, HCMC TT, reduced-sugar carton"
+start = 2026-07-20
+end = 2026-09-13
+regions = ["HCMC"]
+channels = ["TT"]
+skus = ["RTD-180LS"]
+m_buy = 0.70
+shape = "ramp"
+recovery_days = 28
+true_driver = "distribution"
+explanation = "Outlets buying the product drifted down by 30% over eight weeks. No single day looks unusual; the trend does."
+
+[[incident]]
+id = "I14"
+type = "competitor_promo"
+title = "Competitor B back-to-school promotion, Hanoi and North TT, ready-to-drink"
+start = 2026-09-07
+end = 2026-09-27
+regions = ["Hanoi", "North"]
+channels = ["TT"]
+segment = "RTD"
+m_buy = 0.93
+m_drop = 0.85
+recovery_days = 5
+competitor = "Competitor B"
+true_driver = "rate_of_sale"
+explanation = "Hidden inside the back-to-school peak: sales rose, but less than the season should deliver, because a competitor promoted."
+
+[[incident]]
+id = "I15"
+type = "sell_in_load"
+title = "Quarter-end loading, HCMC TT, carton 180 ml"
+start = 2026-09-28
+end = 2026-09-29
+regions = ["HCMC"]
+channels = ["TT"]
+skus = ["RTD-180"]
+extra_cover_days = 15
+true_driver = "pipeline"
+explanation = "Sell-in jumped at quarter end while sales to outlets stayed flat: pipeline stocking, not growth."
+
+[[incident]]
+id = "I16"
+type = "delisting"
+title = "Lost listing, Hanoi MT, powder bag 285 g (still open)"
+start = 2026-10-05
+end = 2026-11-12
+regions = ["Hanoi"]
+channels = ["MT"]
+skus = ["PWD-BAG285"]
+m_buy = 0.50
+true_driver = "distribution"
+explanation = "Half the stores stopped ordering the bag on the same day and have not come back."
+
+[[incident]]
+id = "I17"
+type = "stockout"
+title = "Distributor stock-out, Southeast TT, RTD cartons (still open)"
+start = 2026-11-06
+end = 2026-11-12
+regions = ["Southeast"]
+channels = ["TT"]
+skus = ["RTD-180", "RTD-180LS", "RTD-110"]
+m_buy = 0.30
+supply_block = true
+true_driver = "distribution"
+explanation = "Distributor is out of stock on three carton products; most outlets cannot be supplied. Stock cover hit zero just before sales fell."
+
+[[incident]]
+id = "I18"
+type = "pricing_error"
+title = "Unplanned deep discount, HCMC MT, can 240 ml (still open)"
+start = 2026-11-10
+end = 2026-11-12
+regions = ["HCMC"]
+channels = ["MT"]
+skus = ["RTD-CAN240"]
+m_price = 0.75
+m_drop = 1.80
+true_driver = "price"
+explanation = "Net price fell about 25% with no promotion in the calendar; volume jumped. Margin is being given away."
+
+# ---------------- Slow data ----------------
+
+[[incident]]
+id = "S01"
+type = "panel"
+title = "Fewer households buying RTD, urban, three reads in a row"
+start = 2026-07-31
+end = 2026-09-30
+area = "Urban 4 cities"
+segments = { RTD = [-0.9, -1.7, -2.4], "Total Milo" = [-0.6, -1.1, -1.6] }
+true_driver = "penetration"
+explanation = "Penetration fell three reads running while buyers' frequency held: Milo is losing buyers, not being bought less often."

@@ -13,3 +13,4 @@ Project documents, written in Vietnamese. Start with `datapulse.md`; its header 
 | `demo-tro-ly-giong-noi.md` | Demo design: voice assistant, tools, script (stack parts are a draft) |
 | `moi-truong-va-cong-cu.md` | Setup checklist and folder layout (library list is a draft) |
 | `datastorm-so-sanh.md` | Comparison with our earlier FMCG project |
+| `TRACKBOARD.md` | Bảo's task board draft, imported for review |
