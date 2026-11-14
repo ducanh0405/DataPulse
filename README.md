@@ -38,16 +38,31 @@ Related Nestlé use cases: SC-3 and SALES-2 (feed the metrics), NH-2 (explains s
 ## Folder structure
 
 ```
-app/        Python core and API (planned; empty)
-dashboard/  user interface: wireframes only for now; technology not chosen
-config/     settings per environment (demo, pilot)
-scripts/    data generation script
-data/       raw/ interim/ processed/ layers; files not committed
-kb/         fictional company documents the assistant can quote
-tests/      automated checks
-logs/       audit log of questions and answers (not committed)
-docs/       project-description/ (specs, Vietnamese; start with datapulse.md), adr/, api-docs/
-deck/       solution deck
+.github/workflows/        CI: ruff and pytest on every push
+app/                      Python core and API; module plan in app/README.md (no modules yet)
+config/                   settings per environment (demo, pilot); empty so far
+dashboard/                user interface; only wireframes/ (8 images) for now, technology not chosen
+data/                     raw/ interim/ processed/ layers; files not committed
+deck/                     solution deck (datapulse-deck.html)
+docs/
+  project-description/    specs (Vietnamese), architecture, roadmap, wireframes; start with datapulse.md
+  adr/                    architecture decision records 0001 to 0005
+  api-docs/               API contract, version 1
+kb/                       fictional company documents (planned)
+logs/                     audit log of questions and answers (not committed)
+scripts/                  one-off scripts (data generator not written yet)
+tests/                    automated checks (smoke test only so far)
 ```
 
-Each folder has its own README listing its files.
+Files in the root:
+
+```
+pyproject.toml           dependencies and tool settings; the single dependency file
+uv.lock                  locked dependency versions
+.pre-commit-config.yaml  checks that run before each commit
+.env.example             names of the environment variables, no values
+.gitignore               files git ignores
+CONTRIBUTING.md          workflow and project rules
+```
+
+Each folder has its own README listing its files, except `.github/` and `deck/`.
