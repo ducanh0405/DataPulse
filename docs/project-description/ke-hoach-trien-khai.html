@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lộ trình triển khai DataPulse</title>
+<script>document.documentElement.classList.add('js');</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #F6F5F0;
+  --ink: #1F1D1A;
+  --muted: #6B665E;
+  --hair: #D9D5CB;
+  --rust: #A8521A;
+  --ink-45: #959490;
+  --f-head: 'Space Grotesk', system-ui, sans-serif;
+  --f-body: 'Inter', system-ui, sans-serif;
+  --label: 280px;
+}
+* { box-sizing: border-box; }
+::selection { background: var(--rust); color: var(--paper); }
+html { background: var(--paper); }
+body { margin: 0; font: 400 17px/1.6 var(--f-body); color: var(--ink); font-variant-numeric: tabular-nums; -webkit-text-size-adjust: 100%; }
+@media (min-width: 900px) { body { font-size: 18px; } }
+a { color: var(--ink); text-underline-offset: .2em; }
+:focus-visible { outline: 2px solid var(--rust); outline-offset: 3px; }
+.page { max-width: 1120px; margin: 0 auto; padding: 56px 24px 96px; }
+@media (min-width: 900px) { .page { padding: 96px 48px 128px; } }
+
+h1, h2, h3 { margin: 0; font-family: var(--f-head); font-weight: 500; text-wrap: balance; }
+h1 { font-size: clamp(34px, 6vw, 60px); line-height: 1.05; letter-spacing: -.015em; }
+h2 { font-size: clamp(26px, 3.4vw, 34px); line-height: 1.15; letter-spacing: -.01em; }
+h3 { font-size: 20px; line-height: 1.25; }
+p { margin: 0; max-width: 72ch; }
+.lead { margin-top: 24px; color: var(--ink); }
+.sec { margin-top: 88px; }
+.sec > h2 { margin-bottom: 24px; }
+
+/* timeline */
+.tl { position: relative; margin-top: 56px; padding-top: 30px; }
+.cols { display: none; }
+.head { display: none; }
+.rows { margin: 0; padding: 0; list-style: none; }
+.rows li { border-top: 1px solid var(--hair); }
+.rows li:last-child { border-bottom: 1px solid var(--hair); }
+.bt { display: grid; grid-template-columns: 1fr auto; column-gap: 16px; row-gap: 8px; align-items: baseline; width: 100%; padding: 12px 0 14px; margin: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.nm { font: 500 16px/1.3 var(--f-head); display: flex; gap: 12px; }
+.nm .n { flex: none; width: 1.6em; font-weight: 700; }
+.dt { font-size: 15px; color: var(--muted); white-space: nowrap; }
+.bar { grid-column: 1 / -1; align-self: center; height: 8px; background: var(--ink); transition: background-color 150ms ease-out, opacity 150ms ease-out, height 150ms ease-out, outline-color 150ms ease-out; }
+.bar.lite { background: var(--ink-45); }
+.bar.open { background: none; border: 2px dashed var(--muted); }
+
+.legend { margin-top: 16px; font-size: 15px; color: var(--muted); }
+.legend i { display: inline-block; width: 24px; height: 8px; margin: 0 6px 1px 0; vertical-align: middle; background: var(--ink); }
+.legend .l-lite { background: var(--ink-45); }
+.legend .l-open { height: 10px; background: none; border: 2px dashed var(--muted); }
+.legend .s { white-space: nowrap; }
+
+@media (min-width: 900px) {
+  .cols { display: grid; position: absolute; top: 0; bottom: 0; left: var(--label); right: 0; grid-template-columns: repeat(9, 1fr); pointer-events: none; }
+  .cols span { border-left: 1px solid var(--hair); position: relative; }
+  .cols span:first-child { border-left: 2px solid var(--rust); }
+  .cols b { position: absolute; top: 0; left: 8px; font: 600 14px/1.2 var(--f-body); color: var(--rust); white-space: nowrap; }
+  .head { display: grid; grid-template-columns: var(--label) repeat(9, 1fr); padding: 6px 0 8px; font: 500 16px/1.2 var(--f-head); }
+  .head span:not(:first-child) { padding-left: 8px; }
+  .head span:first-child { color: var(--muted); font-family: var(--f-body); font-weight: 400; font-size: 15px; }
+  .bt { grid-template-columns: var(--label) repeat(9, 1fr); column-gap: 0; row-gap: 0; align-items: center; padding: 10px 0; min-height: 48px; }
+  .dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .bar { grid-column: calc(var(--s) + 1) / span var(--n); grid-row: 1; height: 18px; margin: 0 3px; position: relative; z-index: 1; }
+}
+
+/* selection state, screen only */
+@media screen {
+  .bt:hover .nm { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; }
+  .bt.is-dim .bar { opacity: .35; }
+  .bt.is-sel .bar { background: var(--rust); border-color: var(--rust); height: 14px; }
+  .bt.is-sel .bar.open { outline: 2px dashed var(--paper); outline-offset: -6px; }
+  .bt.is-sel .nm .n { color: var(--rust); }
+  .bt.is-pre .bar { outline: 2px solid var(--rust); outline-offset: 2px; }
+}
+@media screen and (min-width: 900px) {
+  .bt.is-sel .bar { height: 28px; }
+}
+
+/* detail panel */
+.detail { margin: 40px 0 0; padding: 0; list-style: none; border-top: 2px solid var(--ink); }
+html.js .step:not(.on) { display: none; }
+.step { padding-top: 28px; }
+.step h2 { display: flex; gap: 16px; align-items: baseline; font-size: clamp(24px, 3vw, 30px); }
+.step h2 .n { font-weight: 700; min-width: 1.4em; }
+.when { margin-top: 6px; color: var(--muted); }
+.step dl { margin: 24px 0 0; }
+.step dl > div { display: grid; grid-template-columns: 1fr; gap: 2px; padding: 14px 0; border-top: 1px solid var(--hair); }
+.step dl > div:last-child { border-bottom: 1px solid var(--hair); }
+.step dt { font: 600 15px/1.5 var(--f-body); color: var(--muted); }
+.step dd { margin: 0; max-width: 60ch; }
+@media (min-width: 900px) {
+  .step dl > div { grid-template-columns: 200px 1fr; gap: 24px; }
+  .step dt { padding-top: 3px; }
+}
+
+/* tools */
+.tools { display: grid; grid-template-columns: 1fr; gap: 48px; }
+@media (min-width: 900px) { .tools { grid-template-columns: 1fr 1fr; gap: 64px; } }
+.tools h3 { margin-bottom: 16px; }
+.ruled { margin: 0; padding: 0; list-style: none; }
+.ruled li { padding: 14px 0; border-top: 1px solid var(--hair); }
+.ruled li:last-child { border-bottom: 1px solid var(--hair); }
+.swap { width: 100%; border-collapse: collapse; }
+.swap th { padding: 0 0 8px; font: 400 15px/1.4 var(--f-body); color: var(--muted); text-align: left; }
+.swap td { padding: 14px 0; border-top: 1px solid var(--hair); }
+.swap tr:last-child td { border-bottom: 1px solid var(--hair); }
+.swap td:first-child { color: var(--muted); }
+.swap .ar { width: 56px; padding-right: 8px; }
+.swap svg { display: block; width: 40px; height: 14px; fill: none; stroke: var(--muted); stroke-width: 2; }
+.note { margin-top: 24px; font-size: 15px; color: var(--muted); }
+
+@page { margin: 14mm; }
+@media print {
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { padding: 0; max-width: none; }
+  .sec { margin-top: 40px; }
+  .step { break-inside: avoid; }
+  html.js .step:not(.on) { display: block; }
+  .step { padding-bottom: 8px; border-top: 1px solid var(--hair); margin-top: 16px; }
+  .step:first-child { border-top: 0; margin-top: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .bar { transition: none; } }
+</style>
+</head>
+<body>
+<main class="page">
+
+<h1>Lộ trình triển khai DataPulse</h1>
+<p class="lead">Từ 14 đến 22/11/2026. Phần xử lý viết bằng Python. Giao diện đang để trống và sẽ chọn sau. Hạn nộp đơn là 23:59 ngày 22/11.</p>
+
+<div class="tl" role="group" aria-label="Các bước theo ngày">
+  <div class="cols" aria-hidden="true"><span><b>Hôm nay 14/11</b></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="head" aria-hidden="true"><span>Tháng 11</span><span>14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span><span>20</span><span>21</span><span>22</span></div>
+  <ol class="rows">
+    <li><button class="bt" type="button" aria-pressed="false"><span class="nm"><span class="n">0</span><span>Chốt quyết định</span></span><span class="dt">14/11</span><span class="bar lite" style="--s:1;--n:1"></span></button></li>
+    <li><button class="bt" type="button" aria-pressed="false"><span class="nm"><span class="n">1</span><span>Khung và kiểm tra tự động</span></span><span class="dt">14 và 15/11</span><span class="bar" style="--s:1;--n:2"></span></button></li>
+    <li><button class="bt" type="button" aria-pressed="false"><span class="nm"><span class="n">2</span><span>Từ điển chỉ số và dữ liệu mẫu</span></span><span class="dt">15/11</span><span class="bar" style="--s:2;--n:1"></span></button></li>
+    <li><button class="bt" type="button" aria-pressed="false"><span class="nm"><span class="n">3</span><span>Lõi tính số</span></span><span class="dt">16/11</span><span class="bar" style="--s:3;--n:1"></span></button></li>
+    <li><button class="bt" type="button" aria-pressed="false"><span class="nm"><span class="n">4</span><span>Watch: phát hiện và bản tin sáng</span></span><span class="dt">16 và 17/11</span><span class="bar" style="--s:3;--n:2"></span></button></li>
+    <li><button class="bt" type="button" aria-pressed="false"><span class="nm"><span class="n">5</span><span>Hợp đồng API</span></span><span class="dt">Sáng 17/11</span><span class="bar" style="--s:4;--n:1"></span></button></li>
+    <li><button class="bt" type="button" aria-pressed="false"><span class="nm"><span class="n">6</span><span>Ask: hỏi đáp và tài liệu</span></span><span class="dt">17/11</span><span class="bar" style="--s:4;--n:1"></span></button></li>
+    <li><button class="bt" type="button" aria-pressed="false"><span class="nm"><span class="n">7</span><span>Giao diện (chưa chọn)</span></span><span class="dt">Dự kiến 17 và 18/11</span><span class="bar open" style="--s:4;--n:2"></span></button></li>
+    <li><button class="bt" type="button" aria-pressed="false"><span class="nm"><span class="n">8</span><span>Giọng nói</span></span><span class="dt">18/11</span><span class="bar" style="--s:5;--n:1"></span></button></li>
+    <li><button class="bt" type="button" aria-pressed="false"><span class="nm"><span class="n">9</span><span>Đo và sửa</span></span><span class="dt">19/11</span><span class="bar lite" style="--s:6;--n:1"></span></button></li>
+    <li><button class="bt" type="button" aria-pressed="false"><span class="nm"><span class="n">10</span><span>Video và đơn</span></span><span class="dt">20 đến 22/11</span><span class="bar lite" style="--s:7;--n:3"></span></button></li>
+  </ol>
+</div>
+<p class="legend"><span class="s"><i></i>Đậm: code Python.</span> <span class="s"><i class="l-lite"></i>Nhạt: quyết định, đo và nộp đơn.</span> <span class="s"><i class="l-open"></i>Nét đứt: chưa chọn.</span></p>
+
+<ol class="detail" id="detail" aria-live="polite">
+  <li class="step on" data-pre="">
+    <h2><span class="n">0</span><span>Chốt quyết định</span></h2>
+    <p class="when">14/11</p>
+    <dl>
+      <div><dt>Làm gì</dt><dd>Ghi vào docs/adr/ quyết định dùng Python cho phần xử lý. Chọn một file khai báo thư viện. Giao diện để trống.</dd></div>
+      <div><dt>Vì sao làm lúc này</dt><dd>Các bước sau dựa trên những lựa chọn này. Đổi ý khi đã có code thì tốn hơn nhiều.</dd></div>
+      <div><dt>Công cụ</dt><dd>Markdown, git</dd></div>
+      <div><dt>Xong khi</dt><dd>Có ADR 0001.</dd></div>
+      <div><dt>Cần xong trước</dt><dd>Không có</dd></div>
+      <div><dt>Tính năng</dt><dd>Không có</dd></div>
+    </dl>
+  </li>
+  <li class="step" data-pre="0">
+    <h2><span class="n">1</span><span>Khung và kiểm tra tự động</span></h2>
+    <p class="when">14 và 15/11</p>
+    <dl>
+      <div><dt>Làm gì</dt><dd>Dựng môi trường Python, lint, format, một test rỗng chạy được và CI.</dd></div>
+      <div><dt>Vì sao làm lúc này</dt><dd>Dòng code đầu tiên đã được kiểm tra tự động. Thêm sau thì phải dọn lại code cũ.</dd></div>
+      <div><dt>Công cụ</dt><dd>uv, ruff, pytest, pre-commit, GitHub Actions</dd></div>
+      <div><dt>Xong khi</dt><dd>CI xanh trên nhánh đầu tiên.</dd></div>
+      <div><dt>Cần xong trước</dt><dd>Bước 0</dd></div>
+      <div><dt>Tính năng</dt><dd>Không có</dd></div>
+    </dl>
+  </li>
+  <li class="step" data-pre="1">
+    <h2><span class="n">2</span><span>Từ điển chỉ số và dữ liệu mẫu</span></h2>
+    <p class="when">15/11</p>
+    <dl>
+      <div><dt>Làm gì</dt><dd>Viết metrics.yaml và scripts/make_data.py. Sinh dữ liệu hai năm có 6 bất thường cài sẵn (A1 đến A6) và 4 tài liệu công ty giả lập trong kb/.</dd></div>
+      <div><dt>Vì sao làm lúc này</dt><dd>Bước nào sau đó cũng cần dữ liệu. File đáp án là thước chấm cho bước 4 và bước 9.</dd></div>
+      <div><dt>Công cụ</dt><dd>pandas, numpy, pyyaml, pydantic</dd></div>
+      <div><dt>Xong khi</dt><dd>Dữ liệu qua các kiểm tra trong đặc tả dữ liệu.</dd></div>
+      <div><dt>Cần xong trước</dt><dd>Bước 1</dd></div>
+      <div><dt>Tính năng</dt><dd>F2</dd></div>
+    </dl>
+  </li>
+  <li class="step" data-pre="2">
+    <h2><span class="n">3</span><span>Lõi tính số</span></h2>
+    <p class="when">16/11</p>
+    <dl>
+      <div><dt>Làm gì</dt><dd>Nạp dữ liệu, kiểm tra chất lượng, viết query_metric và explain_change. Viết test trước.</dd></div>
+      <div><dt>Vì sao làm lúc này</dt><dd>Watch và Ask đều gọi các hàm này. Số phải đúng trước khi mô hình dùng tới.</dd></div>
+      <div><dt>Công cụ</dt><dd>DuckDB, pytest</dd></div>
+      <div><dt>Xong khi</dt><dd>Số khớp với SQL tính tay. File lỗi A6 bị dừng và báo đúng loại lỗi.</dd></div>
+      <div><dt>Cần xong trước</dt><dd>Bước 2</dd></div>
+      <div><dt>Tính năng</dt><dd>F1, F4, F7</dd></div>
+    </dl>
+  </li>
+  <li class="step" data-pre="3">
+    <h2><span class="n">4</span><span>Watch: phát hiện và bản tin sáng</span></h2>
+    <p class="when">16 và 17/11</p>
+    <dl>
+      <div><dt>Làm gì</dt><dd>Ba mức nền, luật 2 trên 3, cổng tin cậy, bảng tra từ nguyên nhân sang việc nên làm, bản tin sáng.</dd></div>
+      <div><dt>Vì sao làm lúc này</dt><dd>Phần này làm DataPulse khác công cụ hỏi đáp thông thường. Chấm được bằng file đáp án, không cần mạng hay mô hình.</dd></div>
+      <div><dt>Công cụ</dt><dd>Python, pytest</dd></div>
+      <div><dt>Xong khi</dt><dd>Bắt được A1, A2, A5. Không gắn cờ A3 và A4.</dd></div>
+      <div><dt>Cần xong trước</dt><dd>Bước 3</dd></div>
+      <div><dt>Tính năng</dt><dd>F3, F5, F6</dd></div>
+    </dl>
+  </li>
+  <li class="step" data-pre="3,4">
+    <h2><span class="n">5</span><span>Hợp đồng API</span></h2>
+    <p class="when">Sáng 17/11</p>
+    <dl>
+      <div><dt>Làm gì</dt><dd>Định nghĩa các điểm gọi cho bản tin, hỏi đáp và giọng nói. Chốt định dạng JSON, gồm cả mô tả biểu đồ. Ghi vào docs/api-docs/.</dd></div>
+      <div><dt>Vì sao làm lúc này</dt><dd>Giao diện nào sau này cũng gọi qua đây. Chốt sớm thì chọn giao diện muộn vẫn không phải sửa phần Python.</dd></div>
+      <div><dt>Công cụ</dt><dd>FastAPI, uvicorn, pydantic</dd></div>
+      <div><dt>Xong khi</dt><dd>Mỗi điểm gọi có JSON mẫu và test.</dd></div>
+      <div><dt>Cần xong trước</dt><dd>Bước 3, bước 4</dd></div>
+      <div><dt>Tính năng</dt><dd>F8</dd></div>
+    </dl>
+  </li>
+  <li class="step" data-pre="3,5">
+    <h2><span class="n">6</span><span>Ask: hỏi đáp và tài liệu</span></h2>
+    <p class="when">17/11</p>
+    <dl>
+      <div><dt>Làm gì</dt><dd>Gọi mô hình để chọn công cụ và điền tham số, tra tài liệu công ty, từ chối có lý do, ghi nhật ký.</dd></div>
+      <div><dt>Vì sao làm lúc này</dt><dd>Mô hình chỉ điền tham số cho các hàm đã có test ở bước 3.</dd></div>
+      <div><dt>Công cụ</dt><dd>google-genai, python-dotenv</dd></div>
+      <div><dt>Xong khi</dt><dd>6 câu trong kịch bản chạy đúng bằng chữ qua API.</dd></div>
+      <div><dt>Cần xong trước</dt><dd>Bước 3, bước 5</dd></div>
+      <div><dt>Tính năng</dt><dd>F7, F9, F12, F13</dd></div>
+    </dl>
+  </li>
+  <li class="step" data-pre="5">
+    <h2><span class="n">7</span><span>Giao diện (chưa chọn)</span></h2>
+    <p class="when">Dự kiến 17 và 18/11</p>
+    <dl>
+      <div><dt>Làm gì</dt><dd>Thư mục dashboard/ đang để trống. Chưa chọn giữa web, Flutter và Rust.</dd></div>
+      <div><dt>Vì sao làm lúc này</dt><dd>Video ngày 20/11 cần một màn hình để quay, nên cần chốt trước hết ngày 17/11.</dd></div>
+      <div><dt>Công cụ</dt><dd>Chưa chọn</dd></div>
+      <div><dt>Xong khi</dt><dd>Kịch bản 6 câu chạy trên màn hình.</dd></div>
+      <div><dt>Cần xong trước</dt><dd>Bước 5</dd></div>
+      <div><dt>Tính năng</dt><dd>F6, F8</dd></div>
+    </dl>
+  </li>
+  <li class="step" data-pre="6">
+    <h2><span class="n">8</span><span>Giọng nói</span></h2>
+    <p class="when">18/11</p>
+    <dl>
+      <div><dt>Làm gì</dt><dd>Viết speech.py: giọng nói sang chữ, chữ sang giọng nói, nhắc lại câu đã hiểu.</dd></div>
+      <div><dt>Vì sao làm lúc này</dt><dd>Giọng nói là lớp mỏng phủ lên Ask. Chạy bằng chữ chưa đúng thì giọng nói cũng sai.</dd></div>
+      <div><dt>Công cụ</dt><dd>Gemini, edge-tts</dd></div>
+      <div><dt>Xong khi</dt><dd>Gửi file ghi âm vào API thì nhận lại câu trả lời bằng chữ và bằng tiếng.</dd></div>
+      <div><dt>Cần xong trước</dt><dd>Bước 6</dd></div>
+      <div><dt>Tính năng</dt><dd>F10</dd></div>
+    </dl>
+  </li>
+  <li class="step" data-pre="4,6,8">
+    <h2><span class="n">9</span><span>Đo và sửa</span></h2>
+    <p class="when">19/11</p>
+    <dl>
+      <div><dt>Làm gì</dt><dd>Chấm theo file đáp án, thử 10 câu nói do 2 người đọc, đo độ trễ, chạy kịch bản hai lần liên tiếp. Báo cáo theo yêu cầu (F11) chỉ làm nếu còn giờ.</dd></div>
+      <div><dt>Vì sao làm lúc này</dt><dd>Đơn cần con số làm bằng chứng.</dd></div>
+      <div><dt>Công cụ</dt><dd>pytest</dd></div>
+      <div><dt>Xong khi</dt><dd>Mọi tính năng Phải có đạt điều kiện trong đặc tả sản phẩm.</dd></div>
+      <div><dt>Cần xong trước</dt><dd>Bước 4, bước 6, bước 8</dd></div>
+      <div><dt>Tính năng</dt><dd>F11</dd></div>
+    </dl>
+  </li>
+  <li class="step" data-pre="7,9">
+    <h2><span class="n">10</span><span>Video và đơn</span></h2>
+    <p class="when">20 đến 22/11</p>
+    <dl>
+      <div><dt>Làm gì</dt><dd>Quay video khoảng 3 phút ngày 20/11. Viết và nộp đơn ngày 21/11. Ngày 22/11 để dự phòng.</dd></div>
+      <div><dt>Vì sao làm lúc này</dt><dd>Giữ một ngày trống trước hạn 23:59 ngày 22/11 để xử lý sự cố.</dd></div>
+      <div><dt>Công cụ</dt><dd>Phần mềm quay màn hình</dd></div>
+      <div><dt>Xong khi</dt><dd>Đơn đã nộp.</dd></div>
+      <div><dt>Cần xong trước</dt><dd>Bước 7, bước 9</dd></div>
+      <div><dt>Tính năng</dt><dd>Không có</dd></div>
+    </dl>
+  </li>
+</ol>
+
+<section class="sec">
+  <h2>Công cụ</h2>
+  <div class="tools">
+    <div>
+      <h3>Dùng lâu dài</h3>
+      <ul class="ruled">
+        <li>uv, ruff, pytest, pre-commit, GitHub Actions: môi trường và kiểm tra tự động</li>
+        <li>FastAPI, uvicorn, pydantic: API và kiểm tra tham số</li>
+        <li>DuckDB: truy vấn dữ liệu</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Chỉ dùng cho demo, thay khi pilot</h3>
+      <table class="swap">
+        <thead><tr><th scope="col">hiện tại</th><th class="ar"><svg viewBox="0 0 48 16" role="img" aria-label="thay bằng"><path d="M0 8H46M39 1L46 8L39 15"/></svg></th><th scope="col">khi pilot</th></tr></thead>
+        <tbody>
+          <tr><td>Gemini</td><td class="ar"><svg viewBox="0 0 48 16" aria-hidden="true"><path d="M0 8H46M39 1L46 8L39 15"/></svg></td><td>Azure OpenAI</td></tr>
+          <tr><td>edge-tts</td><td class="ar"><svg viewBox="0 0 48 16" aria-hidden="true"><path d="M0 8H46M39 1L46 8L39 15"/></svg></td><td>Azure AI Speech</td></tr>
+          <tr><td>File .env</td><td class="ar"><svg viewBox="0 0 48 16" aria-hidden="true"><path d="M0 8H46M39 1L46 8L39 15"/></svg></td><td>Azure Key Vault</td></tr>
+          <tr><td>Nhật ký ghi ra file</td><td class="ar"><svg viewBox="0 0 48 16" aria-hidden="true"><path d="M0 8H46M39 1L46 8L39 15"/></svg></td><td>Bảng trong cơ sở dữ liệu</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <p class="note">Phiên bản các công cụ chưa được tra lại. Kiểm khi cài.</p>
+</section>
+
+<section class="sec">
+  <h2>Nếu trễ</h2>
+  <p>Cắt báo cáo theo yêu cầu trước, rồi đến bản đọc thành tiếng của bản tin sáng. Hỏi số liệu, phát hiện bất thường và giọng nói giữ đến cùng.</p>
+</section>
+
+<section class="sec">
+  <h2>Còn phải quyết định</h2>
+  <ul class="ruled">
+    <li>Giao diện: web, Flutter hay Rust. Cần chốt trước hết ngày 17/11 vì video ngày 20/11 cần một màn hình để quay.</li>
+    <li>Cổng tin cậy: duyệt đề xuất trong ADR 0002 trước ngày 16/11.</li>
+    <li>Chờ Nestlé xác nhận: nguồn và tần suất dữ liệu, có bắt buộc chạy trên Azure hay không.</li>
+  </ul>
+</section>
+
+</main>
+<script>
+(function () {
+  var btns = [].slice.call(document.querySelectorAll('.bt'));
+  var steps = [].slice.call(document.querySelectorAll('.step'));
+  var panel = document.getElementById('detail');
+  var narrow = window.matchMedia('(max-width: 899px)');
+
+  function select(i, focus) {
+    var pre = steps[i].dataset.pre ? steps[i].dataset.pre.split(',').map(Number) : [];
+    btns.forEach(function (b, k) {
+      var on = k === i, isPre = pre.indexOf(k) > -1;
+      b.setAttribute('aria-pressed', on);
+      b.tabIndex = on ? 0 : -1;
+      b.classList.toggle('is-sel', on);
+      b.classList.toggle('is-pre', isPre);
+      b.classList.toggle('is-dim', !on && !isPre);
+      steps[k].classList.toggle('on', on);
+    });
+    if (focus) btns[i].focus();
+  }
+
+  btns.forEach(function (b, k) {
+    b.addEventListener('click', function () {
+      select(k);
+      // On a narrow screen the panel sits below the list; bring it into view if it is off screen.
+      if (narrow.matches && panel.getBoundingClientRect().top > window.innerHeight - 160) panel.scrollIntoView();
+    });
+    b.addEventListener('keydown', function (e) {
+      var d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+      if (!d) return;
+      e.preventDefault();
+      if (k + d >= 0 && k + d < btns.length) select(k + d, true);
+    });
+  });
+  select(0);
+})();
+</script>
+</body>
+</html>

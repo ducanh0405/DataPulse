@@ -1,6 +1,6 @@
 # DataPulse: đơn MILO-2 của Nestlé
 
-Cập nhật 12/11/2026. Đề MILO-2, "AI Brand Performance Command Center", thuộc chương trình Nestlé Vietnam AI Reinvention trên BeyondPilot. Dự án chỉ tập trung vào Nestlé, không làm cuộc thi Zalo nữa. Thiết kế demo nằm ở [demo-tro-ly-giong-noi.md](demo-tro-ly-giong-noi.md). Dự án đi trước dùng làm nền nằm ở [datastorm-so-sanh.md](datastorm-so-sanh.md). Bối cảnh thị trường Việt Nam, các đề liên quan và phần voice AI nằm ở [milo2-thuc-te-va-voice.md](milo2-thuc-te-va-voice.md).
+Cập nhật 14/11/2026. Đề MILO-2, "AI Brand Performance Command Center", thuộc chương trình Nestlé Vietnam AI Reinvention trên BeyondPilot. Dự án chỉ tập trung vào Nestlé, không làm cuộc thi Zalo nữa. Thiết kế demo nằm ở [demo-tro-ly-giong-noi.md](demo-tro-ly-giong-noi.md). Dự án đi trước dùng làm nền nằm ở [datastorm-so-sanh.md](datastorm-so-sanh.md). Bối cảnh thị trường Việt Nam, các đề liên quan và phần voice AI nằm ở [milo2-thuc-te-va-voice.md](milo2-thuc-te-va-voice.md). Phần xử lý viết bằng Python, giao diện chưa chọn công nghệ (xem [ADR 0001](../adr/0001-python-core-ui-deferred.md)).
 
 Thứ tự đọc để nắm dự án trước khi code:
 
@@ -47,7 +47,7 @@ Luồng chạy hằng ngày có sáu bước:
 
 1. Nạp dữ liệu mới (Excel, CSV hoặc bảng).
 2. Kiểm tra chất lượng: thiếu ngày, trùng dòng, số vô lý. Không đạt thì dừng và báo lỗi dữ liệu.
-3. Tính chỉ số và so với các mức nền độc lập: cùng kỳ năm trước, trung bình 4 tuần, mùa vụ. Bản demo dự kiến thêm dải dự báo phân vị Q02–Q98 lấy từ datastorm.
+3. Tính chỉ số và so với các mức nền độc lập: cùng kỳ năm trước, trung bình 4 tuần, mùa vụ. Dải dự báo phân vị Q02–Q98 lấy từ datastorm là phương án để sau, không nằm trong bản demo.
 4. Gắn cờ khi các mức nền cùng thấy lệch.
 5. Giải thích: doanh số bằng số điểm bán có hàng nhân doanh số trung bình mỗi điểm bán, rồi khoan sâu theo vùng, kênh và SKU. Cách phân rã này là thông lệ ngành, đề không ghi sẵn.
 6. Gửi bản tin ngắn. Người dùng hỏi thêm bằng ngôn ngữ thường.
@@ -58,7 +58,7 @@ Từ điển chỉ số định nghĩa mỗi chỉ số một lần (tên tiến
 
 Ba nguyên lý giữ thiết kế đứng vững:
 
-1. **Ngưỡng do chi phí quyết định.** Cảnh báo giả làm người dùng mất tin, bỏ sót thì trễ một vấn đề thật. Chỉ gửi cảnh báo khi xác suất bất thường thật p > λ/(1 + λ), với λ là chi phí tương đối của một cảnh báo giả. Xác suất p ước lượng bằng độ đồng thuận giữa các mức nền.
+1. **Ngưỡng do chi phí quyết định.** Cảnh báo giả làm người dùng mất tin, bỏ sót thì trễ một vấn đề thật. Chỉ gửi cảnh báo khi xác suất bất thường thật p ≥ λ/(1 + λ), với λ là chi phí tương đối của một cảnh báo giả. Trong bản demo, p là tỷ lệ mức nền đồng ý, nên với λ = 2 cảnh báo được gửi khi ít nhất 2 trong 3 mức nền đồng ý (xem [ADR 0002](../adr/0002-confidence-gate.md)).
 2. **Hàm tính, mô hình diễn giải.** Mọi con số do hàm đã kiểm thử tính. Mô hình chỉ chọn chỉ số và viết lời giải thích. Mỗi cảnh báo truy ngược được về số gốc.
 3. **Dữ liệu không đạt thì dừng.** Ngày thiếu hoặc số vô lý thì hôm đó không tính chỉ số, chỉ báo lỗi dữ liệu.
 
@@ -120,8 +120,8 @@ Nestlé đã có Microsoft Copilot, vốn cũng hỏi đáp được trên Excel
 | Ngày | Việc |
 |---|---|
 | 11/11 | Đã dự buổi giới thiệu; nguồn dữ liệu và yêu cầu Azure chưa được xác nhận |
-| 12–14/11 | Thiết lập dự án, chưa code: chốt phạm vi, từ điển chỉ số, đặc tả dữ liệu demo, tài khoản và công cụ |
-| 15–19/11 | Dựng demo theo [demo-tro-ly-giong-noi.md](demo-tro-ly-giong-noi.md) |
+| 12–14/11 | Thiết lập dự án, chưa code: chốt phạm vi, từ điển chỉ số, đặc tả dữ liệu demo, tài khoản và công cụ. Đã xong, bắt đầu dựng khung ngày 14/11 |
+| 15–19/11 | Dựng demo theo [lộ trình triển khai](ke-hoach-trien-khai.html) |
 | 20/11 | Quay video demo |
 | 21/11 | Viết và nộp đơn |
 | 22/11 23:59 | Hạn nộp đơn (ngày dự phòng) |

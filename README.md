@@ -4,7 +4,9 @@ A daily, reliable view of brand performance that flags unusual moves, explains t
 
 DataPulse is our answer to **MILO-2 – AI Brand Performance Command Center** in the Nestlé Vietnam AI Reinvention programme (application deadline 22/11/2026).
 
-> **Status:** setup phase. Specs are written; no code yet. The tech stack is not chosen.
+> **Status:** build started on 14/11/2026. The core is Python; the user interface technology is not chosen yet. Steps and dates: [roadmap](docs/project-description/ke-hoach-trien-khai.html).
+
+Contributing: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## The problem
 
@@ -36,8 +38,8 @@ Related Nestlé use cases: SC-3 and SALES-2 (feed the metrics), NH-2 (explains s
 ## Folder structure
 
 ```
-app/        demo application code (planned; empty)
-dashboard/  dashboard interface (empty; role vs app/ to be confirmed)
+app/        Python core and API (planned; empty)
+dashboard/  user interface: wireframes only for now; technology not chosen
 config/     settings per environment (demo, pilot)
 scripts/    data generation script
 data/       raw/ interim/ processed/ layers; files not committed

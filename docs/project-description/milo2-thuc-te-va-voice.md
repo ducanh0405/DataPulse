@@ -10,7 +10,7 @@ Chương trình Nestlé Vietnam AI Reinvention có 28 đề, hạn nộp chung 2
 
 | Kiểu liên quan | Đề | Liên quan thế nào |
 |---|---|---|
-| Cùng nỗi đau: tự gom số liệu, chờ báo cáo | CMS-1 Media Intelligence Hub | Chờ và tự gộp báo cáo của agency. Đã nằm trong roadmap của mình (từ điển chỉ số cho media). |
+| Cùng nỗi đau: tự gom số liệu, chờ báo cáo | CMS-1 Media Intelligence Hub | Chờ và tự gộp báo cáo của agency. Có thể mở rộng sang sau 22/11 (từ điển chỉ số cho media), chưa nằm trong phạm vi hiện tại. |
 | | FOOD-1 Insight-to-Action Copilot | Mất thời gian lấy dữ liệu cho mỗi dự án nghiên cứu. |
 | | BUC-2.2 Consumer Intelligence Hub | Ra quyết định nhanh hơn, dựa trên bằng chứng người tiêu dùng; gần với chỉ số penetration. |
 | Nuôi chỉ số của MILO-2 | SC-3 DSA Predictive Analytics | Dự báo nhà phân phối hết hàng (DSA) trước khi xảy ra, chẩn đoán nguyên nhân, gửi việc cần làm cho RSM qua email hoặc Teams. NPP hết hàng chính là một nguyên nhân làm độ phủ của Milo tụt. |

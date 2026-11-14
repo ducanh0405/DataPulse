@@ -1,0 +1,27 @@
+[project]
+name = "datapulse"
+version = "0.1.0"
+description = "Daily brand-performance brief and assistant for MILO-2"
+requires-python = ">=3.11"
+dependencies = []
+
+[dependency-groups]
+dev = ["ruff", "pytest", "pre-commit"]
+
+[tool.uv]
+# Application run from the repo root, not a published package: no build backend.
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+# Ruff 0.17 also formats Markdown; docs are written by hand, so leave them alone.
+extend-exclude = ["*.md"]
+force-exclude = true
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
