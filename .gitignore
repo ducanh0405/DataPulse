@@ -14,6 +14,9 @@ logs/*
 # Claude Code agents, skills and settings: local to this machine only
 .claude/
 
+# graphify knowledge graph: local cache, rebuild with /graphify
+graphify-out/
+
 # Python
 .venv/
 __pycache__/
