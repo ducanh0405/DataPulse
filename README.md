@@ -4,7 +4,7 @@ A daily, reliable view of brand performance that flags unusual moves, explains t
 
 DataPulse is our answer to **MILO-2 – AI Brand Performance Command Center** in the Nestlé Vietnam AI Reinvention programme (application deadline 22/11/2026).
 
-> **Status:** build started on 14/11/2026. The core is Python; the user interface technology is not chosen yet. Steps and dates: [roadmap](docs/project-description/ke-hoach-trien-khai.html).
+> **Status:** build started on 14/11/2026. The core is Python; the user interface technology is not chosen yet.
 
 Contributing: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -43,9 +43,9 @@ app/                      Python core and API; module plan in app/README.md (no 
 config/                   settings per environment (demo, pilot); empty so far
 dashboard/                user interface; only wireframes/ (8 images) for now, technology not chosen
 data/                     raw/ interim/ processed/ layers; files not committed
-deck/                     solution deck (datapulse-deck.html)
+deck/                     deck source (project/deck.json)
 docs/
-  project-description/    specs (Vietnamese), architecture, roadmap, wireframes; start with datapulse.md
+  project-description/    specs (Vietnamese) and architecture; start with datapulse.md
   adr/                    architecture decision records 0001 to 0005
   api-docs/               API contract, version 1
 kb/                       fictional company documents (planned)

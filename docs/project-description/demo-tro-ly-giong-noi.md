@@ -111,7 +111,7 @@ Danh sách module, việc của từng module và thứ tự dựng nằm ở [a
 
 ## 8. Lịch dựng
 
-Lịch chi tiết từng bước nằm ở [lộ trình triển khai](ke-hoach-trien-khai.html).
+Thứ tự dựng các module nằm ở [app/README.md](../../app/README.md); lịch tổng nằm ở [datapulse.md](datapulse.md) mục 9.
 
 Nếu không kịp: bỏ `make_report` trước, rồi đến bản đọc thành tiếng của bản tin sáng. Hỏi số liệu, phát hiện bất thường và giọng nói là phần phải có.
 

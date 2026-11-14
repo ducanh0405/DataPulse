@@ -13,5 +13,3 @@ Project documents, written in Vietnamese. Start with `datapulse.md`; its header 
 | `demo-tro-ly-giong-noi.md` | Demo design: voice assistant, tools, script (stack parts are a draft) |
 | `moi-truong-va-cong-cu.md` | Setup checklist and folder layout (library list is a draft) |
 | `datastorm-so-sanh.md` | Comparison with our earlier FMCG project |
-| `ke-hoach-trien-khai.html` | Implementation roadmap 14–22/11: steps, reasons, tools (open in a browser) |
-| `wireframe-web.html` | Web wireframes: screens, states and annotations (open in a browser) |

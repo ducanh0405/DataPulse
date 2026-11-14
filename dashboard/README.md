@@ -4,7 +4,7 @@ The user interface. No code yet: the technology is not chosen (web, Flutter or R
 
 ## wireframes/
 
-Low-fidelity wireframes of the web app, exported as images. The visual design language is not decided, so they are grayscale. Numbers in them are illustrative. The source, with all annotations, is [wireframe-web.html](../docs/project-description/wireframe-web.html); re-export the images when it changes.
+Low-fidelity wireframes of the web app, exported as images. The visual design language is not decided, so they are grayscale. Numbers in them are illustrative. These images are the only copy. The annotated HTML source was removed on 14/11/2026 and can be recovered from git history: `git show 26b3fe0:docs/project-description/wireframe-web.html`.
 
 | File | Screen |
 |---|---|

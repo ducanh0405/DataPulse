@@ -121,7 +121,7 @@ Nestlé đã có Microsoft Copilot, vốn cũng hỏi đáp được trên Excel
 |---|---|
 | 11/11 | Đã dự buổi giới thiệu; nguồn dữ liệu và yêu cầu Azure chưa được xác nhận |
 | 12–14/11 | Thiết lập dự án, chưa code: chốt phạm vi, từ điển chỉ số, đặc tả dữ liệu demo, tài khoản và công cụ. Đã xong, bắt đầu dựng khung ngày 14/11 |
-| 15–19/11 | Dựng demo theo [lộ trình triển khai](ke-hoach-trien-khai.html) |
+| 15–19/11 | Dựng demo theo thứ tự module trong [app/README.md](../../app/README.md) |
 | 20/11 | Quay video demo |
 | 21/11 | Viết và nộp đơn |
 | 22/11 23:59 | Hạn nộp đơn (ngày dự phòng) |
