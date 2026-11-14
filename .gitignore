@@ -17,6 +17,9 @@ logs/*
 # graphify knowledge graph: local cache, rebuild with /graphify
 graphify-out/
 
+# HTML files are not tracked (generated artifacts)
+*.html
+
 # Python
 .venv/
 __pycache__/

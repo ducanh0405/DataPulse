@@ -16,6 +16,7 @@ Model for one row (day x region x channel x SKU):
     net_value_vnd  = units x net price
 so  sales = outlets buying x rate of sale x price  holds exactly on every row.
 """
+
 import csv
 import json
 import math
@@ -31,14 +32,34 @@ CFG = ROOT / "config"
 OUT = ROOT / "data" / "raw"
 KEY = ROOT / "data" / "answer_key"
 
-DRIVER_TYPES = {"stockout", "delisting", "competitor_promo", "pricing_error",
-                "price_increase", "activation", "slow_fade", "disruption"}
+DRIVER_TYPES = {
+    "stockout",
+    "delisting",
+    "competitor_promo",
+    "pricing_error",
+    "price_increase",
+    "activation",
+    "slow_fade",
+    "disruption",
+}
 
 
 class Series:
     """One region x channel x SKU series, stored as columns over days."""
-    __slots__ = ("active", "buying", "units", "value", "price", "listp", "pid",
-                 "c_value", "c_units", "t_value", "t_units")
+
+    __slots__ = (
+        "active",
+        "buying",
+        "units",
+        "value",
+        "price",
+        "listp",
+        "pid",
+        "c_value",
+        "c_units",
+        "t_value",
+        "t_units",
+    )
 
 
 def md(d):
@@ -152,15 +173,31 @@ def main():
                 else:
                     regs = sorted(rp.sample(region_ids, rp.randint(2, 3)), key=region_ids.index)
                 skus = list(seg_skus) if rp.random() < 0.7 else [rp.choice(seg_skus)]
-                promos.append(dict(start=days[t], end=days[t] + timedelta(days=length - 1), channel=ch,
-                                   regions=regs, skus=skus, depth=depth,
-                                   mechanic=rp.choice(["price_off", "buy_x_get_y"])))
+                promos.append(
+                    dict(
+                        start=days[t],
+                        end=days[t] + timedelta(days=length - 1),
+                        channel=ch,
+                        regions=regs,
+                        skus=skus,
+                        depth=depth,
+                        mechanic=rp.choice(["price_off", "buy_x_get_y"]),
+                    )
+                )
                 t += length + rp.randint(35, 70)
     for d in days:
         if md(d) in cal["ecom_double_days"]:
-            promos.append(dict(start=d, end=d, channel="eCommerce", regions=list(region_ids),
-                               skus=[p["id"] for p in products if "eCommerce" in p["channels"]],
-                               depth=0.20, mechanic="double_day"))
+            promos.append(
+                dict(
+                    start=d,
+                    end=d,
+                    channel="eCommerce",
+                    regions=list(region_ids),
+                    skus=[p["id"] for p in products if "eCommerce" in p["channels"]],
+                    depth=0.20,
+                    mechanic="double_day",
+                )
+            )
     promos.sort(key=lambda x: (x["start"], x["channel"], x["skus"][0]))
     for n, pr in enumerate(promos, 1):
         pr["id"] = f"P{n:03d}"
@@ -208,24 +245,43 @@ def main():
                     yrs = i / 365.25
                     wd = d.weekday()
                     x = 0.99 * x + rr.gauss(0, 0.004)
-                    handling = min(0.98, handling0 * aff_h * math.exp(x)
-                                   * (1 + sea["handling_growth_per_year"]) ** yrs)
+                    handling = min(
+                        0.98,
+                        handling0
+                        * aff_h
+                        * math.exp(x)
+                        * (1 + sea["handling_growth_per_year"]) ** yrs,
+                    )
                     active = max(1, round(universe * handling))
                     depth = p_depth[key][i]
                     in_promo = depth > 0
-                    prob = (ch["order_prob"] * ch["weekday_buy"][wd] * tet_buy(tet_d[i], ch["tet_closed"])
-                            * (1 + sea["promo_buy_lift"] * depth) * math.exp(rr.gauss(0, ch["noise_buy"])))
+                    prob = (
+                        ch["order_prob"]
+                        * ch["weekday_buy"][wd]
+                        * tet_buy(tet_d[i], ch["tet_closed"])
+                        * (1 + sea["promo_buy_lift"] * depth)
+                        * math.exp(rr.gauss(0, ch["noise_buy"]))
+                    )
                     buying = rr.binomialvariate(active, min(0.98, max(0.0, prob)))
-                    drop = (drop0 * aff_d * (1 + r["growth"]) ** yrs * ch["weekday_drop"][wd]
-                            * tet_drop(tet_d[i], p["segment"]) * school_mult(d, p["segment"], ch_id)
-                            * react[i] * math.exp(common[i] + rr.gauss(0, ch["noise_drop"])))
+                    drop = (
+                        drop0
+                        * aff_d
+                        * (1 + r["growth"]) ** yrs
+                        * ch["weekday_drop"][wd]
+                        * tet_drop(tet_d[i], p["segment"])
+                        * school_mult(d, p["segment"], ch_id)
+                        * react[i]
+                        * math.exp(common[i] + rr.gauss(0, ch["noise_drop"]))
+                    )
                     if in_promo:
                         drop *= (1 - depth) ** (-ch["promo_elasticity"])
                         if p_dd[key][i]:
                             drop *= sea["double_day_extra"]
                     elif p_post[key][i] > 0:
                         drop *= 1 - sea["post_promo_dip"] * p_post[key][i]
-                    price = listp[i] * ch["price_index"] * (1 - depth) * math.exp(rr.gauss(0, 0.004))
+                    price = (
+                        listp[i] * ch["price_index"] * (1 - depth) * math.exp(rr.gauss(0, 0.004))
+                    )
                     units = round(buying * drop)
                     S.active.append(active)
                     S.buying.append(buying)
@@ -256,8 +312,8 @@ def main():
             return m + (1 - m) * (i - e) / (rec + 1)
         return 1.0
 
-    effect = defaultdict(int)          # incident id -> VND effect (actual minus what would have happened)
-    comp_gain = defaultdict(float)     # (year, month, region, channel, segment, competitor) -> VND
+    effect = defaultdict(int)  # incident id -> VND effect (actual minus what would have happened)
+    comp_gain = defaultdict(float)  # (year, month, region, channel, segment, competitor) -> VND
     W = defs["active_window_days"]
 
     for inc in incidents:
@@ -272,10 +328,16 @@ def main():
             S = series[key]
             seg = prod[key[2]]["segment"]
             for i in range(s, last + 1):
-                b_m, d_m, p_m = pb[i], profile(mdr, i, s, e, shape, rec), profile(mp, i, s, e, shape, rec)
+                b_m, d_m, p_m = (
+                    pb[i],
+                    profile(mdr, i, s, e, shape, rec),
+                    profile(mp, i, s, e, shape, rec),
+                )
                 # active outlets follow buying outlets with the trailing-window lag
                 a_m = 1 + 0.9 * sum(pb[j] - 1 for j in range(i - W + 1, i + 1)) / W
-                S.active[i] = max(S.buying[i], 1, round(S.active[i] * a_m))   # a buying outlet is active
+                S.active[i] = max(
+                    S.buying[i], 1, round(S.active[i] * a_m)
+                )  # a buying outlet is active
                 if b_m == d_m == p_m == 1:
                     continue
                 before = S.value[i]
@@ -289,9 +351,10 @@ def main():
                 if inc["type"] == "competitor_promo":
                     d = days[i]
                     comp_gain[(d.year, d.month, key[0], key[1], seg, inc["competitor"])] += (
-                        (before - S.value[i]) * cfg["share"]["promo_transfer"])
+                        before - S.value[i]
+                    ) * cfg["share"]["promo_transfer"]
 
-    for S in series.values():          # "true" sales: business incidents in, data glitches out
+    for S in series.values():  # "true" sales: business incidents in, data glitches out
         S.t_value, S.t_units = S.value[:], S.units[:]
 
     for inc in incidents:
@@ -312,17 +375,17 @@ def main():
                 S.units[i] *= 2
                 S.value[i] *= 2
 
-    # ------------------------------------------------------------ sell-in and distributor stock (TT)
+    # ----------------------------------------------------------- sell-in and distributor stock (TT)
     blocked, hand_to_mouth, loads = defaultdict(set), defaultdict(set), defaultdict(dict)
     for inc in incidents:
         if inc.get("supply_block"):
             s, e = didx[inc["start"]], min(N - 1, didx.get(inc["end"], N - 1))
-            for r, c, sku in scope(inc):
+            for r, _c, sku in scope(inc):
                 blocked[(r, sku)].update(range(s - defs["stock_target_days"], s))
                 hand_to_mouth[(r, sku)].update(range(s, e + 1))
         if inc["type"] == "sell_in_load":
             s, e = didx[inc["start"]], didx[inc["end"]]
-            for r, c, sku in scope(inc):
+            for r, _c, sku in scope(inc):
                 for i in range(s, e + 1):
                     loads[(r, sku)][i] = (inc["extra_cover_days"] / (e - s + 1), inc["id"])
 
@@ -338,12 +401,15 @@ def main():
             stock = round(defs["stock_target_days"] * avg)
             for i, d in enumerate(days):
                 if i >= 14:
-                    avg = sum(sec[i - 14:i]) / 14
-                target = (defs["stock_target_days_pre_tet"] if -21 <= tet_d[i] <= -3
-                          else defs["stock_target_days"])
+                    avg = sum(sec[i - 14 : i]) / 14
+                target = (
+                    defs["stock_target_days_pre_tet"]
+                    if -21 <= tet_d[i] <= -3
+                    else defs["stock_target_days"]
+                )
                 order = 0
                 if i in hand_to_mouth[rs] or (i in blocked[rs] and stock < sec[i]):
-                    order = max(0, sec[i] - stock)          # emergency top-ups only
+                    order = max(0, sec[i] - stock)  # emergency top-ups only
                 elif i in blocked[rs]:
                     order = 0
                 elif d.weekday() in (0, 3) and not 0 <= tet_d[i] <= 4:
@@ -354,18 +420,28 @@ def main():
                     order += extra
                     effect[iid] += round(extra * S.listp[i] * (1 - defs["distributor_margin"]))
                 stock = max(0, stock + order - sec[i])
-                sellin_rows.append([d.isoformat(), r, p["id"], order,
-                                    round(order * S.listp[i] * (1 - defs["distributor_margin"])),
-                                    stock, round(stock / avg, 1) if avg else ""])
+                sellin_rows.append(
+                    [
+                        d.isoformat(),
+                        r,
+                        p["id"],
+                        order,
+                        round(order * S.listp[i] * (1 - defs["distributor_margin"])),
+                        stock,
+                        round(stock / avg, 1) if avg else "",
+                    ]
+                )
 
-    # ------------------------------------------------------------ monthly share (retail audit style)
+    # ----------------------------------------------------------- monthly share (retail audit style)
     sh = cfg["share"]
     months = []
     y, m = start.year, start.month
     while month_end(y, m) + timedelta(days=sh.get("lag", defs["share_publish_lag_days"])) <= end:
         months.append((y, m))
         y, m = y + (m == 12), m % 12 + 1
-    agg = defaultdict(lambda: [0.0, 0.0, 0.0, 0.0])   # true value, clean value, true volume, clean volume
+    agg = defaultdict(
+        lambda: [0.0, 0.0, 0.0, 0.0]
+    )  # true value, clean value, true volume, clean volume
     for (r, c, sku), S in series.items():
         if c not in sh["audit_channels"]:
             continue
@@ -386,33 +462,63 @@ def main():
             for c in sh["audit_channels"]:
                 for seg in ("RTD", "Powder"):
                     tv, cv, tvol, cvol = agg[(y, m, r, c, seg)]
-                    base = (sh["base_share_narrow"][seg] + reg_off[(r, seg)] + (0.02 if c == "MT" else 0)
-                            + 0.01 * math.sin(n / 5) + rsh.gauss(0, sh["noise"]))
+                    base = (
+                        sh["base_share_narrow"][seg]
+                        + reg_off[(r, seg)]
+                        + (0.02 if c == "MT" else 0)
+                        + 0.01 * math.sin(n / 5)
+                        + rsh.gauss(0, sh["noise"])
+                    )
                     others = cv * (1 / base - 1)
                     brand_val = {"Milo": tv}
                     for b, w in sh["competitors"].items():
-                        brand_val[b] = others * w * math.exp(rsh.gauss(0, 0.02)) + comp_gain.get((y, m, r, c, seg, b), 0)
+                        brand_val[b] = others * w * math.exp(rsh.gauss(0, 0.02)) + comp_gain.get(
+                            (y, m, r, c, seg, b), 0
+                        )
                     milo_ppv = cv / cvol
                     brand_vol = {"Milo": tvol}
                     for b in sh["competitors"]:
                         brand_vol[b] = brand_val[b] / (milo_ppv * sh["competitor_price_index"][b])
                     tot_v, tot_q = sum(brand_val.values()), sum(brand_vol.values())
                     for b in brand_val:
-                        share_rows.append([period, pub, r, c, seg, "narrow", b,
-                                           round(100 * brand_val[b] / tot_v, 2),
-                                           round(100 * brand_vol[b] / tot_q, 2), round(tot_v)])
+                        share_rows.append(
+                            [
+                                period,
+                                pub,
+                                r,
+                                c,
+                                seg,
+                                "narrow",
+                                b,
+                                round(100 * brand_val[b] / tot_v, 2),
+                                round(100 * brand_vol[b] / tot_q, 2),
+                                round(tot_v),
+                            ]
+                        )
                     wide_v = tot_v / (sh["wide_factor"][seg] * math.exp(rsh.gauss(0, 0.01)))
                     wide_q = tot_q / (sh["wide_factor"][seg] * 0.9)
                     for b, v, q in (("Milo", tv, tvol), ("All others", wide_v - tv, wide_q - tvol)):
-                        share_rows.append([period, pub, r, c, seg, "wide", b,
-                                           round(100 * v / wide_v, 2), round(100 * q / wide_q, 2), round(wide_v)])
+                        share_rows.append(
+                            [
+                                period,
+                                pub,
+                                r,
+                                c,
+                                seg,
+                                "wide",
+                                b,
+                                round(100 * v / wide_v, 2),
+                                round(100 * q / wide_q, 2),
+                                round(wide_v),
+                            ]
+                        )
 
-    # ------------------------------------------------------------ monthly penetration (household panel style)
+    # -------------------------------------------------- monthly penetration (household panel style)
     pen = cfg["penetration"]
     panel_inc = [x for x in incidents if x["type"] == "panel"]
     rpen = rng("penetration")
     pen_rows = []
-    y, m = start.year, start.month + 2          # first complete 12-week window
+    y, m = start.year, start.month + 2  # first complete 12-week window
     while month_end(y, m) + timedelta(days=defs["penetration_publish_lag_days"]) <= end:
         pe = month_end(y, m)
         yrs = (pe - start).days / 365.25
@@ -425,15 +531,28 @@ def main():
                 seasonal -= 0.8
             p_pct = srs["base"] + 0.3 * yrs + seasonal + rpen.gauss(0, pen["noise_points"])
             for inc in panel_inc:
-                if inc["area"] == srs["area"] and seg in inc["segments"] and inc["start"] <= pe <= inc["end"]:
+                if (
+                    inc["area"] == srs["area"]
+                    and seg in inc["segments"]
+                    and inc["start"] <= pe <= inc["end"]
+                ):
                     k = (pe.year - inc["start"].year) * 12 + pe.month - inc["start"].month
                     p_pct += inc["segments"][seg][k]
             freq = srs["frequency"] * math.exp(rpen.gauss(0, 0.012))
-            trip = srs["spend_per_trip"] * (1.03 ** yrs) * math.exp(rpen.gauss(0, 0.01))
-            pen_rows.append([f"12 w/e {pe.isoformat()}", pe.isoformat(),
-                             (pe + timedelta(days=defs["penetration_publish_lag_days"])).isoformat(),
-                             srs["area"], seg, round(p_pct, 1), round(freq, 2), round(trip, -2),
-                             round(freq * trip, -2)])
+            trip = srs["spend_per_trip"] * (1.03**yrs) * math.exp(rpen.gauss(0, 0.01))
+            pen_rows.append(
+                [
+                    f"12 w/e {pe.isoformat()}",
+                    pe.isoformat(),
+                    (pe + timedelta(days=defs["penetration_publish_lag_days"])).isoformat(),
+                    srs["area"],
+                    seg,
+                    round(p_pct, 1),
+                    round(freq, 2),
+                    round(trip, -2),
+                    round(freq * trip, -2),
+                ]
+            )
         y, m = y + (m == 12), m % 12 + 1
 
     # ------------------------------------------------------------ write data
@@ -446,115 +565,342 @@ def main():
                 for p in products:
                     S = series.get((r, c, p["id"]))
                     if S:
-                        sales_rows.append([ds, r, c, p["id"], S.active[i], S.buying[i], S.units[i],
-                                           S.value[i], S.listp[i], S.pid[i]])
+                        sales_rows.append(
+                            [
+                                ds,
+                                r,
+                                c,
+                                p["id"],
+                                S.active[i],
+                                S.buying[i],
+                                S.units[i],
+                                S.value[i],
+                                S.listp[i],
+                                S.pid[i],
+                            ]
+                        )
     counts["sales_daily.csv"] = write_csv(
         OUT / "sales_daily.csv",
-        ["date", "region", "channel", "sku", "active_outlets_28d", "buying_outlets", "units",
-         "net_value_vnd", "list_price_vnd", "promo_id"], sales_rows)
+        [
+            "date",
+            "region",
+            "channel",
+            "sku",
+            "active_outlets_28d",
+            "buying_outlets",
+            "units",
+            "net_value_vnd",
+            "list_price_vnd",
+            "promo_id",
+        ],
+        sales_rows,
+    )
     sellin_rows.sort(key=lambda x: (x[0], region_ids.index(x[1])))
     counts["sellin_daily.csv"] = write_csv(
         OUT / "sellin_daily.csv",
-        ["date", "region", "sku", "sell_in_units", "sell_in_value_vnd", "distributor_stock_units",
-         "days_of_cover"], sellin_rows)
+        [
+            "date",
+            "region",
+            "sku",
+            "sell_in_units",
+            "sell_in_value_vnd",
+            "distributor_stock_units",
+            "days_of_cover",
+        ],
+        sellin_rows,
+    )
     counts["share_monthly.csv"] = write_csv(
         OUT / "share_monthly.csv",
-        ["period", "published_date", "region", "channel", "segment", "category_basis", "brand",
-         "value_share_pct", "volume_share_pct", "category_value_vnd"], share_rows)
+        [
+            "period",
+            "published_date",
+            "region",
+            "channel",
+            "segment",
+            "category_basis",
+            "brand",
+            "value_share_pct",
+            "volume_share_pct",
+            "category_value_vnd",
+        ],
+        share_rows,
+    )
     counts["penetration_monthly.csv"] = write_csv(
         OUT / "penetration_monthly.csv",
-        ["period", "period_end", "published_date", "area", "segment", "penetration_pct",
-         "frequency", "spend_per_trip_vnd", "spend_per_buyer_vnd"], pen_rows)
+        [
+            "period",
+            "period_end",
+            "published_date",
+            "area",
+            "segment",
+            "penetration_pct",
+            "frequency",
+            "spend_per_trip_vnd",
+            "spend_per_buyer_vnd",
+        ],
+        pen_rows,
+    )
     counts["dim_date.csv"] = write_csv(
         OUT / "dim_date.csv",
-        ["date", "weekday", "iso_week", "tet_day_index", "tet_window", "school_term",
-         "summer_holiday", "back_to_school", "ecom_double_day"],
-        [[d.isoformat(), d.strftime("%a"), d.isocalendar()[1], tet_d[i], int(-28 <= tet_d[i] <= 10),
-          int(in_term(d)), int(in_summer(d)), int(in_bts(d)), int(md(d) in cal["ecom_double_days"])]
-         for i, d in enumerate(days)])
+        [
+            "date",
+            "weekday",
+            "iso_week",
+            "tet_day_index",
+            "tet_window",
+            "school_term",
+            "summer_holiday",
+            "back_to_school",
+            "ecom_double_day",
+        ],
+        [
+            [
+                d.isoformat(),
+                d.strftime("%a"),
+                d.isocalendar()[1],
+                tet_d[i],
+                int(-28 <= tet_d[i] <= 10),
+                int(in_term(d)),
+                int(in_summer(d)),
+                int(in_bts(d)),
+                int(md(d) in cal["ecom_double_days"]),
+            ]
+            for i, d in enumerate(days)
+        ],
+    )
     counts["dim_product.csv"] = write_csv(
         OUT / "dim_product.csv",
         ["sku", "name", "segment", "pack", "unit_volume", "volume_unit", "channels"],
-        [[p["id"], p["name"], p["segment"], p["pack"], p["unit_volume"], p["volume_unit"],
-          "|".join(p["channels"])] for p in products])
+        [
+            [
+                p["id"],
+                p["name"],
+                p["segment"],
+                p["pack"],
+                p["unit_volume"],
+                p["volume_unit"],
+                "|".join(p["channels"]),
+            ]
+            for p in products
+        ],
+    )
     counts["dim_region_channel.csv"] = write_csv(
-        OUT / "dim_region_channel.csv", ["region", "region_name", "channel", "universe_outlets"],
-        [[r["id"], r["name"], c, r["universe"][c]] for r in regions for c in channel_ids])
+        OUT / "dim_region_channel.csv",
+        ["region", "region_name", "channel", "universe_outlets"],
+        [[r["id"], r["name"], c, r["universe"][c]] for r in regions for c in channel_ids],
+    )
     counts["promotions.csv"] = write_csv(
         OUT / "promotions.csv",
-        ["promo_id", "start_date", "end_date", "channel", "regions", "skus", "mechanic", "depth_pct"],
-        [[pr["id"], pr["start"].isoformat(), pr["end"].isoformat(), pr["channel"], "|".join(pr["regions"]),
-          "|".join(pr["skus"]), pr["mechanic"], round(pr["depth"] * 100)] for pr in promos])
+        [
+            "promo_id",
+            "start_date",
+            "end_date",
+            "channel",
+            "regions",
+            "skus",
+            "mechanic",
+            "depth_pct",
+        ],
+        [
+            [
+                pr["id"],
+                pr["start"].isoformat(),
+                pr["end"].isoformat(),
+                pr["channel"],
+                "|".join(pr["regions"]),
+                "|".join(pr["skus"]),
+                pr["mechanic"],
+                round(pr["depth"] * 100),
+            ]
+            for pr in promos
+        ],
+    )
     counts["price_changes.csv"] = write_csv(
-        OUT / "price_changes.csv", ["effective_date", "scope", "change_pct"],
-        [[c["date"].isoformat(), c["scope"], round(c["pct"] * 100, 1)] for c in cfg["price_changes"]])
+        OUT / "price_changes.csv",
+        ["effective_date", "scope", "change_pct"],
+        [
+            [c["date"].isoformat(), c["scope"], round(c["pct"] * 100, 1)]
+            for c in cfg["price_changes"]
+        ],
+    )
 
     # ------------------------------------------------------------ write answer key
     def planted(inc):
-        parts = [f"{k}={inc[k]}" for k in ("m_buy", "m_drop", "m_price", "shape", "extra_cover_days",
-                                           "segments", "competitor") if k in inc]
+        parts = [
+            f"{k}={inc[k]}"
+            for k in (
+                "m_buy",
+                "m_drop",
+                "m_price",
+                "shape",
+                "extra_cover_days",
+                "segments",
+                "competitor",
+            )
+            if k in inc
+        ]
         return "; ".join(parts)
 
     key_rows = []
     for inc in incidents:
-        table = {"sell_in_load": "sellin_daily", "panel": "penetration_monthly"}.get(inc["type"], "sales_daily")
-        skus = ([f"segment:{inc['segment']}"] if "segment" in inc
-                else list(inc.get("segments", inc.get("skus", ["*"]))))
+        table = {"sell_in_load": "sellin_daily", "panel": "penetration_monthly"}.get(
+            inc["type"], "sales_daily"
+        )
+        skus = (
+            [f"segment:{inc['segment']}"]
+            if "segment" in inc
+            else list(inc.get("segments", inc.get("skus", ["*"])))
+        )
         eff = effect.get(inc["id"], 0)
-        key_rows.append([
-            inc["id"], inc["type"], inc["title"], inc["start"].isoformat(), inc["end"].isoformat(),
-            int(inc["end"] >= end), "|".join(inc.get("regions", [inc.get("area", "*")])),
-            "|".join(inc.get("channels", ["*"])), "|".join(skus), inc["true_driver"],
-            "up" if eff > 0 else "down" if eff < 0 else "none", planted(inc),
-            eff if inc["type"] not in ("late_load", "panel") else "", table, inc["explanation"]])
-    write_csv(KEY / "incidents.csv",
-              ["incident_id", "type", "title", "start_date", "end_date", "open_at_data_end", "regions",
-               "channels", "skus", "true_driver", "direction", "planted_effect", "value_effect_vnd",
-               "table", "explanation"], key_rows)
+        key_rows.append(
+            [
+                inc["id"],
+                inc["type"],
+                inc["title"],
+                inc["start"].isoformat(),
+                inc["end"].isoformat(),
+                int(inc["end"] >= end),
+                "|".join(inc.get("regions", [inc.get("area", "*")])),
+                "|".join(inc.get("channels", ["*"])),
+                "|".join(skus),
+                inc["true_driver"],
+                "up" if eff > 0 else "down" if eff < 0 else "none",
+                planted(inc),
+                eff if inc["type"] not in ("late_load", "panel") else "",
+                table,
+                inc["explanation"],
+            ]
+        )
+    write_csv(
+        KEY / "incidents.csv",
+        [
+            "incident_id",
+            "type",
+            "title",
+            "start_date",
+            "end_date",
+            "open_at_data_end",
+            "regions",
+            "channels",
+            "skus",
+            "true_driver",
+            "direction",
+            "planted_effect",
+            "value_effect_vnd",
+            "table",
+            "explanation",
+        ],
+        key_rows,
+    )
 
     expected = []
     for t in tets:
         if start <= t <= end:
-            expected.append(["tet", (t - timedelta(days=28)).isoformat(), (t + timedelta(days=10)).isoformat(),
-                             "all", "Build-up before Tet, near-zero sales during, recovery after"])
+            expected.append(
+                [
+                    "tet",
+                    (t - timedelta(days=28)).isoformat(),
+                    (t + timedelta(days=10)).isoformat(),
+                    "all",
+                    "Build-up before Tet, near-zero sales during, recovery after",
+                ]
+            )
     for yy in range(start.year, end.year + 1):
-        expected.append(["summer_holiday", f"{yy}-{cal['summer_start']}", f"{yy}-08-19", "RTD, strongest in OOH",
-                         "Lower ready-to-drink sales while schools are closed"])
-        expected.append(["back_to_school", f"{yy}-{cal['back_to_school_start']}",
-                         f"{yy}-{cal['back_to_school_end']}", "RTD mainly", "Seasonal uplift"])
+        expected.append(
+            [
+                "summer_holiday",
+                f"{yy}-{cal['summer_start']}",
+                f"{yy}-08-19",
+                "RTD, strongest in OOH",
+                "Lower ready-to-drink sales while schools are closed",
+            ]
+        )
+        expected.append(
+            [
+                "back_to_school",
+                f"{yy}-{cal['back_to_school_start']}",
+                f"{yy}-{cal['back_to_school_end']}",
+                "RTD mainly",
+                "Seasonal uplift",
+            ]
+        )
     for c in cfg["price_changes"]:
-        expected.append(["list_price_change", c["date"].isoformat(), "", c["scope"],
-                         f"Planned +{c['pct'] * 100:.0f}% list price; small permanent volume reaction"])
+        expected.append(
+            [
+                "list_price_change",
+                c["date"].isoformat(),
+                "",
+                c["scope"],
+                f"Planned +{c['pct'] * 100:.0f}% list price; small permanent volume reaction",
+            ]
+        )
     for d in days:
         if md(d) in cal["ecom_double_days"]:
-            expected.append(["ecom_double_day", d.isoformat(), d.isoformat(), "eCommerce",
-                             "Sales spike with a recorded promotion"])
-    expected.append(["promotions", "", "", "see data/raw/promotions.csv",
-                     f"{len(promos)} recorded promotions: uplift during, dip for 5 days after"])
-    write_csv(KEY / "expected_events.csv", ["event", "start_date", "end_date", "scope", "note"], expected)
+            expected.append(
+                [
+                    "ecom_double_day",
+                    d.isoformat(),
+                    d.isoformat(),
+                    "eCommerce",
+                    "Sales spike with a recorded promotion",
+                ]
+            )
+    expected.append(
+        [
+            "promotions",
+            "",
+            "",
+            "see data/raw/promotions.csv",
+            f"{len(promos)} recorded promotions: uplift during, dip for 5 days after",
+        ]
+    )
+    write_csv(
+        KEY / "expected_events.csv", ["event", "start_date", "end_date", "scope", "note"], expected
+    )
 
-    notice = (f"{cfg['run']['label']}\n\nEvery file in this folder was produced by scripts/make_data.py "
-              "from invented settings.\nIt contains no Nestlé data and no real market figures. "
-              "Do not present any number here as real.\n")
+    notice = (
+        f"{cfg['run']['label']}\n\nEvery file in this folder was produced by scripts/make_data.py "
+        "from invented settings.\nIt contains no Nestlé data and no real market figures. "
+        "Do not present any number here as real.\n"
+    )
     (OUT / "_SYNTHETIC_DATA_NOTICE.txt").write_text(notice, encoding="utf-8")
     (KEY / "_SYNTHETIC_DATA_NOTICE.txt").write_text(
-        notice + "\nThis folder is the answer key. The detection engine must not read it.\n", encoding="utf-8")
-    (OUT / "manifest.json").write_text(json.dumps({
-        "synthetic": True, "label": cfg["run"]["label"], "seed": seed,
-        "start_date": start.isoformat(), "end_date": end.isoformat(),
-        "sales_definition": defs["sales_definition"], "rows": counts,
-        "planted_incidents": len(incidents)}, indent=2), encoding="utf-8")
+        notice + "\nThis folder is the answer key. The detection engine must not read it.\n",
+        encoding="utf-8",
+    )
+    (OUT / "manifest.json").write_text(
+        json.dumps(
+            {
+                "synthetic": True,
+                "label": cfg["run"]["label"],
+                "seed": seed,
+                "start_date": start.isoformat(),
+                "end_date": end.isoformat(),
+                "sales_definition": defs["sales_definition"],
+                "rows": counts,
+                "planted_incidents": len(incidents),
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
 
     # ------------------------------------------------------------ self-checks and summary
-    bad = sum(1 for S in series.values() for i in range(N)
-              if (S.buying[i] == 0) != (S.units[i] == 0) and S.units[i] > 0)
+    bad = sum(
+        1
+        for S in series.values()
+        for i in range(N)
+        if (S.buying[i] == 0) != (S.units[i] == 0) and S.units[i] > 0
+    )
     over = sum(1 for S in series.values() for i in range(N) if S.buying[i] > S.active[i])
     neg = sum(1 for row in sales_rows if min(row[4:9]) < 0)
     print(cfg["run"]["label"])
     print(f"{start} to {end}: {N} days, {len(series)} series")
     for name, n in counts.items():
         print(f"  {name:28s}{n:>9,} rows")
-    print(f"checks: units without buying outlets={bad}, buying>active={over}, negative values={neg}")
+    print(
+        f"checks: units without buying outlets={bad}, buying>active={over}, negative values={neg}"
+    )
     for yy in range(start.year, end.year + 1):
         tot = sum(S.value[i] for S in series.values() for i, d in enumerate(days) if d.year == yy)
         print(f"  total net value {yy}: {tot / 1e9:,.0f} bn VND (synthetic)")
