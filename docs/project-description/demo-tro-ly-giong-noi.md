@@ -1,6 +1,6 @@
 # Demo DataPulse: trợ lý dữ liệu bằng giọng nói
 
-Cập nhật 12/11/2026. Đây là thiết kế cho bản demo dựng ngày 15–19/11, trước hạn nộp đơn MILO-2 ngày 22/11. Bối cảnh và lý do có voice nằm ở [milo2-thuc-te-va-voice.md](milo2-thuc-te-va-voice.md). Thiết kế tổng thể nằm ở [datapulse.md](datapulse.md).
+Cập nhật 14/11/2026. Đây là thiết kế cho bản demo dựng ngày 15–19/11, trước hạn nộp đơn MILO-2 ngày 22/11. Bối cảnh và lý do có voice nằm ở [milo2-thuc-te-va-voice.md](milo2-thuc-te-va-voice.md). Thiết kế tổng thể nằm ở [datapulse.md](datapulse.md).
 
 ## 1. Demo cho người xem thấy gì
 
@@ -28,7 +28,7 @@ Ví dụ câu hỏi:
 2. **Hàm tính, mô hình diễn giải.** Mô hình không tự viết SQL tự do. Mô hình chỉ điền tham số có cấu trúc (chỉ số, thời gian, vùng, kênh, SKU, kiểu so sánh), được kiểm tra với từ điển chỉ số, rồi hàm đã kiểm thử dựng truy vấn và tính số.
 3. **Biểu đồ vẽ từ số đã tính.** Mô hình không vẽ và không bịa số trên biểu đồ.
 4. **Nói ngắn, màn hình đầy đủ.** Giọng nói đọc 1–3 câu với số đã làm tròn. Màn hình hiện số đầy đủ, biểu đồ và nguồn.
-5. **Nhắc lại câu đã hiểu.** Trước câu trả lời, trợ lý hiện (và đọc nhanh) câu hỏi đã nhận dạng, ví dụ "Doanh số, miền Tây, tuần 46 so với tuần 46 năm ngoái". Người dùng thấy ngay nếu nhận dạng sai.
+5. **Nhắc lại câu đã hiểu.** Trước câu trả lời, trợ lý hiện (và đọc nhanh) câu hỏi đã nhận dạng, ví dụ "Doanh số, miền Tây, tuần 45 so với tuần 45 năm ngoái". Người dùng thấy ngay nếu nhận dạng sai.
 6. **Ghi log mọi lượt:** văn bản đã nhận dạng, tham số truy vấn, kết quả, câu trả lời, thời điểm.
 
 ## 3. Luồng xử lý
@@ -77,19 +77,20 @@ Chọn thứ dựng nhanh nhất. Mỗi dịch vụ ngoài nằm trong một fil
 
 | Phần | Demo | Khi pilot ở Nestlé |
 |---|---|---|
-| Giao diện | Streamlit, theme tùy chỉnh theo màu deck | Giữ, hoặc chuyển vào Teams |
-| Biểu đồ | Plotly | Giữ |
+| Phần xử lý | Python, API bằng FastAPI | Giữ |
+| Giao diện | Chưa chọn (web, Flutter hoặc Rust). Wireframe ở `dashboard/wireframes/` | Web hoặc Teams |
+| Biểu đồ | Python trả mô tả biểu đồ (loại và bảng số), giao diện vẽ | Giữ |
 | Dữ liệu | DuckDB trên file CSV tự tạo | DuckDB hoặc kết nối dữ liệu của Nestlé |
-| Mô hình ngôn ngữ | Gemini (datastorm đã dùng, có sẵn key) | Azure OpenAI |
-| Nhận dạng giọng nói | Gemini nhận file âm thanh từ `st.audio_input`, chép lại thành văn bản | Azure AI Speech (STT) |
-| Đọc thành tiếng | `edge-tts`, giọng vi-VN-HoaiMyNeural (cùng họ giọng với Azure) | Azure AI Speech (TTS) |
+| Mô hình ngôn ngữ | Gemini | Azure OpenAI |
+| Nhận dạng giọng nói | Gemini nhận file âm thanh gửi qua API, chép lại thành văn bản | Azure AI Speech (STT) |
+| Đọc thành tiếng | `edge-tts`, giọng vi-VN-HoaiMyNeural | Azure AI Speech (TTS) |
 | Tài liệu công ty | Ít file, đưa thẳng vào prompt | Tìm kiếm tài liệu (Azure AI Search) khi tài liệu nhiều |
 
 Ghi chú:
 
 - `edge-tts` dùng dịch vụ đọc của trình duyệt Edge, không phải API chính thức. Đủ cho demo, không dùng cho pilot.
 - Dữ liệu demo là dữ liệu tự tạo, nên việc gửi lên Gemini không vi phạm cam kết bảo mật. Khi có dữ liệu thật của Nestlé thì phải đổi sang Azure trước.
-- Các điểm cần kiểm khi dựng: Gemini chép tiếng Việt có dấu đủ đúng không; `st.audio_input` chạy được trên trình duyệt dùng để demo không.
+- Các điểm cần kiểm khi dựng: Gemini chép tiếng Việt có dấu đủ đúng không; ghi âm trong giao diện được chọn có chạy không.
 
 ## 5. Dữ liệu demo
 
@@ -106,32 +107,13 @@ Ghi chú:
 
 ## 7. Cấu trúc code dự kiến
 
-```
-app/
-  app.py         giao diện Streamlit: chat, mic, bản tin, biểu đồ
-  assistant.py   vòng tool calling, giữ ngữ cảnh hội thoại
-  tools.py       query_metric, explain_change, search_docs, make_report
-  charts.py      luật chọn biểu đồ, vẽ bằng Plotly
-  llm.py         gọi Gemini (đổi sang Azure OpenAI khi pilot)
-  speech.py      STT và TTS (đổi sang Azure Speech khi pilot)
-  metrics.yaml   từ điển chỉ số
-scripts/         script sinh dữ liệu
-data/            CSV sinh ra (không commit)
-kb/              tài liệu công ty giả lập
-tests/           kiểm tra hàm tính số và luật chọn biểu đồ
-```
+Danh sách module, việc của từng module và thứ tự dựng nằm ở [app/README.md](../../app/README.md).
 
 ## 8. Lịch dựng
 
-| Ngày | Việc | Xong khi |
-|---|---|---|
-| 15/11 | Script sinh dữ liệu có bất thường cài sẵn; `metrics.yaml` | Dữ liệu và từ điển chỉ số qua kiểm tra |
-| 16/11 | `query_metric` và `explain_change` có test | Gọi hàm ra đúng số, bắt được bất thường cài sẵn |
-| 17/11 | Vòng tool calling, `search_docs`, biểu đồ, giao diện chat | Cả 6 câu trong kịch bản chạy bằng chữ |
-| 18/11 | Voice (STT, TTS) | Kịch bản chạy bằng giọng nói |
-| 19/11 | Bản tin sáng, `make_report`, chỉnh giao diện | Demo hoàn chỉnh; 20/11 quay video |
+Lịch chi tiết từng bước nằm ở [lộ trình triển khai](ke-hoach-trien-khai.html).
 
-Nếu không kịp: bỏ `make_report` trước, rồi đến bản tin sáng. Voice và hỏi số liệu là phần phải có.
+Nếu không kịp: bỏ `make_report` trước, rồi đến bản đọc thành tiếng của bản tin sáng. Hỏi số liệu, phát hiện bất thường và giọng nói là phần phải có.
 
 ## 9. Rủi ro
 

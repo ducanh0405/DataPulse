@@ -40,7 +40,7 @@ Phần lõi là dự báo nhu cầu bằng XGBoost phân vị (7 mức từ Q02 
 
 **Dùng lại (đề xuất, chưa thử):**
 
-- Dải dự báo Q02–Q98 làm một mức nền trong phát hiện bất thường: số thực tế rơi ngoài dải thì nghi bất thường. Hai mức nền còn lại là cùng kỳ năm trước và trung bình 4 tuần, để có độ đồng thuận cho cổng tin cậy.
+- Dải dự báo Q02–Q98 làm một mức nền trong phát hiện bất thường: số thực tế rơi ngoài dải thì nghi bất thường. Hai mức nền còn lại là cùng kỳ năm trước và trung bình 4 tuần, để có độ đồng thuận cho cổng tin cậy. Bản demo dùng mùa vụ làm mức nền thứ ba (xem [ADR 0002](../adr/0002-confidence-gate.md)); dải Q02–Q98 là phương án để sau.
 - Bước kiểm tra chất lượng dữ liệu và khung chạy từ `main_orchestrator.py`.
 - Module `llm_insights` làm mẫu cho bản tin giải thích.
 - Dashboard Next.js làm khung giao diện demo.

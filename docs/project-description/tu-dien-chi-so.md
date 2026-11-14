@@ -46,9 +46,10 @@ Cập nhật 12/11/2026. Định nghĩa dưới đây là cách hiểu thông d�
 | Mức nền (baseline) | Mức "bình thường" để so: cùng kỳ năm trước, trung bình 4 tuần gần nhất, hoặc mức theo mùa vụ |
 | YoY | So với cùng kỳ năm trước |
 | L4W | Trung bình 4 tuần gần nhất (last 4 weeks) |
+| Tuần | Tính từ thứ Hai đến Chủ nhật (tuần ISO). "Tuần này" là tuần đầy đủ gần nhất, để không so một tuần chưa hết với một tuần trọn. Quy ước nháp, chốt lại với Nestlé ở pilot. |
 | Bất thường | Chỉ số lệch khỏi mức nền nhiều hơn mức dao động thường thấy |
 | Cổng tin cậy | Luật quyết định gửi hay không gửi cảnh báo, trả lời hay từ chối (xem [datapulse.md](datapulse.md)) |
-| λ | Chi phí của một cảnh báo giả so với lợi ích của một cảnh báo đúng. λ = 2 nghĩa là một cảnh báo giả hại gấp đôi một cảnh báo đúng có lợi; khi đó chỉ gửi khi xác suất đúng trên 2/3 |
+| λ | Chi phí của một cảnh báo giả so với lợi ích của một cảnh báo đúng. λ = 2 nghĩa là một cảnh báo giả hại gấp đôi một cảnh báo đúng có lợi; khi đó chỉ gửi khi xác suất đúng từ 2/3 trở lên |
 
 ## 2. Từ điển chỉ số
 
