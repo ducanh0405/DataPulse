@@ -8,6 +8,8 @@ Data in three layers. Files are not committed (see `.gitignore`); only the folde
 | `interim/` | Intermediate output of cleaning and quality checks. |
 | `processed/` | Final tables the app reads. |
 
+`raw/broken/` holds the deliberately broken file used to test the quality check.
+
 Demo files (synthetic, fixed random seed so anyone can regenerate them):
 
 | File | Contents |
