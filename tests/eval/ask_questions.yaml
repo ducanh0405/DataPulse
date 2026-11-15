@@ -177,7 +177,7 @@
     says: 'không nói so với kỳ nào, nên so cả hai: doanh số Miền Tây tháng 10/2026 giảm so với tháng 9
       nhưng tăng so với cùng kỳ; nói rõ "còn tùy so với kỳ nào" trước, rồi mới tách thay đổi thành số điểm
       bán mua, sức bán, giá; chỉ nêu nguyên nhân nếu một yếu tố chiếm từ một nửa trở lên'
-    premise: 'depends: down against September, up against October 2025 (checked 16/11 on the synthetic data)'
+    premise: 'depends: down against September, up against October 2025 (checked 15/11 on the synthetic data)'
     claimed: down
     also_compare: previous
     kind: why

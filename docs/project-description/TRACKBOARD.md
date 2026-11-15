@@ -40,6 +40,8 @@ Nothing in parts A to E starts without Bảo's go-ahead for Bảo's items.
 - [x] Demo language model: Gemini `gemini-3.1-flash-lite` on the AI Studio free tier, synthetic data only; Azure-hosted model by design (Bảo, 15 Nov)
 - [x] Monthly numbers: a question without a month gets the latest published month, says so and offers other months; a change in a % number is said in points (Bảo, 15 Nov)
 - [x] D9 how Ask says no: every refusal gives why not, the closest thing it can show, and where the information might be (from a fixed table, marked "(ví dụ)" in the demo). A cause is named only when one driver explains at least half the change (Bảo, 15 Nov)
+- [x] Fixes after the honest score (`tests/eval/fix_plan_holdout.md`): when the time in a question does not match the period Ask chose, it confirms first and never answers; "3 tháng gần đây" means the last 3 complete months, and the answer names them; a new set of 10 fresh questions gives the next honest score (Bảo, 15 Nov)
+- [x] Every change Ask says is worked out from the figures as shown (at least 3 significant digits), so a reader's own sum gives the same number; the exact values stay in the audit log (Bảo, 15 Nov). Asked of Đức Anh in ADR 0007 item 8
 - [ ] D7 issue file format: left open; blocks C2, B10, B11
 - [ ] Đức Anh writes his own plan for the morning check, including how flagging works underneath (`README.md` §10, item 4)
 - [ ] Decide where shared code lives until the merge
@@ -150,7 +152,7 @@ Agreed with Bảo, 15 Nov. One step at a time; each step is explained, then done
 | 2 | Number lookup | C1 | Done: `query_metric` for all 15 metrics, `to_answer` |
 | 3 | About 30 test questions, written before the harness | — | Done: 32 in `tests/eval/ask_questions.yaml`, each with `expected` |
 | 4 | Harness: the model fills a form, code checks it, runs the lookup, answers, asks back or refuses; audit log | C3, C4, A4 | Done for the demo: `app/assistant.py`, `app/understand.py`, `app/llm.py`, `app/audit.py` |
-| 5 | Score and fix | — | 32 of 32 on the first set after fixes (flattering: fixes were made by looking at it). Next: 10 fresh questions (`tests/eval/holdout_prompt.md`) scored once for the honest number |
+| 5 | Score and fix | — | 32 of 32 on the first set after fixes (flattering). Honest score on 10 fresh questions: **5 of 10** (15 Nov, `tests/eval/results/holdout-20261115-1952.md`); 2 of the 5 misses showed a wrong number. Fixes in `tests/eval/fix_plan_holdout.md`: 1 (time check), 2 (named dates), 3 (no guessing), 4 (keep the turn), 5 (several values named) 5b (wording of rows) all 10 done 15 Nov, plus 5b (wording of rows) and 5c (changes from the figures as shown). Next: 10 more fresh questions for a new honest score (D-c) |
 | 6 | Voice trial | D1, D2 | Not started |
 | 7 | Company documents | C7 | Not started |
 

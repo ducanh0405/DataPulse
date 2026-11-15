@@ -53,10 +53,10 @@ def test_numbers_are_written_the_vietnamese_way(value, unit, shown):
 
 
 def test_single_total_gives_a_number_chart(store):
-    from app.answer import fmt
+    from app.answer import fmt, shown_row
 
     lookup, a = ask(store, "sales", "last_week", filters={"region": "Mekong"})
-    t = lookup.total
+    t = shown_row(lookup.total, lookup.unit)  # figures as shown, changes worked out from them
     assert a["status"] == "answered" and a["refusal"] is None
     assert a["understood"]["metric"] == {"key": "sales", "label": "Doanh số"}
     assert a["understood"]["period"]["from"] == "2026-11-02"
@@ -79,10 +79,26 @@ def test_per_member_rows_give_bars_largest_first(store):
     assert chart["type"] == "bar_h"
     actual = chart["series"][0]["values"]
     assert actual == sorted(actual, reverse=True)
-    assert {r.value_now for r in lookup.rows} == set(actual)
+    from app.answer import shown
+
+    assert {shown(r.value_now, lookup.unit) for r in lookup.rows} == set(actual)
     assert chart["series"][1]["role"] == "baseline"
     assert a["table"]["columns"][0] == "Kênh"
     assert a["table"]["rows"][-1][0] == "Tổng"  # channels add up
+
+
+def test_changes_are_worked_out_from_the_figures_as_shown():
+    from app.answer import change_sentence, fmt, shown_row
+    from app.tools import Row
+
+    # Exact 4,52 -> 4,64 is -2,6%; as shown, 4,52 and 4,64 give the same: 3 digits.
+    assert fmt(4.5213, "lần / hộ mua") == "4,52 lần / hộ mua"
+    assert fmt(10.94, "ngày") == "10,9 ngày" and fmt(0.4567, "lần / hộ mua") == "0,457 lần / hộ mua"
+    assert fmt(5.34e6, "VND") == "5,34 triệu đồng" and fmt(22.25, "%") == "22,2%"
+    # h01: exact -4,5%, but 7,58 against 7,93 tỷ is -4,4%, which the reader can check.
+    row = Row(None, "Doanh số", 7_575_900_000, 7_931_800_000, -355_900_000, -4.487)
+    said = change_sentence(shown_row(row, "VND"), "VND", "kỳ trước")
+    assert said == "Giảm 4,4% so với kỳ trước (7,93 tỷ đồng)."
 
 
 def test_rows_without_a_total_say_why(store):
@@ -160,3 +176,11 @@ def test_a_level_on_one_day_names_the_day_once(store):
         store, "distributor_stock", "yesterday", filters={"region": "Mekong", "sku": "RTD-110"}
     )
     assert a["text"].count("12/11/2026") == 1
+
+
+def test_a_time_axis_gives_a_line_in_time_order():
+    from app import charts
+
+    c = charts.line("x", "%", [("T8", 3, 2), ("T9", 1, 2)], "Thực tế", "Cùng kỳ")
+    assert c["type"] == "line" and c["categories"] == ["T8", "T9"]
+    assert c["series"][0]["values"] == [3, 1] and c["series"][1]["role"] == "baseline"

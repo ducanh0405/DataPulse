@@ -8,7 +8,8 @@ The evaluation set for Ask: questions with the answer each one should get. A cha
 | `ask_questions.yaml` | 32 questions, each with what the assistant should do (`expected`) |
 | `holdout_prompt.md` | Prompt and rules for 10 fresh questions, scored once for an honest number |
 | `holdout_questions.yaml` | Those 10 questions, with their `expected` part written before the first score |
-| `results/` | Score reports from `scripts/eval_ask.py`, one per run, named by date and time |
+| `fix_plan_holdout.md` | Why each of the 10 fresh questions missed, and the fixes in order, waiting for Bảo's OK |
+| `results/` | Score reports from `scripts/eval_ask.py`, one per run, named by date and time (to the second) |
 
 Run the score with `uv run python scripts/eval_ask.py` (uses the model in `config/demo.toml` and the key in `.env`; about 34 requests). Period, comparison and breakdown are scored as the user sees them, so "tháng trước" and "2026-10" count as the same month.
 

@@ -9,11 +9,13 @@ synonym in metrics.yaml reaches the model without a code change.
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import date
 
 from app.assistant import FORM_KINDS, Form, refusal_table
-from app.periods import COMPARES, WORDS
+from app.periods import COMPARES, WORDS, period_word_said, times_in
 from app.tools import metric_list
 
 # Filter fields of the form, in the order the instructions list them.
@@ -39,21 +41,82 @@ def understand(text: str, previous: Form | None, run_date: date, fill_form: Fill
         prev = {k: v for k, v in previous.__dict__.items() if v not in (None, {}, False)}
         question = f"Lượt trước: {json.dumps(prev, ensure_ascii=False)}\nCâu hỏi: {text}"
     data = fill_form(instructions(run_date), question, schema(run_date))
-    return to_form(data, previous is not None)
+    form = to_form(data, previous is not None)
+    # A cut-off counts only when its number is written in the question (fix 9).
+    if form.cutoff and form.cutoff["value"] not in numbers_in(text):
+        form = replace(form, cutoff=None)
+    # Dates and "N tháng gần đây" count only when the question writes a time out: code
+    # checks, so the model cannot add one the question never said. For "tuần rồi" the
+    # model often adds its own dates too; they are dropped and the period word is kept,
+    # so code, not the model, works out the dates.
+    form = _said_period_word(form, text)
+    if times_in(text, run_date):
+        return form
+    word = data.get("period") if data.get("period_named", True) else None
+    if word and not _said_period_word(replace(form, period=word), text).period:
+        word = None
+    if (form.period or "").startswith("last_"):
+        form = replace(form, period=word)
+    return replace(form, date_from=None, date_to=None)
+
+
+# The latest day is left out: a wrong guess of "now" costs little, and the answer shows
+# the date. Every other period word must be in the question (fix A, 15/11).
+UNCHECKED_WORDS = ("yesterday",)
+
+
+def _said_period_word(form: Form, text: str) -> Form:
+    """A period word ("tuần rồi") the question does not say is dropped, as if no period
+    was given: a follow-up keeps the previous period, a new question is asked which."""
+    word = form.period
+    words = metric_list()["periods"]["words"]
+    if word in words and word not in UNCHECKED_WORDS:
+        if not period_word_said(text, words[word]["synonyms"]):
+            return replace(form, period=None)
+    return form
+
+
+def _cutoff(data: dict) -> dict | None:
+    on, op, value = data.get("cutoff_on"), data.get("cutoff_op"), data.get("cutoff_value")
+    if on not in ("value", "rise", "fall") or not isinstance(value, (int, float)):
+        return None
+    if on == "value" and op not in ("below", "above"):
+        return None
+    return {"on": on, "op": op if on == "value" else None, "value": abs(value)}
+
+
+def numbers_in(text: str) -> set[float]:
+    """Every number written in the question ("7", "5%", "2,5")."""
+    return {float(n.replace(",", ".")) for n in re.findall(r"\d+(?:[.,]\d+)?", text)}
 
 
 def to_form(data: dict, has_previous: bool = True) -> Form:
     """The model's JSON as a Form. Empty lists and nulls mean "not said"."""
     metrics = [m for m in (data.get("metric"), data.get("metric_2")) if m]
+    kind = data.get("kind") or "answer"
+    # A number or a time the question does not name is never guessed (fix 3 after the
+    # honest score: h06 got "sales, last week" made up). For a follow-up, empty means
+    # "the same as before"; for a refusal, the metric is the closest question, kept.
+    if kind in ("answer", "why") and not data.get("metric_named", True):
+        metrics = []
+    # A period word counts only when the model says the question names a time. Dates and
+    # "N tháng" are checked against the question's text instead (understand), because the
+    # model fills them but often answers period_named false for them.
+    period = data.get("period") if data.get("period_named", True) else None
+    n = data.get("last_months")
+    if isinstance(n, int) and 2 <= n <= 24:  # "3 tháng gần đây": a period code reads it
+        period = f"last_{n}_months"
     filters: dict[str, str | list[str]] = {}
     for dim in FILTER_DIMS:
         values = [v for v in data.get(dim) or [] if v]
         if values:
             filters[dim] = values[0] if len(values) == 1 else values
     return Form(
-        kind=data.get("kind") or "answer",
+        kind=kind,
         metric=metrics[0] if len(metrics) == 1 else (metrics or None),
-        period=data.get("period"),
+        period=period,
+        date_from=data.get("date_from"),
+        date_to=data.get("date_to"),
         # A comparison counts only when the question names one; otherwise the metric's
         # default applies, and a question about a rise or fall gets both.
         compare=data.get("compare") if data.get("compare_named") else None,
@@ -61,6 +124,7 @@ def to_form(data: dict, has_previous: bool = True) -> Form:
         by=data.get("by"),
         refusal=data.get("refusal"),
         claimed=data.get("claimed"),
+        cutoff=_cutoff(data),
         follow_up=bool(data.get("follow_up")) and has_previous,
     )
 
@@ -77,6 +141,11 @@ def months(run_date: date) -> list[str]:
     return out
 
 
+def quarters(run_date: date) -> list[str]:
+    """Every quarter from the first in the data to the current one, as "YYYY-Qn"."""
+    return [m[:5] + f"Q{(int(m[5:]) + 2) // 3}" for m in months(run_date) if int(m[5:]) % 3 == 1]
+
+
 def schema(run_date: date) -> dict:
     ml = metric_list()
     dims = ml["dimensions"]
@@ -91,18 +160,31 @@ def schema(run_date: date) -> dict:
 
     properties = {
         "kind": {"type": "string", "enum": list(FORM_KINDS)},
+        # Asked before the value, as for compare_named: without them the model fills in
+        # a likely metric or period the question never said.
+        "metric_named": {"type": "boolean"},
         "metric": one_of(metric_keys),
         "metric_2": one_of(metric_keys),
-        "period": one_of([*WORDS, *months(run_date)]),
+        "period_named": {"type": "boolean"},
+        "period": one_of([*WORDS, *months(run_date), *quarters(run_date)]),
+        # Named dates; code checks they are real dates and builds the period.
+        "date_from": {"type": ["string", "null"]},
+        "date_to": {"type": ["string", "null"]},
+        "last_months": {"type": ["integer", "null"]},
         # Asked before `compare`: the model fills fields in order, and choosing a
         # comparison first makes it find one in words like "tụt".
         "compare_named": {"type": "boolean"},
         # "none" (no comparison) has no words that say it, so the model is not offered it.
         "compare": one_of([c for c in COMPARES if c != "none"]),
         **{dim: members(dim) for dim in FILTER_DIMS},
-        "by": one_of(["region", "channel", "segment", "sku", "brand", "panel_segment"]),
+        "by": one_of(
+            ["region", "channel", "segment", "sku", "brand", "area", "panel_segment", "month"]
+        ),
         "refusal": one_of(list(refusal_table()["kinds"])),
         "claimed": one_of(["up", "down", "either"]),
+        "cutoff_on": one_of(["value", "rise", "fall"]),
+        "cutoff_op": one_of(["below", "above"]),
+        "cutoff_value": {"type": ["number", "null"]},
         "follow_up": {"type": "boolean"},
     }
     return {"type": "object", "properties": properties, "required": list(properties)}
@@ -133,6 +215,12 @@ def instructions(run_date: date) -> str:
         ],
         '- A named month is "YYYY-MM". "tháng 10" without a year means this year\'s '
         "October. A month after the current one is the future: refuse as forecast.",
+        '- A named quarter is "YYYY-Qn" ("Q3", "quý 3" without a year: this year\'s).',
+        '- Dates named in the question ("2-8/11", "từ 1/10 đến 15/10", "ngày 12/11"): '
+        "date_from and date_to as YYYY-MM-DD, and period null. A date without a year is "
+        "this year. Otherwise date_from and date_to are null.",
+        '- "3 tháng gần đây", "6 tháng qua", "N tháng gần nhất": last_months N, and period '
+        "null. These are the last N complete months. Otherwise last_months null.",
         "- No time word at all: period null.",
         "## Comparisons (compare: words people use). Null when the question names none: "
         'words like "tăng hay giảm", "tụt", "sao rồi" do not name a comparison.',
@@ -152,16 +240,26 @@ RULES = """## How to fill the form
   "document" for questions about company documents (promotion calendar, brand plan, region
   list, metric definitions, how a number is calculated); "refuse" when the data cannot
   answer (see Refusals).
+- metric_named: true only when the question itself names or clearly describes the number
+  (doanh số, bán được bao nhiêu, ROS, share, độ phủ, tồn kho...). A short follow-up that
+  only changes a region, channel, product or time ("còn MT thì sao?") names no number:
+  false, and metric null. Never pick a likely number the question does not say.
+- period_named: true only when the question itself says a time (a period word, a month,
+  dates, "Q3", "3 tháng gần đây"). Otherwise false, and period, date_from, date_to null.
 - metric: the one number asked for. metric_2 only when two numbers are asked in one
   question; otherwise null.
 - Filters: fill only what the question says. Never guess a value it does not name. A
   group (South, NorthAll) is one value. If a product word fits several products (e.g.
   "lon" alone), leave sku empty.
 - by: when the question asks for a breakdown ("theo vùng", "theo kênh", "theo sản phẩm",
-  "SKU nào chạy nhất").
+  "SKU nào chạy nhất"). "từng tháng", "theo tháng", "mỗi tháng": by "month".
 - claimed: "down" when the question takes a fall for granted ("tụt", "giảm", "sụt"),
   "up" when it takes a rise for granted, "either" when it asks whether it rose or fell
   ("tăng hay giảm", "lên hay xuống"); otherwise null.
+- cutoff: when the question asks which rows pass a limit: "dưới 7 ngày", "trên 50%"
+  -> cutoff_on "value", cutoff_op "below" or "above"; "giảm hơn 5%" -> cutoff_on "fall";
+  "tăng trên 10%" -> cutoff_on "rise". cutoff_value is the number as written (7, 50, 5).
+  Otherwise all three null.
 - compare_named: true only when the question itself names what to compare with
   ("cùng kỳ", "YoY", "so với tuần trước", "so với tháng 9", "trung bình 4 tuần").
   Words that only describe a change ("tụt", "giảm", "tăng", "sụt", "tăng hay giảm") never
@@ -171,9 +269,11 @@ RULES = """## How to fill the form
 - For a refusal, still fill metric, period and filters of the closest question the data
   can answer, when there is one: a province or city becomes the region that contains it.
 - Follow-ups: when "Lượt trước" is given and the question only changes part of it ("còn
-  miền Bắc?", "so với tháng trước?", "theo kênh thì sao?", or a reply naming a region or
-  product), set follow_up true and fill only what changes; leave the rest empty or null.
-  A complete new question has follow_up false."""
+  miền Bắc?", "so với tháng trước?", "theo kênh thì sao?", or a reply naming a region,
+  product, number or time), set follow_up true and fill only what changes; leave the rest
+  empty or null. "so với tháng trước?" after a question about tháng 10 changes only
+  compare (previous): the period stays, so period null. A complete new question has
+  follow_up false."""
 
 
 def _metric_lines(ml: dict) -> list[str]:

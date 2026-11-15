@@ -467,3 +467,25 @@ def test_values_outside_the_metric_list_are_rejected(store, kwargs):
     kwargs = {"period": "last_week", **kwargs}
     with pytest.raises(ValueError):
         q(store, **kwargs)
+
+
+def test_an_ask_back_never_asks_for_a_dimension_the_question_named(store):
+    from app.tools import NeedsFilter
+
+    # Days of stock needs one region and one product; "miền Bắc" names two regions.
+    with pytest.raises(NeedsFilter) as e:
+        q(store, "days_of_cover", "yesterday", filters={"region": "NorthAll"})
+    assert e.value.dims == ["sku"]
+
+
+def test_months_one_by_one_with_a_total_only_when_it_adds_up(store):
+    r = q(store, "sales", "last_3_months", filters={"region": "Mekong"})
+    assert r.by == "month" and [x.member for x in r.rows] == ["2026-08", "2026-09", "2026-10"]
+    assert r.total is not None  # a sum: the three months add up
+    whole = q(store, "sales", r.period, filters={"region": "Mekong"}, by=None)
+    assert sum(x.value_now for x in r.rows) == pytest.approx(r.total.value_now)
+    assert whole.by == "month"  # the same question by its dates
+    level = q(
+        store, "days_of_cover", "last_3_months", filters={"region": "Hanoi", "sku": "RTD-180"}
+    )
+    assert level.total is None and level.rows[0].label == "Tháng 8/2026, ngày 31/08"

@@ -109,7 +109,7 @@ def score(e: dict, answer: dict, record: dict, store) -> list[str]:
     check("period", want["period"], got.get("period"))
     check("compare", want["compare"], got.get("compare"))
     check("by", want["by"], got.get("by"))
-    # A rise or fall with no comparison named is answered against both (Bảo, 16/11).
+    # A rise or fall with no comparison named is answered against both (Bảo, 15/11).
     single = not isinstance(e["metric"], list)
     second = lookups[1]["params"]["compare"] if single and len(lookups) > 1 else None
     check("second comparison", e.get("also_compare"), second)
@@ -150,7 +150,7 @@ def _filters(f: dict) -> dict:
 def report(rows: list, source: Path) -> Path:
     RESULTS.mkdir(parents=True, exist_ok=True)
     when = datetime.now(audit.TZ)
-    path = RESULTS / f"{source.stem.split('_')[0]}-{when:%Y%m%d-%H%M}.md"
+    path = RESULTS / f"{source.stem.split('_')[0]}-{when:%Y%m%d-%H%M%S}.md"
     passed = sum(1 for r in rows if not r[3])
     model = settings.config()["llm"]["model"]
     lines = [

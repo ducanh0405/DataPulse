@@ -1,6 +1,6 @@
 # 0006. One cause split shared by Watch and Ask
 
-Status: proposed by Bảo, 16/11/2026, for Đức Anh to accept or change.
+Status: proposed by Bảo, 15/11/2026, for Đức Anh to accept or change.
 
 ## Context
 Watch needs a cause for every alert (`cause` and the `breakdown` waterfall in AlertDetail). Ask needs the same thing for any question "why did X change?" (`explain_change` in `tools.py`), on any region, channel, product and period, not only on flagged series. If the two halves compute causes differently, the brief and the answer to "why?" can disagree on the same number.
@@ -30,7 +30,7 @@ explain_change(metric, current, baseline, filters, by) -> CauseSplit
 
 **Where split.** For each dimension in `by`, each member's contribution is its own change in sales value. These add up to the total. Return the largest few and group the rest as "others".
 
-**Clarity rule** (Bảo's product rule, 16/11). The split names a main driver only when one driver accounts for at least half of the change and points the same way. Otherwise it reports "not clear" and still shows every driver's share in percent, so the person can judge. The half is a setting in `config/`, not a constant.
+**Clarity rule** (Bảo's product rule, 15/11). The split names a main driver only when one driver accounts for at least half of the change and points the same way. Otherwise it reports "not clear" and still shows every driver's share in percent, so the person can judge. The half is a setting in `config/`, not a constant.
 
 **Output (`CauseSplit`):**
 

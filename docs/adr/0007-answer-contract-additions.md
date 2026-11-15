@@ -1,6 +1,6 @@
 # 0007. Small additions to the Answer shape for Ask
 
-Status: proposed by Bảo, 16/11/2026, for Đức Anh to accept or change. Nothing in `docs/api-docs/api-contract.md` has been edited.
+Status: proposed by Bảo, 15/11/2026, for Đức Anh to accept or change. Nothing in `docs/api-docs/api-contract.md` has been edited.
 
 ## Context
 
@@ -54,7 +54,13 @@ Only examples, but the interface may be built from them:
 
 Some questions miss something the number needs: "còn mấy ngày tồn kho?" without a region or a product. Days of cover cannot be added across regions or products, and a 42-row table is too much to read, so Ask asks back. The contract has no `status` for that, and a new `status` value could break a screen that knows only three.
 
-Proposal: send it as a normal `answered` answer whose `text` is the question ("Số ngày tồn kho cần chọn một vùng và một sản phẩm. Bạn muốn xem vùng nào, sản phẩm nào?"), with the choices in `suggestions`, plus an optional `clarify: {"ask_for": ["region", "sku"]}` so a screen can tell it apart. A screen that ignores `clarify` still shows the question and the choices. Ask already sends it this way (added 16/11).
+Proposal: send it as a normal `answered` answer whose `text` is the question ("Số ngày tồn kho cần chọn một vùng và một sản phẩm. Bạn muốn xem vùng nào, sản phẩm nào?"), with the choices in `suggestions`, plus an optional `clarify: {"ask_for": ["region", "sku"]}` so a screen can tell it apart. A screen that ignores `clarify` still shows the question and the choices. Ask already sends it this way (added 15/11).
+
+### 8. Numbers in `table` and `chart` are rounded as the sentence shows them
+
+The contract says "Numbers are raw; the interface formats them." Ask now sends the figures in `table` and `chart` already rounded the way the sentence writes them (at least 3 significant digits: 4,52 lần, 7,58 tỷ đồng, 22,2%), and works out every change from those figures (Bảo, 15/11). Then a reader who divides the figures on screen gets exactly the change in the sentence. The exact values stay in the audit log. They are still numbers, not text.
+
+Proposal: change that line to "Numbers in `table` and `chart` are rounded as shown in `text`; the interface writes them without further rounding (Vietnamese digits: dot for thousands, comma for decimals)." If the screen rounds 4,52 to 4,5 again, the sentence and the table disagree. Added 15/11.
 
 ## Consequences
 

@@ -3,7 +3,8 @@ rule and the interface only draws it (API contract, "Chart").
 
 - A single figure gives `number`.
 - One category axis (one row per member) gives `bar_h`, largest first.
-- A time axis gives `line` and a cause split gives `waterfall`: not built yet.
+- A time axis (one row per month) gives `line`, oldest first.
+- A cause split gives `waterfall`: not built yet.
 """
 
 from __future__ import annotations
@@ -37,5 +38,22 @@ def bar_h(
         "title": title,
         "unit": unit,
         "categories": [b[0] for b in bars],
+        "series": out,
+    }
+
+
+def line(
+    title: str, unit: str, points: list[tuple[str, object, object]], now: str, before: str | None
+) -> dict:
+    """`points` are (label, value now, value before), in time order, kept as given. The
+    comparison (the same month a year back, or the month before) is the baseline series."""
+    out = [series(now, [p[1] for p in points], "actual")]
+    if before is not None:
+        out.append(series(before, [p[2] for p in points], "baseline"))
+    return {
+        "type": "line",
+        "title": title,
+        "unit": unit,
+        "categories": [p[0] for p in points],
         "series": out,
     }

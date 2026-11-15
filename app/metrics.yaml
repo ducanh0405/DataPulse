@@ -166,12 +166,14 @@ periods:
   week_rule: "ISO week, Monday to Sunday"
   words:
     yesterday: {synonyms: ["hôm qua", "hiện giờ", "hiện tại", "bây giờ", "hiện nay", "yesterday"], means: "latest loaded day"}
-    this_week: {synonyms: ["tuần này", "this week"], means: "current ISO week to date", partial: true,
+    this_week: {synonyms: ["tuần này", "tuần hiện tại", "wtd", "this week"], means: "current ISO week to date", partial: true,
                 status: ASSUMPTION,
-                note: "Differs from the API contract v1, which reads 'this week' as the latest complete week; change proposed to Đức Anh on 16/11."}
-    last_week: {synonyms: ["tuần rồi", "tuần qua", "tuần trước", "last week"], means: "latest complete ISO week"}
-    this_month: {synonyms: ["tháng này", "this month"], means: "month to date", partial: true}
-    last_month: {synonyms: ["tháng trước", "tháng rồi", "last month"], means: "previous complete month"}
+                note: "Differs from the API contract v1, which reads 'this week' as the latest complete week; change proposed to Đức Anh on 15/11."}
+    last_week: {synonyms: ["tuần rồi", "tuần qua", "tuần trước", "tuần trc", "tuần vừa rồi", "tuần vừa qua", "last week"], means: "latest complete ISO week"}
+    this_month: {synonyms: ["tháng này", "tháng hiện tại", "từ đầu tháng", "mtd", "this month"], means: "month to date", partial: true}
+    last_month: {synonyms: ["tháng trước", "tháng rồi", "tháng trc", "tháng qua", "tháng vừa rồi", "tháng vừa qua", "last month"], means: "previous complete month"}
+    this_quarter: {synonyms: ["quý này", "qtd", "this quarter"], means: "quarter to date", partial: true}
+    last_quarter: {synonyms: ["quý trước", "quý rồi", "quý trc", "quý vừa rồi", "quý vừa qua", "last quarter"], means: "previous complete quarter"}
     this_year: {synonyms: ["năm nay", "từ đầu năm", "ytd", "this year"], means: "year to date", partial: true}
   # A partial period is compared with the same days of the comparison period, never with a
   # whole one, and the answer always shows its exact dates and number of days,
@@ -287,7 +289,7 @@ metrics:
       Active outlets as a share of all outlets in that region and channel. An internal
       measure, not the retail-audit figure. The denominator counts only the region and
       channel pairs where the product is sold (powder is not sold in OOH, so OOH outlets
-      are left out of a powder figure). ASSUMPTION, agreed by Bảo 16/11/2026.
+      are left out of a powder figure). ASSUMPTION, agreed by Bảo 15/11/2026.
 
   rate_of_sale:
     label: {vi: "Sản lượng mỗi lượt điểm bán", en: "Rate of sale"}
@@ -406,6 +408,7 @@ metrics:
     synonyms: ["tỷ lệ hộ mua", "độ thâm nhập", "hộ mua", "penetration"]
     unit: "% hộ"
     source: penetration_monthly
+    rolling_weeks: 12        # each month's figure covers the 12 weeks to its last day
     calc: {kind: level, column: penetration_pct}
     filters: [area, panel_segment]
     additive_over: []
@@ -423,6 +426,7 @@ metrics:
     synonyms: ["tần suất mua", "số lần mua", "frequency"]
     unit: "lần / hộ mua"
     source: penetration_monthly
+    rolling_weeks: 12        # each month's figure covers the 12 weeks to its last day
     calc: {kind: level, column: frequency}
     filters: [area, panel_segment]
     additive_over: []
@@ -438,6 +442,7 @@ metrics:
     synonyms: ["chi tiêu mỗi hộ", "spend per buyer"]
     unit: "VND / hộ mua"
     source: penetration_monthly
+    rolling_weeks: 12        # each month's figure covers the 12 weeks to its last day
     calc: {kind: level, column: spend_per_buyer_vnd}
     filters: [area, panel_segment]
     additive_over: []

@@ -19,7 +19,7 @@ question to refuse. A question that leaves out a filter the metric needs raises
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
 from functools import cache
 from pathlib import Path
@@ -123,14 +123,36 @@ def query_metric(
 ) -> Lookup:
     store = store or Store()
     spec = _metric(metric)
-    source = spec["source"]
-    calc = spec["calc"]
     if not _built(spec):
-        raise NotImplementedError(f"{metric} ({calc['kind']}) is not built yet")
+        raise NotImplementedError(f"{metric} ({spec['calc']['kind']}) is not built yet")
 
     compare = compare or spec["default_compare"]
     if compare not in periods.COMPARES:
         raise ValueError(f"unknown comparison {compare!r}")
+    asked = _resolved(period, store)
+    if asked.kind == "quarter" and spec["cadence"] == "monthly":
+        if spec.get("rolling_weeks"):  # a 12-week household figure: the quarter's last month
+            lk = _one_period(
+                metric,
+                spec,
+                periods.month(asked.end.year, asked.end.month),
+                compare,
+                filters,
+                by,
+                store,
+            )
+            lk.notes.append(f"quarter_as_rolling:{asked.start:%Y-%m}")
+            return lk
+        return _by_month(metric, spec, asked, compare, filters or {}, store)  # share: per month
+    if by == "month" or (by is None and asked.kind == "months"):
+        return _by_month(metric, spec, asked, compare, filters or {}, store)
+    return _one_period(metric, spec, period, compare, filters, by, store)
+
+
+def _one_period(metric, spec, period, compare, filters, by, store) -> Lookup:
+    """The lookup for one period taken as a whole (several months added up included)."""
+    source = spec["source"]
+    calc = spec["calc"]
 
     notes = []
     if spec["cadence"] == "monthly":
@@ -150,7 +172,11 @@ def query_metric(
     total_allowed = True
     missing = [d for d in spec.get("requires", []) if len(codes.get(d, [])) != 1 and by != d]
     if len(missing) > 1 or (missing and by is not None):
-        raise NeedsFilter(metric, missing)
+        # Never ask for a dimension the question named: it named several members of it.
+        unnamed = [d for d in missing if d not in codes]
+        if not unnamed:
+            raise ValueError(f"rows across {missing} and {by}: too many to read")
+        raise NeedsFilter(metric, unnamed)
     if missing:
         by, total_allowed = missing[0], False
         notes.append(f"no_total_across_{by}")
@@ -195,6 +221,78 @@ def query_metric(
         notes=notes,
         at=period.end if level else None,
         compare_at=[p.end for p in before] if level else [],
+    )
+
+
+# -- months one by one (fix 7 after the honest score) ----------------------------------
+
+
+def _resolved(period: Period | str | None, store) -> Period:
+    """The period as dates, without the checks a single lookup makes."""
+    if isinstance(period, Period):
+        return period
+    if period is None:
+        return Period(date.min, date.min, "none")  # no period: never "months"
+    return periods.resolve(period, store.latest(RUN_DATE_SOURCE))
+
+
+def _by_month(metric, spec, span: Period, compare, filters, store) -> Lookup:
+    """One row per calendar month of `span` ("3 tháng gần đây, từng tháng"), each against
+    its own comparison: the same month a year back, or the month before. A total over the
+    whole span only for a number that adds up over time (a sum or a ratio of sums); a
+    level or a monthly figure has none. Months not published yet are left out."""
+    if span.kind == "none":
+        raise ValueError("a breakdown by month needs a period")
+    if compare == "l4w":
+        raise ValueError("the 4-week average applies to a day or a week only")
+    months, unpublished = [], []
+    for m in periods.months_in(span):
+        try:
+            months.append((m, query_metric(metric, m, compare, filters, None, store)))
+        except Refused:
+            if spec["cadence"] != "monthly":
+                raise
+            unpublished.append(m)
+    if not months:
+        raise Refused("no_data_for_period", metric)
+    for _, lk in months:
+        if lk.total is None:  # the month itself needs rows: two breakdowns, too many
+            raise NeedsFilter(metric, [lk.by])
+    first = months[0][1]
+    adds_up = spec["cadence"] != "monthly" and "at" not in spec["calc"]
+    total_lk = None
+    if adds_up and len(months) > 1:
+        total_lk = _one_period(metric, spec, span, compare, filters, None, store)
+    rows = [
+        # A level is read on the month's last day, and says which: "Tháng 8/2026, ngày 31/08".
+        replace(
+            lk.total,
+            member=f"{m.start:%Y-%m}",
+            label=f"{m.label()}, ngày {lk.at:%d/%m}" if lk.at else m.label(),
+        )
+        for m, lk in months
+    ]
+    queries = [q for _, lk in months for q in lk.queries] + (total_lk.queries if total_lk else [])
+    notes = [] if adds_up else ["no_total_across_month"]
+    notes += [f"not_published:{m.start:%Y-%m}" for m in unpublished]
+    return Lookup(
+        metric=metric,
+        label=first.label,
+        unit=first.unit,
+        period=span,  # as asked; months not published yet are named in `notes`
+        compare=compare,
+        compare_periods=(
+            total_lk.compare_periods
+            if total_lk
+            else [p for _, lk in months for p in lk.compare_periods]
+        ),
+        filters=first.filters,
+        filter_labels=first.filter_labels,
+        by="month",
+        total=total_lk.total if total_lk else None,
+        rows=rows,
+        queries=queries,
+        notes=notes,
     )
 
 
@@ -375,7 +473,7 @@ def _sums_with_universe(store, source, calc, p, codes, by, queries) -> dict[str 
 
     The denominator counts only the region and channel pairs where the product is sold,
     that is, has a row in `source` that day (powder has none in OOH). ASSUMPTION, agreed
-    16/11/2026; see the note in metrics.yaml.
+    15/11/2026; see the note in metrics.yaml.
     """
     num, den = calc["numerator"], calc["denominator"]
     columns = [num, den]

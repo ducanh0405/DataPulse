@@ -105,3 +105,117 @@ def test_none_and_unknown_comparison():
 def test_period_must_not_end_before_it_starts():
     with pytest.raises(ValueError):
         Period(date(2026, 11, 2), date(2026, 11, 1), "range")
+
+
+def test_named_dates_become_a_week_a_month_a_day_or_a_range():
+    from app.periods import span
+
+    week = span(date(2026, 11, 2), date(2026, 11, 8))  # "tuần 2-8/11"
+    assert (week.kind, week.partial) == ("week", False)
+    assert week.label() == "Tuần 45/2026 (02/11–08/11/2026)"
+    assert compare_periods(week, "previous")[0].start == date(2026, 10, 26)
+    so_far = span(date(2026, 11, 9), date(2026, 11, 12))  # Monday to Thursday
+    assert (so_far.kind, so_far.partial) == ("week", True)
+    mtd = span(date(2026, 11, 1), date(2026, 11, 12))  # "1-12/11": the month so far
+    assert (mtd.kind, mtd.partial) == ("month", True)
+    assert compare_periods(mtd, "previous")[0] == Period(
+        date(2026, 10, 1), date(2026, 10, 12), "month", partial=True
+    )
+    assert span(date(2026, 10, 1), date(2026, 10, 31)) == month(2026, 10)
+    assert span(date(2026, 11, 12), date(2026, 11, 12)).kind == "day"
+    assert span(date(2026, 10, 15), date(2026, 10, 25)).kind == "range"
+
+
+@pytest.mark.parametrize(
+    "text, found",
+    [
+        ("doanh so tuan 2-8/11 mien tay", [("2026-11-02", "2026-11-08", "week")]),
+        ("từ 26/10 đến 1/11", [("2026-10-26", "2026-11-01", "week")]),
+        ("share value T9 MT vs TT", [("2026-09-01", "2026-09-30", "month")]),
+        (
+            "tháng 10 so với tháng 9/2025",
+            [("2026-10-01", "2026-10-31", "month"), ("2025-09-01", "2025-09-30", "month")],
+        ),
+        ("doanh số tuần 45", [("2026-11-02", "2026-11-08", "week")]),
+        (
+            "Q3 nay so vs 2025",
+            [("2026-07-01", "2026-09-30", "quarter"), ("2025-01-01", "2025-12-31", "year")],
+        ),
+        ("quý 2/2025", [("2025-04-01", "2025-06-30", "quarter")]),
+        ("tồn kho tới 12/11", [("2026-11-12", "2026-11-12", "day")]),
+        ("ROS 3 thang gan day", [("2026-08-01", "2026-10-31", "months")]),
+        ("28/12-3/1", [("2025-12-28", "2026-01-03", "range")]),
+        # Not times: products, sizes, channels, and things that only look like dates.
+        ("Milo hộp 180 lon 240 bột gói 22g kênh TT MT", []),
+        ("tháng 13 hay 31/2", []),
+    ],
+)
+def test_times_named_in_a_question(text, found):
+    from app.periods import times_in
+
+    got = [(f"{p.start}", f"{p.end}", p.kind) for _, p in times_in(text, LATEST)]
+    assert got == found
+
+
+def test_a_named_time_must_be_a_period_used():
+    from app.periods import span, time_matches
+
+    week45 = span(date(2026, 11, 2), date(2026, 11, 8))
+    mtd = resolve("this_month", LATEST)  # 01–12/11, partial
+    assert time_matches(week45, [resolve("last_week", LATEST)])
+    assert not time_matches(week45, [mtd, *compare_periods(mtd, "previous")])  # h01
+    assert time_matches(month(2026, 11), [mtd])  # "tháng 11" answered so far
+    assert time_matches(month(2026, 9), [month(2026, 10), month(2026, 9)])  # the comparison
+    assert not time_matches(month(2026, 9), [month(2026, 10)])
+    day = Period(date(2026, 11, 12), date(2026, 11, 12), "day")
+    assert time_matches(day, [resolve("this_week", LATEST)])
+    year = Period(date(2025, 1, 1), date(2025, 12, 31), "year")
+    assert time_matches(year, [month(2026, 9), month(2025, 9)])
+    q3 = Period(date(2026, 7, 1), date(2026, 9, 30), "quarter")
+    assert not time_matches(q3, [month(2026, 9)])
+    assert time_matches(q3, [month(2026, 9)], same_end=True)  # 12 weeks to 30/09
+
+
+def test_the_last_three_complete_months():
+    from app.periods import months_in, span
+
+    p = resolve("last_3_months", LATEST)  # Bảo, 15/11: on 12/11, August to October
+    assert (p.start, p.end, p.kind) == (date(2026, 8, 1), date(2026, 10, 31), "months")
+    assert p.label() == "3 tháng, tháng 8–10/2026 (01/08–31/10/2026)"
+    assert compare_periods(p, "yoy") == [Period(date(2025, 8, 1), date(2025, 10, 31), "months")]
+    assert compare_periods(p, "previous") == [Period(date(2026, 5, 1), date(2026, 7, 31), "months")]
+    assert span(date(2026, 8, 1), date(2026, 10, 31)) == p  # "tháng 8 đến tháng 10"
+    so_far = months_in(resolve("this_year", LATEST))
+    assert len(so_far) == 11 and so_far[-1].partial and so_far[-1].end == LATEST
+
+
+def test_quarters_and_their_comparisons():
+    from app.periods import quarter, span
+
+    q3 = quarter(2026, 3)
+    assert (q3.start, q3.end, q3.label()) == (
+        date(2026, 7, 1),
+        date(2026, 9, 30),
+        "Quý 3/2026 (01/07–30/09/2026)",
+    )
+    assert compare_periods(q3, "yoy")[0] == quarter(2025, 3)
+    assert compare_periods(q3, "previous")[0] == quarter(2026, 2)
+    assert resolve("last_quarter", LATEST) == q3
+    so_far = resolve("this_quarter", LATEST)  # 01/10–12/11, like for like
+    assert (so_far.start, so_far.end, so_far.partial) == (date(2026, 10, 1), LATEST, True)
+    assert compare_periods(so_far, "previous")[0].end == date(2026, 8, 12)
+    assert span(date(2026, 7, 1), date(2026, 9, 30)) == q3  # a tapped "01/07–30/09/2026"
+
+
+def test_a_period_word_must_be_said_outside_a_comparison():
+    from app.periods import period_word_said
+
+    last_week = ["tuần rồi", "tuần qua", "tuần trước", "tuần trc", "last week"]
+    assert period_word_said("ROS tuần rồi tăng hay giảm em", last_week)
+    assert period_word_said("doanh so tuan truoc mien tay", last_week)  # no diacritics
+    assert period_word_said("doanh số tuần trước", last_week)  # "số", not the comparison "so"
+    assert period_word_said("chi so tuan roi", last_week)
+    assert period_word_said("sell-in tuần trc", last_week)  # abbreviation
+    assert not period_word_said("độ phủ tuần này so tuần trước", last_week)  # a comparison
+    assert not period_word_said("doanh số vs tuần trước", last_week)
+    assert not period_word_said("còn MT thì s, cùng kỳ năm ngoái nữa", last_week)  # h06

@@ -75,6 +75,23 @@ def test_model_answer_becomes_a_form():
     assert f.metric == ["purchase_frequency", "spend_per_buyer"]
     f = to_form(blank(channel=["TT", "MT"]))
     assert f.filters == {"channel": ["TT", "MT"]}
+    assert to_form(blank(metric="sales", last_months=3)).period == "last_3_months"
+    from app.understand import quarters
+
+    assert quarters(RUN)[0] == "2024-Q1" and quarters(RUN)[-1] == "2026-Q4"
+    f = to_form(blank(metric="sales", date_from="2026-11-02", date_to="2026-11-08"))
+    assert (f.period, f.date_from, f.date_to) == (None, "2026-11-02", "2026-11-08")
+
+
+def test_a_number_or_time_the_question_does_not_name_is_dropped():
+    from app.understand import to_form
+
+    # h06 in the honest score: "còn MT thì s, cùng kỳ năm ngoái nữa" with no turn before.
+    f = to_form(blank(metric="sales", metric_named=False, period="last_week", period_named=False))
+    assert (f.metric, f.period) == (None, None)
+    # A refusal keeps its metric: it is the closest question the data can answer.
+    f = to_form(blank(kind="refuse", refusal="forecast", metric="sell_in", metric_named=False))
+    assert f.metric == "sell_in"
 
 
 def test_follow_up_needs_a_previous_turn():
@@ -129,3 +146,56 @@ def test_live_model_reads_two_questions(tmp_path):
     assert a["understood"]["filters"] == {"region": "Miền Tây"}
     b = bot.ask("còn miền Bắc thì sao?", a["conversation_id"])
     assert b["understood"]["changed"] == ["region"]
+
+
+def test_dates_and_months_count_only_when_the_question_writes_a_time():
+    from app.understand import understand
+
+    def model(**kw):
+        return lambda *_: blank(metric="sales", period_named=False, **kw)
+
+    dates = {"date_from": "2026-11-02", "date_to": "2026-11-08"}
+    f = understand("doanh so tuan 2-8/11", None, RUN, model(**dates))
+    assert (f.date_from, f.date_to) == ("2026-11-02", "2026-11-08")  # written: kept
+    f = understand("còn MT thì sao", None, RUN, model(**dates))
+    assert (f.date_from, f.date_to, f.period) == (None, None, None)  # made up: dropped
+    f = understand("ROS 3 thang gan day, tung thang", None, RUN, model(last_months=3))
+    assert f.period == "last_3_months"  # h05: the model said period_named false
+    assert understand("ROS từng tháng", None, RUN, model(last_months=3)).period is None
+    # "tuần rồi" with dates the model worked out itself: code's reading of the word wins.
+    f = understand(
+        "ROS tuần rồi",
+        None,
+        RUN,
+        lambda *_: blank(metric="rate_of_sale", period="last_week", **dates),
+    )
+    assert (f.period, f.date_from, f.date_to) == ("last_week", None, None)
+
+
+def test_a_cut_off_counts_only_when_its_number_is_in_the_question():
+    from app.understand import understand
+
+    def model(**kw):
+        return lambda *_: blank(metric="days_of_cover", period="yesterday", **kw)
+
+    cut = {"cutoff_on": "value", "cutoff_op": "below", "cutoff_value": 7}
+    f = understand("có cái nào dưới 7 ngày ko", None, RUN, model(**cut))
+    assert f.cutoff == {"on": "value", "op": "below", "value": 7}
+    assert understand("có cái nào sắp hết hàng ko", None, RUN, model(**cut)).cutoff is None
+    fall = {"cutoff_on": "fall", "cutoff_op": None, "cutoff_value": -5}
+    assert understand("vùng nào giảm hơn 5%", None, RUN, model(**fall)).cutoff == {
+        "on": "fall",
+        "op": None,
+        "value": 5,
+    }
+
+
+def test_a_period_word_the_question_does_not_say_is_dropped():
+    from app.understand import understand
+
+    # h06 as the model filled it in the honest score: "last week" made up.
+    made_up = lambda *_: blank(metric="sales", period="last_week", channel=["MT"])  # noqa: E731
+    assert understand("còn MT thì s, cùng kỳ năm ngoái nữa", None, RUN, made_up).period is None
+    assert understand("doanh số MT tuần rồi", None, RUN, made_up).period == "last_week"
+    latest = lambda *_: blank(metric="days_of_cover", period="yesterday")  # noqa: E731
+    assert understand("tồn kho miền Trung", None, RUN, latest).period == "yesterday"  # not checked

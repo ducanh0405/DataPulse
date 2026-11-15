@@ -12,13 +12,16 @@ Text for the user is Vietnamese.
 from __future__ import annotations
 
 import copy
+from dataclasses import replace
+from datetime import timedelta
 
 from app import charts
-from app.periods import date_span, month
+from app.periods import date_span, month, quarter
 from app.tools import Lookup, Row, metric_list
 
 COUNT_UNITS = {"điểm bán", "đơn vị bán lẻ", "lượt điểm bán"}
 SYNTHETIC = "dữ liệu mô phỏng"
+FEW_ROWS = 3  # up to this many rows, the sentence gives each row and its change
 
 
 # -- numbers for display ----------------------------------------------------------------
@@ -30,21 +33,66 @@ def _vn(x: float, decimals: int) -> str:
     return s.replace(",", " ").replace(".", ",").replace(" ", ".")
 
 
-def fmt(value: float, unit: str) -> str:
-    """A value with its unit, as the user reads it, e.g. "1,84 tỷ đồng", "57,5%"."""
+def _display(value: float, unit: str) -> tuple[float, int, str]:
+    """How a value is written: the divisor, the decimals and the unit words. Every
+    number shows at least 3 significant digits ("4,52 lần", not "4,5"), so a change
+    worked out from the shown figures stays close to the exact one. Percentages keep
+    one decimal, the usual way to write them; counts and đồng are whole numbers."""
     if unit == "VND":
         if abs(value) >= 1e9:
-            return f"{_vn(value / 1e9, 2)} tỷ đồng"
+            return 1e9, _decimals(value / 1e9, 2), " tỷ đồng"
         if abs(value) >= 1e6:
-            return f"{_vn(value / 1e6, 1)} triệu đồng"
-        return f"{_vn(value, 0)} đồng"
+            return 1e6, _decimals(value / 1e6, 1), " triệu đồng"
+        return 1, 0, " đồng"
     if unit.startswith("VND /"):
-        return f"{_vn(value, 0)} đồng /{unit[len('VND /') :]}"
+        return 1, 0, f" đồng /{unit[len('VND /') :]}"
     if unit.startswith("%"):
-        return f"{_vn(value, 1)}%"
+        return 1, 1, "%"
     if unit in COUNT_UNITS:
-        return f"{_vn(value, 0)} {unit}"
-    return f"{_vn(value, 1)} {unit}"
+        return 1, 0, f" {unit}"
+    return 1, _decimals(value, 1), f" {unit}"
+
+
+def _decimals(x: float, least: int) -> int:
+    digits = len(str(int(abs(x)))) if abs(x) >= 1 else 0
+    return max(least, 3 - digits)
+
+
+def fmt(value: float, unit: str) -> str:
+    """A value with its unit, as the user reads it, e.g. "1,84 tỷ đồng", "57,5%"."""
+    scale, decimals, words = _display(value, unit)
+    return f"{_vn(value / scale, decimals)}{words}"
+
+
+def shown(value: float | None, unit: str) -> float | None:
+    """The value exactly as fmt writes it (7,58 tỷ đồng is 7.58e9)."""
+    if value is None:
+        return None
+    scale, decimals, _ = _display(value, unit)
+    return round(value / scale, decimals) * scale
+
+
+def shown_row(row: Row | None, unit: str) -> Row | None:
+    """A row with its values as shown and its change worked out from them, so the
+    reader's own subtraction or division gives the figure in the sentence and the table
+    (Bảo, 15/11). The exact values stay in the audit log."""
+    if row is None:
+        return None
+    now, before = shown(row.value_now, unit), shown(row.value_before, unit)
+    change = pct = None
+    if now is not None and before is not None:
+        change = round(now - before, 6)  # no float noise (-0.12, not -0.12000000000000001)
+        pct = round(change / before * 100, 6) if before else None
+    return replace(row, value_now=now, value_before=before, change=change, change_pct=pct)
+
+
+def shown_lookup(lookup: Lookup) -> Lookup:
+    """The lookup with every row as shown (shown_row)."""
+    return replace(
+        lookup,
+        total=shown_row(lookup.total, lookup.unit),
+        rows=[shown_row(r, lookup.unit) for r in lookup.rows],
+    )
 
 
 def is_percent(unit: str) -> bool:
@@ -76,10 +124,15 @@ def change_sentence(row: Row, unit: str, compare_name: str) -> str:
 
 
 def to_answer(lookup: Lookup) -> dict:
+    lookup = shown_lookup(lookup)
     spec = metric_list()["metrics"][lookup.metric]
     scope = _scope(lookup, spec)
     head = lookup.label + (f" {scope}" if scope else "")
     when = lookup.period.label()
+    start = lookup.period.start
+    if spec.get("rolling_weeks"):  # "Tháng 9/2026 (12 tuần 09/07–30/09/2026)"
+        start = lookup.period.end - timedelta(days=7 * spec["rolling_weeks"] - 1)
+        when = f"{when} ({spec['rolling_weeks']} tuần {date_span(start, lookup.period.end)})"
     compare_name = _lower(_compare_label(lookup.compare))
 
     return {
@@ -87,7 +140,7 @@ def to_answer(lookup: Lookup) -> dict:
         "understood": {
             "metric": {"key": lookup.metric, "label": lookup.label},
             "period": {
-                "from": lookup.period.start.isoformat(),
+                "from": start.isoformat(),
                 "to": lookup.period.end.isoformat(),
                 "label": when,
             },
@@ -138,6 +191,7 @@ def add_comparison(answer: dict, first: Lookup, second: Lookup) -> dict:
     more sentence after the first change, three more table columns, both comparisons in
     `understood.compare`. The chart keeps the first."""
     out = copy.deepcopy(answer)
+    first, second = shown_lookup(first), shown_lookup(second)
     name = _lower(_compare_label(second.compare))
     out["understood"]["compare"] += "; " + compare_text(second)
     total = second.total
@@ -189,26 +243,143 @@ def _text(lookup: Lookup, spec: dict, head: str, when: str, compare_name: str) -
     if lookup.rows:
         dim = _lower(_dim_label(lookup.by))
         if total is None:
-            parts.append(
-                f"{head}, {when}: không gộp được giữa các {dim}, nên mình liệt kê từng {dim}."
-            )
+            if _named_rows(lookup):  # the user asked for these rows: no excuse needed
+                parts.append(f"{head}, {when}:")
+            else:
+                parts.append(
+                    f"{head}, {when}: không gộp được giữa các {dim}, nên mình liệt kê từng {dim}."
+                )
         shown = [r for r in lookup.rows if r.value_now is not None]
-        if len(shown) > 1:
+        if len(shown) <= FEW_ROWS:  # each row with its change: "Nông thôn 22,2%, giảm ..."
+            for r in shown:
+                said = f"{r.label} {fmt(r.value_now, unit)}"
+                if lookup.compare != "none":
+                    said += ", " + _lower(change_sentence(r, unit, compare_name))
+                else:
+                    said += "."
+                parts.append(said)
+        else:
             hi = max(shown, key=lambda r: r.value_now)
             lo = min(shown, key=lambda r: r.value_now)
             parts.append(
                 f"Cao nhất là {hi.label} ({fmt(hi.value_now, unit)}), "
                 f"thấp nhất là {lo.label} ({fmt(lo.value_now, unit)})."
             )
+            if lookup.compare != "none":
+                parts.append(_ups_and_downs(shown, unit, dim, compare_name))
     if lookup.metric == "volume" and len(lookup.filters.get("sku", [])) != 1:
         parts.append("Số này cộng gộp các cỡ bao bì khác nhau.")
+    for n in lookup.notes:
+        if n.startswith("quarter_as_rolling:") and spec.get("rolling_weeks"):
+            # h07: "Q3" for a household figure is the 12 weeks to 30/09, and says what it misses.
+            y, m = map(int, n.split(":")[1].split("-"))
+            q = quarter(y, (m + 2) // 3)
+            start = lookup.period.end - timedelta(days=7 * spec["rolling_weeks"] - 1)
+            gap = (
+                f", thiếu {date_span(q.start, start - timedelta(days=1))}"
+                if start > q.start
+                else ""
+            )
+            weeks, name = spec["rolling_weeks"], q.label().split(" (")[0]
+            window = date_span(start, lookup.period.end)
+            parts.append(
+                f"Số này chỉ có theo {weeks} tuần, nên {name} được đọc bằng {weeks} tuần "
+                f"{window}{gap}."
+            )
+    if "no_total_across_month" in lookup.notes and lookup.period.kind == "quarter":
+        parts.append(f"{lookup.label} không có số cho cả quý, nên mình cho từng tháng.")
+    missing = [n.split(":")[1] for n in lookup.notes if n.startswith("not_published:")]
+    if missing:  # "3 tháng gần đây" for a share: October is not out yet, and Ask says so
+        names = ", ".join(month(*map(int, m.split("-"))).label() for m in missing)
+        parts.append(f"{names} chưa có số liệu.")
     if "latest_month_shown" in lookup.notes:
         parts.append("Đây là tháng mới nhất đã có số liệu. Bạn muốn xem tháng nào khác?")
     return " ".join(parts)
 
 
+def cutoff_sentence(lookup: Lookup, cutoff: dict) -> str:
+    """Which rows pass a limit the user named, from the figures as shown: "Dưới 7 ngày:
+    không có sản phẩm nào (thấp nhất: Milo hộp 110 ml, 10,8 ngày)." or "Giảm hơn 5% so với
+    cùng kỳ năm trước: 2 vùng: Miền Tây (−6,1%), Hà Nội (−5,4%)." (fix 9)"""
+    lookup = shown_lookup(lookup)
+    unit, on, value = lookup.unit, cutoff["on"], cutoff["value"]
+    written = _vn(value, 0 if float(value).is_integer() else 1)
+    compare_name = _lower(_compare_label(lookup.compare))
+    if on == "value":
+        head = (
+            f"{'Dưới' if cutoff['op'] == 'below' else 'Trên'} {written}{_display(value, unit)[2]}"
+        )
+    else:
+        size = f"{written} điểm phần trăm" if is_percent(unit) else f"{written}%"
+        head = f"{'Tăng' if on == 'rise' else 'Giảm'} hơn {size} so với {compare_name}"
+
+    def measure(r: Row) -> float | None:
+        if on == "value":
+            return r.value_now
+        return r.change if is_percent(unit) else r.change_pct
+
+    def passes(m: float) -> bool:
+        if on == "value":
+            return m < value if cutoff["op"] == "below" else m > value
+        return m > value if on == "rise" else m < -value
+
+    def said(r: Row) -> str:
+        m = measure(r)
+        if on == "value":
+            return fmt(r.value_now, unit)
+        return f"{_vn(m, 1)} điểm phần trăm" if is_percent(unit) else f"{_vn(m, 1)}%"
+
+    rows = [r for r in (lookup.rows or [lookup.total]) if r is not None and measure(r) is not None]
+    if not rows:
+        return ""
+    if not lookup.rows:  # one figure: does it pass?
+        return f"{head}: {'có' if passes(measure(rows[0])) else 'không'}."
+    dim = _lower(_dim_label(lookup.by))
+    hits = [r for r in rows if passes(measure(r))]
+    if hits:
+        listed = ", ".join(f"{r.label} ({said(r)})" for r in hits)
+        return f"{head}: {len(hits)} {dim}: {listed}."
+    # None passes: name the row that comes closest, so the "no" can be checked.
+    low = on == "fall" or cutoff.get("op") == "below"
+    closest = min(rows, key=measure) if low else max(rows, key=measure)
+    which = {"fall": "giảm nhiều nhất", "rise": "tăng nhiều nhất"}.get(
+        on, "thấp nhất" if low else "cao nhất"
+    )
+    return f"{head}: không có {dim} nào ({which}: {closest.label}, {said(closest)})."
+
+
+def _named_rows(lookup: Lookup) -> bool:
+    """Whether the rows are members the question named ("nông thôn vs thành thị"), or
+    months it asked for ("3 tháng gần đây")."""
+    return lookup.by == "month" or len(lookup.filters.get(lookup.by, [])) > 1
+
+
+def _ups_and_downs(rows: list[Row], unit: str, dim: str, compare_name: str) -> str:
+    """ "So với cùng kỳ năm trước: tăng ở 2, giảm ở 4 trong 6 vùng." Each row's direction
+    is read from the figures as shown, as in change_sentence."""
+    moves = []
+    for r in rows:
+        if r.value_before is None:
+            continue
+        said = change_sentence(r, unit, compare_name)
+        moves.append("up" if said.startswith("Tăng") else "down" if said.startswith("Giảm") else "")
+    if not moves:
+        return f"Không có số liệu {compare_name} để so sánh."
+    counts = [
+        f"{w} ở {moves.count(k)}" for k, w in (("up", "tăng"), ("down", "giảm")) if moves.count(k)
+    ]
+    same = moves.count("")
+    if same:
+        counts.append(f"không đổi ở {same}")
+    return f"So với {compare_name}: {', '.join(counts)} trong {len(moves)} {dim}."
+
+
 def _chart(lookup: Lookup, head: str, when: str) -> dict | None:
     title = f"{head}, {when}"
+    if lookup.by == "month":  # a time axis, oldest first
+        before = _compare_label(lookup.compare) if lookup.compare != "none" else None
+        points = [(r.label, r.value_now, r.value_before) for r in lookup.rows]
+        return charts.line(title, lookup.unit, points, when, before)
     if lookup.rows:
         before = _compare_label(lookup.compare) if lookup.compare != "none" else None
         bars = [(r.label, r.value_now, r.value_before) for r in lookup.rows]
@@ -290,6 +461,8 @@ def _scope(lookup: Lookup, spec: dict) -> str:
     for dim in order:
         if dim not in lookup.filter_labels:
             continue
+        if dim == lookup.by and _named_rows(lookup):  # the rows already name them
+            continue
         default = dims[dim].get("default")
         if dim != "brand" and default is not None and lookup.filters[dim] == [default]:
             continue
@@ -302,6 +475,8 @@ def _compare_label(key: str) -> str:
 
 
 def _dim_label(dim: str | None) -> str:
+    if dim == "month":  # a time axis, not a dimension in metrics.yaml
+        return "Tháng"
     return metric_list()["dimensions"][dim]["label"]["vi"] if dim else ""
 
 

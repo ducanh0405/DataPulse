@@ -20,15 +20,26 @@ import copy
 import uuid
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field, fields, replace
+from datetime import date
 from functools import cache
 from pathlib import Path
 
 import yaml
 
 from app import audit, llm
-from app.answer import add_comparison, to_answer
+from app.answer import add_comparison, cutoff_sentence, shown_lookup, to_answer
 from app.answer import audit as lookup_audit
-from app.periods import Period, month
+from app.periods import (
+    Period,
+    compare_periods,
+    date_span,
+    month,
+    quarter,
+    resolve,
+    span,
+    time_matches,
+    times_in,
+)
 from app.store import Store
 from app.tools import NeedsFilter, NotMeasured, Refused, metric_list, query_metric
 
@@ -37,6 +48,7 @@ REFUSALS_FILE = ROOT / "config" / "refusals.yaml"
 # Offered when a refusal lists "the numbers I do have"; the contract's example shows five.
 MAIN_METRICS = ["sales", "active_outlets", "value_share", "penetration", "distributor_stock"]
 FORM_KINDS = ("answer", "why", "refuse", "document")
+PANEL_SOURCE = "penetration_monthly"  # 12-week household figures, one per month
 # Refusals the data decides, not the model: the lookup runs and finds the closest answer.
 DATA_DECIDES = ("no_data_for_period", "not_measured")
 
@@ -53,12 +65,18 @@ class Form:
     kind: str = "answer"  # answer | why | refuse | document
     metric: str | list[str] | None = None  # two metrics at most
     period: str | None = None  # a word from app/periods.py, or a month "YYYY-MM"
+    # Dates the question names ("2-8/11"), "YYYY-MM-DD"; used instead of `period`.
+    date_from: str | None = None
+    date_to: str | None = None
     compare: str | None = None
     filters: dict[str, str | list[str]] = field(default_factory=dict)
     by: str | None = None
     refusal: str | None = None  # a kind from config/refusals.yaml
     # "up" or "down": the change the question takes for granted; "either": it asks which.
     claimed: str | None = None
+    # A limit the rows must pass ("dưới 7 ngày", "giảm hơn 5%"): {"on": "value" | "rise" |
+    # "fall", "op": "below" | "above", "value": 7}. Code checks the number is in the question.
+    cutoff: dict | None = None
     follow_up: bool = False
 
     @classmethod
@@ -92,9 +110,12 @@ class Assistant:
         if form.kind not in FORM_KINDS:
             raise ValueError(f"unknown form kind {form.kind!r}")
         understood_form = form
+        form = self._comparison_is_not_a_new_period(previous, form)
         form, changed = merge(previous, form)
         form = tidy(form)
         answer, lookups, error, keep = self._run(form)
+        if lookups and answer["status"] == "answered":
+            answer, error = self._check_time(text, form, lookups, answer, error)
         error = error or model_error
 
         if answer.get("understood"):
@@ -159,12 +180,17 @@ class Assistant:
                 None,
                 False,
             )
+        # Something the question does not say is asked for, never guessed; the turn is
+        # kept so the reply fills it in (fixes 3 and 4 after the honest score).
+        if not form.metric:
+            return ask_for_metric(form), [], None, True
         metrics = form.metric if isinstance(form.metric, list) else [form.metric]
+        specs = metric_list()["metrics"]
+        if form_period(form) is None and any(specs[m]["cadence"] != "monthly" for m in metrics):
+            return ask_for_period(form), [], None, True
         try:
             lookups = [
-                query_metric(
-                    m, _period(form.period), form.compare, form.filters, form.by, self.store
-                )
+                query_metric(m, form_period(form), form.compare, form.filters, form.by, self.store)
                 for m in metrics[:2]
             ]
         except NeedsFilter as e:
@@ -183,14 +209,54 @@ class Assistant:
             answer = add_comparison(answer, lookups[0], second)
             lookups.append(second)
         answer["text"] = _premise(form, lookups) + answer["text"]
+        if form.cutoff and len(answers) == 1:
+            answer["text"] += " " + cutoff_sentence(lookups[0], form.cutoff)
         if form.kind == "why":
             answer["text"] += " " + _why_note(lookups[0].metric)
         return answer, lookups, None, True
 
+    def _comparison_is_not_a_new_period(self, previous: Form | None, form: Form) -> Form:
+        """ "so với tháng trước?" after "doanh số tháng 10": the model may set the period
+        to September as well as the comparison. A new period that is exactly what the
+        previous question is compared with is the comparison, not a new period, so the
+        period stays (q23, seen after fix 10)."""
+        if not (form.follow_up and previous and form.compare and form.period):
+            return form
+        latest = self.store.latest("sales_daily")
+        then, now = form_period(previous), _period(form.period)
+        try:
+            then = resolve(then, latest) if isinstance(then, str) else then
+            now = resolve(now, latest) if isinstance(now, str) else now
+            before = compare_periods(then, form.compare) if then else []
+        except ValueError:
+            return form
+        if now is not None and any((p.start, p.end) == (now.start, now.end) for p in before):
+            return replace(form, period=None)
+        return form
+
+    def _check_time(self, text: str, form: Form, lookups: list, answer: dict, error):
+        """The time check (fix 1 after the honest score): every time the question writes
+        out ("2-8/11", "T9", "Q3") must be a period Ask used, or Ask does not answer. A
+        time in the future is a forecast; any other mismatch is confirmed first, never
+        answered (Bảo, 15/11)."""
+        latest = self.store.latest("sales_daily")
+        used = [p for x in lookups for p in (x.period, *x.compare_periods)]
+        specs = metric_list()["metrics"]
+        # A 12-week household figure for September is the one for "Q3" (09/07-30/09).
+        same_end = all(specs[x.metric]["source"] == PANEL_SOURCE for x in lookups)
+        missed = [(w, p) for w, p in times_in(text, latest) if not time_matches(p, used, same_end)]
+        if not missed:
+            return answer, error
+        words, named = missed[0]
+        note = f"time check: the question names {words!r}, not a period used"
+        if named.start > latest:
+            return refusal("forecast", form), note
+        return confirm_period(form, answer, lookups[0], named), note
+
     def _second_comparison(self, form: Form, lookups: list):
         """A question about a rise or fall that names no comparison ("sao tụt vậy",
         "tăng hay giảm") is answered against both the same period last year and the
-        previous period, so Ask does not pick a side (Bảo, 16/11)."""
+        previous period, so Ask does not pick a side (Bảo, 15/11)."""
         first = lookups[0]
         asks_change = form.kind == "why" or form.claimed in ("up", "down", "either")
         if form.compare is not None or not asks_change or len(lookups) > 1:
@@ -199,7 +265,7 @@ class Assistant:
             return None  # for a year, the previous period is the same period last year
         other = "previous" if first.compare == "yoy" else "yoy"
         return query_metric(
-            first.metric, _period(form.period), other, form.filters, form.by, self.store
+            first.metric, form_period(form), other, form.filters, form.by, self.store
         )
 
 
@@ -214,7 +280,13 @@ def merge(previous: Form | None, form: Form) -> tuple[Form, list[str]]:
     out = copy.deepcopy(previous)
     out.kind, out.claimed, out.follow_up = form.kind, form.claimed, True
     changed = []
-    for name in ("metric", "period", "compare", "by"):
+    if form.date_from and form.date_to:  # named dates replace the period, and the reverse
+        if (form.date_from, form.date_to) != (previous.date_from, previous.date_to):
+            out.period, out.date_from, out.date_to = None, form.date_from, form.date_to
+            changed.append("period")
+    elif form.period is not None and form.period != previous.period:
+        out.date_from = out.date_to = None
+    for name in ("metric", "period", "compare", "by", "cutoff"):
         value = getattr(form, name)
         if value is not None and value != getattr(previous, name):
             setattr(out, name, value)
@@ -232,7 +304,8 @@ def merge(previous: Form | None, form: Form) -> tuple[Form, list[str]]:
 def tidy(form: Form) -> Form:
     """Drop filters that add nothing, so they cannot break the lookup: the default value
     of a dimension the metric does not take ("Milo" in "doanh số Milo"), a fixed filter
-    (channel TT for distributor stock), and a segment the chosen product already implies."""
+    (channel TT for distributor stock), and a segment the chosen product already implies.
+    Also drops a breakdown by a dimension the question names one value of."""
     if not form.metric:
         return form
     names = form.metric if isinstance(form.metric, list) else [form.metric]
@@ -255,7 +328,24 @@ def tidy(form: Form) -> Form:
         ):
             continue
         out[dim] = value
-    return replace(form, filters=out)
+    # A breakdown by a dimension the question names one value of is one row: drop it, so
+    # it cannot turn a list the user asked for into a question back (h07: by product line
+    # with "Total Milo" named, next to two areas named).
+    by = form.by
+    if by and isinstance(out.get(by), str):
+        by = None
+    # A list of every member the metric has for the breakdown's dimension is no filter
+    # (h02: share "MT vs TT theo kênh" lists both share channels). A shorter list stays:
+    # "MT vs TT" for sales keeps two of four channels.
+    if by and isinstance(out.get(by), list):
+        everyone = set(dims[by]["members"])
+        for s in specs:
+            everyone &= set(s.get(f"allowed_{by}s", dims[by]["members"]))
+        if set(out[by]) >= everyone:
+            del out[by]
+    if by == "segment" and skus:  # the products named already fix the segment (h05)
+        by = None
+    return replace(form, filters=out, by=by)
 
 
 def _metric_specs(metric: str | list[str] | None) -> list[str]:
@@ -284,6 +374,57 @@ def ask_back(e: NeedsFilter) -> dict:
     answer = _plain(text, suggestions=choices)
     answer["clarify"] = {"ask_for": e.dims}  # proposed as an optional field (ADR 0007)
     return answer
+
+
+def ask_for_metric(form: Form) -> dict:
+    """ "Mình hiểu: kênh hiện đại, so với cùng kỳ năm trước. Bạn muốn xem số nào?" """
+    said = _said(form)
+    text = (f"Mình hiểu: {said}. " if said else "") + "Bạn muốn xem số nào?"
+    specs = metric_list()["metrics"]
+    out = _plain(text, suggestions=[specs[m]["label"]["vi"] for m in MAIN_METRICS])
+    out["clarify"] = {"ask_for": ["metric"]}
+    return out
+
+
+def ask_for_period(form: Form) -> dict:
+    """ "Mình hiểu: sức bán, Hà Nội, … Bạn muốn xem kỳ nào?" with periods to tap."""
+    metric = form.metric[0] if isinstance(form.metric, list) else form.metric
+    label = _lower(metric_list()["metrics"][metric]["label"]["vi"])
+    said = ", ".join(x for x in (label, _said(form)) if x)
+    words = ("last_week", "last_month", "this_month", "last_3_months")
+    choices = [question_text(form, period=w) for w in words]
+    out = _plain(f"Mình hiểu: {said}. Bạn muốn xem kỳ nào?", suggestions=choices)
+    out["clarify"] = {"ask_for": ["period"]}
+    return out
+
+
+def _said(form: Form) -> str:
+    """What the form names besides the metric and the period, in words."""
+    dims = metric_list()["dimensions"]
+    parts = []
+    for dim, value in form.filters.items():
+        members = {**dims[dim]["members"], **dims[dim].get("groups", {})}
+        parts += [members[v]["label"]["vi"] for v in ([value] if isinstance(value, str) else value)]
+    if form.compare:
+        parts.append(
+            "so với " + _lower(metric_list()["periods"]["compare"][form.compare]["label"]["vi"])
+        )
+    return ", ".join(parts)
+
+
+def confirm_period(form: Form, answer: dict, lookup, named: Period) -> dict:
+    """ "Câu hỏi nhắc tới 02/11–08/11/2026, nhưng mình đang hiểu là tháng 11/2026 (…).
+    Bạn muốn xem kỳ nào?" Both are offered as questions to tap; no number is shown."""
+    asked = date_span(named.start, named.end)
+    shown = _lower(lookup.period.label())
+    base = question_text(replace(form, period=None, date_from=None, date_to=None))
+    out = _plain(
+        f"Câu hỏi nhắc tới {asked}, nhưng mình đang hiểu là {shown}. Bạn muốn xem kỳ nào?",
+        suggestions=[f"{base} {asked}", f"{base} {shown}"],
+    )
+    out["understood"] = answer.get("understood")
+    out["clarify"] = {"ask_for": ["period"]}
+    return out
 
 
 def refusal(
@@ -348,6 +489,8 @@ def question_text(form: Form, period: str | None = None, filters: dict | None = 
     when = period or form.period
     if when:
         parts.append(_period_words(when))
+    elif isinstance(named := form_period(form), Period):
+        parts.append(date_span(named.start, named.end))
     return " ".join(parts)
 
 
@@ -380,6 +523,7 @@ def _premise(form: Form, lookups: list) -> str:
     say so first. With two comparisons that disagree, say it depends on which."""
     if form.claimed not in ("up", "down"):
         return ""
+    lookups = [shown_lookup(x) for x in lookups]  # as the user reads the figures
     moves = [
         (x, "up" if x.total.change > 0 else "down")
         for x in lookups
@@ -436,14 +580,30 @@ def _speech(text: str) -> str:
 
 def _period(p: str | None) -> Period | str | None:
     if p and p[:4].isdigit():
-        year, m = map(int, p.split("-"))
-        return month(year, m)
+        year, part = p.split("-")
+        if part.startswith("Q"):  # "2026-Q3"
+            return quarter(int(year), int(part[1:]))
+        return month(int(year), int(part))
     return p
+
+
+def form_period(form: Form) -> Period | str | None:
+    """The period the form asks for: the named dates when there are both, else `period`.
+    Dates that are not real dates, or in the wrong order, count as not given."""
+    if form.date_from and form.date_to:
+        try:
+            start, end = date.fromisoformat(form.date_from), date.fromisoformat(form.date_to)
+            return span(start, end)
+        except ValueError:
+            pass
+    return _period(form.period)
 
 
 def _period_words(p: str) -> str:
     if p[:4].isdigit():
         return _lower(_period(p).label())
+    if p.startswith("last_") and p.endswith("_months"):  # "last_3_months"
+        return f"{p.split('_')[1]} tháng gần nhất"
     return metric_list()["periods"]["words"][p]["synonyms"][0]
 
 

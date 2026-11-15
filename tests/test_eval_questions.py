@@ -79,3 +79,23 @@ def test_expected_call_runs(q, store):
         with pytest.raises(Refused) as x:
             query_metric(e["metric"], _period(e["period"]), None, e["filters"], store=store)
         assert f"{x.value.latest.start:%Y-%m}" == e["latest"]
+
+
+@pytest.mark.parametrize("q", ITEMS, ids=[q["id"] for q in ITEMS])
+def test_every_expected_period_word_is_said_in_its_question(q):
+    """The period-word check (fix A) must not reject a question it should answer."""
+    from datetime import date
+
+    from app.periods import period_word_said, times_in
+    from app.tools import metric_list
+
+    words = metric_list()["periods"]["words"]
+    p = q["expected"].get("period")
+    if (
+        p not in words
+        or p == "yesterday"
+        or q["follows"]
+        or times_in(q["text"], date(2026, 11, 12))
+    ):
+        pytest.skip("no period word to check")
+    assert period_word_said(q["text"], words[p]["synonyms"])
