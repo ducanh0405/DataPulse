@@ -7,6 +7,7 @@ tests/eval/results/ and prints the score.
 
     uv run python scripts/eval_ask.py              # all questions
     uv run python scripts/eval_ask.py q01 q02      # some of them
+    uv run python scripts/eval_ask.py --file tests/eval/holdout_questions.yaml
 
 ALL DATA IS SYNTHETIC. Uses the model in config/demo.toml and the key in .env.
 """
@@ -35,8 +36,14 @@ RESULTS = ROOT / "tests" / "eval" / "results"
 PAUSE_SECONDS = 4.5  # stays under the free tier's requests per minute
 
 
-def main(only: list[str]) -> int:
-    items = yaml.safe_load(QUESTIONS.read_text(encoding="utf-8"))
+def main(args: list[str]) -> int:
+    path = QUESTIONS
+    if "--file" in args:
+        i = args.index("--file")
+        path = ROOT / args[i + 1]
+        args = args[:i] + args[i + 2 :]
+    only = args
+    items = yaml.safe_load(path.read_text(encoding="utf-8"))
     if only:
         wanted = set(only) | {q["follows"] for q in items if q["id"] in only and q["follows"]}
         items = [q for q in items if q["id"] in wanted]
@@ -49,12 +56,14 @@ def main(only: list[str]) -> int:
         answer = bot.ask(q["text"], cid)
         conversation[q["id"]] = answer["conversation_id"]
         record = audit.read(log_dir)[-1]
+        if "expected" not in q:
+            raise SystemExit(f"{q['id']} has no expected part: write it before scoring")
         misses = score(q["expected"], answer, record, bot.store)
         rows.append((q, answer, record, misses))
         mark = "ok  " if not misses else "MISS"
         print(f"{mark} {q['id']}  {q['text'][:60]}")
         time.sleep(PAUSE_SECONDS)
-    path = report(rows)
+    path = report(rows, path)
     passed = sum(1 for r in rows if not r[3])
     print(f"\n{passed}/{len(rows)} right. Report: {path.relative_to(ROOT)}")
     return 0
@@ -77,6 +86,8 @@ def score(e: dict, answer: dict, record: dict, store) -> list[str]:
     if error and "LLMUnavailable" not in error and e["kind"] != "refuse":
         misses.append(f"error: {error}")
 
+    if "unsupported" in e:  # the right answer is one Ask cannot give yet: always a miss
+        return [f"not supported yet: {e['unsupported']}"]
     if e["kind"] == "refuse":
         check("refusal", e["refusal"], (answer.get("refusal") or {}).get("kind"))
         return misses
@@ -136,10 +147,10 @@ def _filters(f: dict) -> dict:
 # -- report -----------------------------------------------------------------------------
 
 
-def report(rows: list) -> Path:
+def report(rows: list, source: Path) -> Path:
     RESULTS.mkdir(parents=True, exist_ok=True)
     when = datetime.now(audit.TZ)
-    path = RESULTS / f"ask-{when:%Y%m%d-%H%M}.md"
+    path = RESULTS / f"{source.stem.split('_')[0]}-{when:%Y%m%d-%H%M}.md"
     passed = sum(1 for r in rows if not r[3])
     model = settings.config()["llm"]["model"]
     lines = [
@@ -147,6 +158,7 @@ def report(rows: list) -> Path:
         "",
         "Synthetic data. Written by `scripts/eval_ask.py`.",
         "",
+        f"- Questions: `{source.relative_to(ROOT)}`",
         f"- Model: `{model}`",
         f"- Right: **{passed} of {len(rows)}**",
         "",

@@ -11,8 +11,12 @@ import yaml
 
 from tests.test_tools import RAW
 
-QUESTIONS = Path(__file__).resolve().parent / "eval" / "ask_questions.yaml"
-ITEMS = yaml.safe_load(QUESTIONS.read_text(encoding="utf-8"))
+EVAL = Path(__file__).resolve().parent / "eval"
+ITEMS = [
+    q
+    for name in ("ask_questions.yaml", "holdout_questions.yaml")
+    for q in yaml.safe_load((EVAL / name).read_text(encoding="utf-8"))
+]
 REFUSALS = Path(__file__).resolve().parent.parent / "config" / "refusals.yaml"
 needs_data = pytest.mark.skipif(
     not (RAW / "sales_daily.csv").exists(),
@@ -56,6 +60,8 @@ def test_expected_call_runs(q, store):
     from app.tools import NeedsFilter, Refused, query_metric
 
     e = q["expected"]
+    if "unsupported" in e:
+        pytest.skip(f"Ask cannot give this answer yet: {e['unsupported']}")
     if e["kind"] in ("answer", "why"):
         metrics = e["metric"] if isinstance(e["metric"], list) else [e["metric"]]
         for m in metrics:

@@ -1,8 +1,8 @@
 # MILO-2 trackboard
 
-Last updated: 16 Nov 2026, evening (Bảo's rows and the decisions; Đức Anh's rows unchanged). Mark a task done by changing `[ ]` to `[x]`.
+Last updated: 15 Nov 2026, night (Bảo's rows, the decisions and Bảo's plan for Ask; Đức Anh's rows unchanged). Mark a task done by changing `[ ]` to `[x]`.
 
-Two people: **Bảo** and **Đức Anh**. "milo2" below means Bảo's earlier local folder; everything from it except the transcript and slides is now in this repo. From 16 Nov milo2 is no longer used: all work and tracking happen here. The work list below gives every piece of work an ID (A1, B4, …), where it comes from, an owner and a state. Đức Anh has not yet confirmed the split.
+Two people: **Bảo** and **Đức Anh**. "milo2" below means Bảo's earlier local folder; everything from it except the transcript and slides is now in this repo. From 15 Nov milo2 is no longer used: all work and tracking happen here. The work list below gives every piece of work an ID (A1, B4, …), where it comes from, an owner and a state. Đức Anh has not yet confirmed the split.
 
 Fixed dates: early submission 16 Nov 23:59 ICT, final deadline 22 Nov 23:59 ICT (applications stay editable until then). Other dates are our own targets.
 
@@ -14,7 +14,7 @@ Fixed dates: early submission 16 Nov 23:59 ICT, final deadline 22 Nov 23:59 ICT 
 | — | Team setup and decisions | Both | Partly decided |
 | A | Shared base | Both | In progress: A2 done, A3 first version by Bảo |
 | B | Morning check | Đức Anh | Not started; Đức Anh writes his own plan |
-| C | Questions | Bảo | In progress: C1 (number lookup) done; C5 started |
+| C | Questions | Bảo | In progress: C1, C3, C4 done for the demo; C5 started; C6, C7 next; C2 waits for Đức Anh |
 | D | Voice | Bảo | Not started |
 | E | Proof and proposal | Both | Not started |
 
@@ -34,16 +34,18 @@ Nothing in parts A to E starts without Bảo's go-ahead for Bảo's items.
 - [x] Check the synthetic data against the three headline examples (`data/README.md`, status log)
 - [x] Confirm an early submission can be edited afterwards: yes (briefing 01:14:51)
 - [ ] Đức Anh confirms D1, D2, D3, D5, D6 and the work list
-- [ ] D4 tools: voice decided (Bảo, 16 Nov): chained, speech to text, then the question pipeline, then text to speech; edge-tts for the demo only, Azure Speech and an Azure-hosted model by design. The rest is proposed in ADRs 0001 to 0005, not yet accepted by Bảo
-- [x] D8 Bảo builds on `feat/...` branches in this repo, merged by pull request; code rules are `CONTRIBUTING.md`, accepted (Bảo, 16 Nov)
-- [x] Monthly numbers: a question without a month gets the latest published month, says so and offers other months; a change in a % number is said in points (Bảo, 16 Nov)
-- [x] D9 how Ask says no: every refusal gives why not, the closest thing it can show, and where the information might be (from a fixed table, marked "(ví dụ)" in the demo). A cause is named only when one driver explains at least half the change (Bảo, 16 Nov)
+- [ ] D4 tools: voice decided (Bảo, 15 Nov): chained, speech to text, then the question pipeline, then text to speech; edge-tts for the demo only, Azure Speech and an Azure-hosted model by design. The rest is proposed in ADRs 0001 to 0005, not yet accepted by Bảo
+- [x] D8 Bảo builds on `feat/...` branches in this repo, merged by pull request; code rules are `CONTRIBUTING.md`, accepted (Bảo, 15 Nov)
+- [x] A rise or fall with no comparison named ("sao tụt vậy", "tăng hay giảm") is answered against both the same period last year and the previous period; the answer says when they disagree (Bảo, 15 Nov)
+- [x] Demo language model: Gemini `gemini-3.1-flash-lite` on the AI Studio free tier, synthetic data only; Azure-hosted model by design (Bảo, 15 Nov)
+- [x] Monthly numbers: a question without a month gets the latest published month, says so and offers other months; a change in a % number is said in points (Bảo, 15 Nov)
+- [x] D9 how Ask says no: every refusal gives why not, the closest thing it can show, and where the information might be (from a fixed table, marked "(ví dụ)" in the demo). A cause is named only when one driver explains at least half the change (Bảo, 15 Nov)
 - [ ] D7 issue file format: left open; blocks C2, B10, B11
 - [ ] Đức Anh writes his own plan for the morning check, including how flagging works underneath (`README.md` §10, item 4)
 - [ ] Decide where shared code lives until the merge
 - [ ] Decide whether to submit early on 16 Nov
 - [ ] Choose new names for "Watch" and "Ask"
-- [x] Get collaborator access to the DataPulse repo (write access, 16 Nov)
+- [x] Get collaborator access to the DataPulse repo (write access, 15 Nov)
 - [x] Reduce the Markdown files from 14 to 7 kept up to date, plus frozen sources (13 Nov)
 - [x] Remove the old morning check plan; Đức Anh decides his own (13 Nov)
 - [x] Write the merge plan (`README.md` §12)
@@ -103,7 +105,7 @@ Every piece of work is listed once, with the pipeline step or document it comes 
 | A1 | Synthetic data and answer key | `scripts/make_data.py`, `config/`, `data/` | Bảo | — | Done |
 | A2 | Metric list: each number's Vietnamese and English name, other names people use, formula, allowed filters, how often it updates; mapped to the real columns | Ask step "Validate"; F2; DataPulse `tu-dien-chi-so.md`; `docs/research/assumptions_register.md` Part 3 | Bảo | 0.5 | Done: `app/metrics.yaml` (15 metrics), `config/refusals.yaml`, tests; branch `feat/ask-core` |
 | A3 | Loader: reads the data files into one place for both pipelines | Step "Load" in both; F1 | Đức Anh | 0.25 | First version by Bảo for Ask: `app/store.py` (load and read, no quality checks yet); Đức Anh to take over |
-| A4 | Record of every alert and every answer, traceable to source rows | Step "Audit log" in both; F13 | Bảo | 0.25 | Not started |
+| A4 | Record of every alert and every answer, traceable to source rows | Step "Audit log" in both; F13 | Bảo | 0.25 | In progress: Ask writes one JSON line per question to `logs/` (`app/audit.py`), with the queries behind each answer; the gate (A5) can call the same writer |
 | A5 | "Sure enough?" rule: when to send, when to stay silent, when to refuse | Step "Gate" in both; DataPulse `datapulse.md` §3 | Đức Anh | 0.5 | Not started |
 
 ### Part B — Morning check (the first pipeline)
@@ -130,12 +132,29 @@ The rows below are what the morning check has to deliver, taken from the agreed 
 |---|---|---|---|---|---|
 | C1 | Number lookup: one tested function that answers "this number, this period, these filters, compared with what" | Step "Run tool"; F7 | Bảo | 1 | Done: `query_metric` (`app/tools.py`) for all 15 metrics: sums, ratios, levels read on the last day, numeric distribution, monthly panel and share (worked out again from values, latest published month by default); `to_answer` (`app/answer.py`) gives the contract's Answer shape with a template sentence; 129 tests |
 | C2 | "Why did it change?": calls the cause split from B5 for any region, channel or product | Step "Run tool"; F4 | Bảo | 0.5 | One shared cause split for Watch and Ask proposed in ADR 0006; waiting for Đức Anh |
-| C3 | Understanding the question: the model picks a tool and fills in a form; follow-up questions keep the earlier context | Step "Understand"; F7 | Bảo | 0.75 | Not started |
-| C4 | Refusals with a reason: outside the project's data, unknown metric or filter, weak evidence | Steps "Refuse"; F12 | Bảo | 0.25 | Refusal table done (`config/refusals.yaml`); additions to the Answer shape proposed in ADR 0007; logic not started. To handle: share for eCommerce or OOH (share exists for TT and MT only); competitors A–C asked on the wide category (the data has only Milo and all others there); a question back (`NeedsFilter`) has no `status` in the contract, candidate for ADR 0007 |
+| C3 | Understanding the question: the model picks a tool and fills in a form; follow-up questions keep the earlier context | Step "Understand"; F7 | Bảo | 0.75 | Done for the demo: the model (`gemini-3.1-flash-lite`, free tier, synthetic data only) fills a form whose fields are fixed lists from `metrics.yaml` (`app/understand.py`, `app/llm.py`); follow-ups merge with the previous turn (`app/assistant.py`). Score on the 32 test questions: 32 of 32 after fixes made by looking at them (`tests/eval/results/`); a fresh set of 10 is next for an honest score |
+| C4 | Refusals with a reason: outside the project's data, unknown metric or filter, weak evidence | Steps "Refuse"; F12 | Bảo | 0.25 | Done for the demo: refusals in three parts from `config/refusals.yaml` (new kind `not_measured`), questions back with `clarify` (ADR 0007 item 7), the closest question offered first, `service_unavailable` when the model is down |
 | C5 | Chart rules written in code: line over time, bars by category, waterfall for causes, one big number | Step "Answer"; F8 | Bảo | 0.5 | In progress: `number` and `bar_h` in `app/charts.py`; `line` and `waterfall` not started |
 | C6 | Chat screen: what was understood, the answer, table, chart, source | Step "Answer"; F7 | Bảo | 0.5 | Not started |
 | C7 | Fictional company documents (brand plan, promotion calendar, region list, metric definitions) and questions about them, answered with the document name | F9; DataPulse `dac-ta-du-lieu-demo.md` §6 | Bảo | 0.5 | Not started |
 | C8 | On-demand report, such as a weekly page for one region | F11 | Bảo | 0.5 | Optional; first to be cut |
+
+#### Bảo's plan for Ask (the order Part C is built in)
+
+Agreed with Bảo, 15 Nov. One step at a time; each step is explained, then done after Bảo's OK.
+
+| # | Step | Work items | State |
+|---|---|---|---|
+| 0 | Decisions: chained voice, how Ask says no, design rules | D4 (voice), D9 | Done |
+| 1 | Metric list | A2 | Done: `app/metrics.yaml`, `config/refusals.yaml` |
+| 2 | Number lookup | C1 | Done: `query_metric` for all 15 metrics, `to_answer` |
+| 3 | About 30 test questions, written before the harness | — | Done: 32 in `tests/eval/ask_questions.yaml`, each with `expected` |
+| 4 | Harness: the model fills a form, code checks it, runs the lookup, answers, asks back or refuses; audit log | C3, C4, A4 | Done for the demo: `app/assistant.py`, `app/understand.py`, `app/llm.py`, `app/audit.py` |
+| 5 | Score and fix | — | 32 of 32 on the first set after fixes (flattering: fixes were made by looking at it). Next: 10 fresh questions (`tests/eval/holdout_prompt.md`) scored once for the honest number |
+| 6 | Voice trial | D1, D2 | Not started |
+| 7 | Company documents | C7 | Not started |
+
+Also needed for the demo, after step 5: the chat screen (C6) and the chart rules still missing (C5). C2 ("why" split) waits for Đức Anh's answer on ADR 0006; until then Ask shows the numbers and says the split is not built yet.
 
 ### Part D — Voice
 
