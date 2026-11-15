@@ -111,11 +111,11 @@ def test_a_percent_changes_by_points(store):
 
 
 def test_a_percent_that_looks_the_same_is_called_the_same():
-    from app.answer import _change
+    from app.answer import change_sentence
     from app.tools import Row
 
     row = Row(None, "x", 20.14, 20.11, 0.03, 0.15)  # both shown as 20,1%
-    assert _change(row, "%", "cùng kỳ năm trước") == "Bằng cùng kỳ năm trước (20,1%)."
+    assert change_sentence(row, "%", "cùng kỳ năm trước") == "Bằng cùng kỳ năm trước (20,1%)."
 
 
 def test_latest_month_offers_other_months(store):
@@ -153,3 +153,10 @@ def test_audit_holds_the_queries(store):
     assert rec["result"]["total"]["value_now"] == lookup.total.value_now
     assert rec["queries"] == lookup.queries and len(rec["queries"]) == 4
     assert date(2026, 11, 8).isoformat() in str(rec["queries"])
+
+
+def test_a_level_on_one_day_names_the_day_once(store):
+    _, a = ask(
+        store, "distributor_stock", "yesterday", filters={"region": "Mekong", "sku": "RTD-110"}
+    )
+    assert a["text"].count("12/11/2026") == 1

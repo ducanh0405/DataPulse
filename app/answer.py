@@ -11,6 +11,8 @@ Text for the user is Vietnamese.
 
 from __future__ import annotations
 
+import copy
+
 from app import charts
 from app.periods import date_span, month
 from app.tools import Lookup, Row, metric_list
@@ -49,7 +51,7 @@ def is_percent(unit: str) -> bool:
     return unit.startswith("%")
 
 
-def _change(row: Row, unit: str, compare_name: str) -> str:
+def change_sentence(row: Row, unit: str, compare_name: str) -> str:
     """ "Giảm 8,0% so với cùng kỳ năm trước (2,00 tỷ đồng)." A percent number changes by
     points, worked out from the two figures as shown, so the reader's own subtraction
     gives the same answer (61,6% and 60,7% is 0,9 points, whatever the decimals)."""
@@ -131,6 +133,32 @@ def audit(lookup: Lookup) -> dict:
     }
 
 
+def add_comparison(answer: dict, first: Lookup, second: Lookup) -> dict:
+    """The same number against a second comparison (when the question names none): one
+    more sentence after the first change, three more table columns, both comparisons in
+    `understood.compare`. The chart keeps the first."""
+    out = copy.deepcopy(answer)
+    name = _lower(_compare_label(second.compare))
+    out["understood"]["compare"] += "; " + compare_text(second)
+    total = second.total
+    if total is not None and total.value_now is not None and first.total is not None:
+        said = change_sentence(first.total, first.unit, _lower(_compare_label(first.compare)))
+        extra = change_sentence(total, second.unit, name)
+        out["text"] = out["text"].replace(said, f"{said} {extra}", 1)
+    else:
+        out["text"] += f" Bảng có thêm so sánh với {name}."
+    change = "Thay đổi (điểm %)" if is_percent(second.unit) else f"Thay đổi ({second.unit})"
+    table = out["table"]
+    table["columns"] = [*table["columns"], _compare_label(second.compare), change, "Thay đổi (%)"]
+    by_label = {r.label: r for r in second.rows}
+    if second.total is not None:
+        by_label["Tổng" if second.rows else second.label] = second.total
+    for row in table["rows"]:
+        r = by_label.get(row[0])
+        row += [r.value_before, r.change, r.change_pct] if r else [None, None, None]
+    return out
+
+
 def compare_text(lookup: Lookup) -> str:
     """ "Cùng kỳ năm trước: Tuần 45/2025 (03/11–09/11/2025)"."""
     name = _compare_label(lookup.compare)
@@ -147,7 +175,7 @@ def compare_text(lookup: Lookup) -> str:
 
 def _text(lookup: Lookup, spec: dict, head: str, when: str, compare_name: str) -> str:
     unit = lookup.unit
-    if lookup.at is not None:
+    if lookup.at is not None and lookup.period.kind != "day":  # a day already is its date
         when = f"{when}, tại ngày {lookup.at:%d/%m/%Y}"
     parts = []
     total = lookup.total
@@ -157,7 +185,7 @@ def _text(lookup: Lookup, spec: dict, head: str, when: str, compare_name: str) -
         else:
             parts.append(f"{head}, {when}: {fmt(total.value_now, unit)}.")
             if lookup.compare != "none":
-                parts.append(_change(total, unit, compare_name))
+                parts.append(change_sentence(total, unit, compare_name))
     if lookup.rows:
         dim = _lower(_dim_label(lookup.by))
         if total is None:

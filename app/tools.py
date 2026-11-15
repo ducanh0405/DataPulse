@@ -56,6 +56,17 @@ class NeedsFilter(Exception):  # noqa: N818 - it is a question back, not an erro
         self.dims = dims
 
 
+class NotMeasured(ValueError):
+    """The metric exists, but not for this member, e.g. share for eCommerce. A real
+    question, not a bug: the harness answers it with the not_measured refusal."""
+
+    def __init__(self, metric: str, dim: str, allowed: list[str]) -> None:
+        super().__init__(f"{metric} exists for {dim} {allowed} only")
+        self.metric = metric
+        self.dim = dim
+        self.allowed = allowed
+
+
 class Refused(Exception):  # noqa: N818 - a normal answer, not an error
     """The question cannot be answered from the data; `kind` is a key of refusals.yaml.
     `latest` is the closest period that can be shown, if any."""
@@ -266,7 +277,7 @@ def _filters(spec: dict, given: dict, by: str | None = None) -> tuple[dict, dict
                 raise ValueError(f"unknown {dim} {v!r}")
         allowed = spec.get(f"allowed_{dim}s")
         if allowed and set(expanded) - set(allowed):
-            raise ValueError(f"{spec['label']['en']} exists for {dim} {allowed} only")
+            raise NotMeasured(spec["label"]["en"], dim, allowed)
         codes[dim] = sorted(set(expanded))
         labels[dim] = ", ".join(shown)
     return codes, labels

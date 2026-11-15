@@ -74,6 +74,21 @@ kinds:
       en: "Distributor management system"
       is_example: true
 
+  not_measured:
+    reason: no_data
+    examples: ["Thị phần online tháng 9?", "Thị phần kênh OOH miền Tây?"]
+    why:
+      vi: "Số này không có cho lựa chọn bạn hỏi. Ví dụ, thị phần chỉ có cho kênh truyền thống và kênh hiện đại."
+      en: "This number does not exist for what you asked. For example, share exists for traditional and modern trade only."
+    offer:
+      vi: ["Cùng số đó cho kênh truyền thống", "Cùng số đó cho kênh hiện đại"]
+      en: ["The same number for traditional trade", "The same number for modern trade"]
+    look_in:
+      vi: "Báo cáo của sàn thương mại điện tử"
+      en: "eCommerce platform reports"
+      is_example: true
+    note: "Raised by tools.NotMeasured (allowed_channels in metrics.yaml). The harness replaces the offers with the allowed members."
+
   unknown_metric:
     reason: unknown_metric
     why:
@@ -84,6 +99,7 @@ kinds:
 
   outside_project:
     reason: out_of_scope
+    examples: ["Giá cổ phiếu Nestlé hôm nay bao nhiêu?", "Tỷ giá đô hôm nay?", "Có tin gì mới về ngành sữa không?"]
     why:
       vi: "Mình không trả lời được câu này vì nó nằm ngoài dữ liệu và tài liệu của dự án."
       en: "I can't answer this: it is outside the project's data and documents."

@@ -50,6 +50,12 @@ Only examples, but the interface may be built from them:
 | province `Cần Thơ`, distributor `NPP-CT-01` | not in the data: it stops at region; a province question gets the `finer_than_data` refusal |
 | `this week` = latest complete week | `this_week` = current week to date (partial, dates shown); `last_week` = latest complete week (see the note on `this_week` in `metrics.yaml`) |
 
+### 7. A question back: `clarify` (optional object)
+
+Some questions miss something the number needs: "còn mấy ngày tồn kho?" without a region or a product. Days of cover cannot be added across regions or products, and a 42-row table is too much to read, so Ask asks back. The contract has no `status` for that, and a new `status` value could break a screen that knows only three.
+
+Proposal: send it as a normal `answered` answer whose `text` is the question ("Số ngày tồn kho cần chọn một vùng và một sản phẩm. Bạn muốn xem vùng nào, sản phẩm nào?"), with the choices in `suggestions`, plus an optional `clarify: {"ask_for": ["region", "sku"]}` so a screen can tell it apart. A screen that ignores `clarify` still shows the question and the choices. Ask already sends it this way (added 16/11).
+
 ## Consequences
 
 - If accepted: add the fields to `app/schemas.py` when it exists and a line to the contract's change log (your file).

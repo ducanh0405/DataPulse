@@ -1,5 +1,11 @@
 # config/
 
-Settings that change between environments (demo, pilot), so switching provider is a config change rather than a code change. Examples: which language model and speech service to use, confidence-gate threshold, paths. Secrets do not go here; they live in `.env` (see `.env.example`). Empty for now.
+Settings that change between environments (demo, pilot), so switching provider is a config change rather than a code change. Examples: which language model and speech service to use, confidence-gate threshold, paths. Secrets do not go here; they live in `.env` (see `.env.example`).
 
-Planned file `demo.toml` holds the run date, λ and the deviation thresholds, the language model and speech provider names and the voice. `settings.py` in `app/` is the only code that reads it. Secrets stay in `.env`.
+| File | What |
+|---|---|
+| `demo.toml` | Demo settings. Now: the language model (`[llm]`). Still to add: run date, λ, deviation thresholds, speech provider and voice. `app/settings.py` is the only code that reads it |
+| `refusals.yaml` | How Ask says no: each refusal kind with why, the closest offer and where to look |
+| `data_config.toml`, `incidents.toml` | Settings and planted incidents for the synthetic data generator |
+
+Secrets stay in `.env`.
