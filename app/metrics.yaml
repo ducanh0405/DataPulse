@@ -283,7 +283,11 @@ metrics:
     lag: "D+1"
     default_compare: yoy
     status: ASSUMPTION
-    note: "Active outlets as a share of all outlets in that region and channel. An internal measure, not the retail-audit figure."
+    note: >
+      Active outlets as a share of all outlets in that region and channel. An internal
+      measure, not the retail-audit figure. The denominator counts only the region and
+      channel pairs where the product is sold (powder is not sold in OOH, so OOH outlets
+      are left out of a powder figure). ASSUMPTION, agreed by Bảo 16/11/2026.
 
   rate_of_sale:
     label: {vi: "Sản lượng mỗi lượt điểm bán", en: "Rate of sale"}
@@ -345,8 +349,8 @@ metrics:
     status: ASSUMPTION
 
   days_of_cover:
-    label: {vi: "Số ngày tồn kho đủ bán", en: "Days of cover"}
-    synonyms: ["đủ bán mấy ngày", "còn mấy ngày", "ngày tồn", "days of cover", "doc"]
+    label: {vi: "Số ngày tồn kho", en: "Days of cover"}
+    synonyms: ["số ngày tồn kho", "tồn kho đủ bán", "đủ bán mấy ngày", "còn mấy ngày", "ngày tồn", "days of cover", "doc"]
     unit: "ngày"
     source: sellin_daily
     calc: {kind: level, column: days_of_cover, at: "last day of the period"}

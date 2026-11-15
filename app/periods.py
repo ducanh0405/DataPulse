@@ -44,7 +44,7 @@ class Period:
 
     def label(self, lang: str = "vi") -> str:
         """Display label that always shows the exact dates, e.g. 'Tuần 45/2026 (02/11–08/11)'."""
-        span = _span(self.start, self.end)
+        span = date_span(self.start, self.end)
         extra = ""
         if self.partial:
             extra = f", {self.days} ngày" if lang == "vi" else f", {self.days} days"
@@ -69,7 +69,8 @@ def _ddmmyyyy(d: date) -> str:
     return f"{d:%d/%m/%Y}"
 
 
-def _span(start: date, end: date) -> str:
+def date_span(start: date, end: date) -> str:
+    """Dates for display, e.g. "02/11–08/11/2026"."""
     if start == end:
         return _ddmmyyyy(start)
     if start.year == end.year:

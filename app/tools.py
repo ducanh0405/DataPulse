@@ -1,0 +1,452 @@
+"""Number tools for Ask (work item C1). Watch may call them too.
+
+`query_metric` answers "what is metric X for period P, compared with Q, for these
+filters". Every number comes from sums in `Store`; ratios are always worked out from
+the sums, never averaged, so any figure can be checked against a plain sum of the CSV.
+A level (a stock, or outlets active in the last 28 days) is read on the last day of the
+period, never added up over days.
+
+Monthly metrics (share, household panel) are published weeks after the month. They are
+answered for one month, never later than the latest month published on the run date. A
+question that names no month gets the latest published one; a month not yet published
+raises `Refused` with kind no_data_for_period.
+
+Definitions come from app/metrics.yaml. Values that are not in it are rejected with
+ValueError: the harness offers only allowed values, so a wrong call is a bug, not a
+question to refuse. A question that leaves out a filter the metric needs raises
+`NeedsFilter`, which the harness turns into a question back to the user.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import date
+from functools import cache
+from pathlib import Path
+
+import yaml
+
+from app import periods
+from app.periods import Period
+from app.store import Store
+
+METRICS_FILE = Path(__file__).resolve().parent / "metrics.yaml"
+
+# The column that holds the month in each monthly table. Penetration's own `period` is a
+# "12 w/e" label; its month is `period_end`, always a month end.
+MONTH_COLUMN = {"share_monthly": "period", "penetration_monthly": "period_end"}
+DAILY_TABLES = ("sales_daily", "sellin_daily")
+# The panel table names its segment column `segment`; metrics.yaml calls it panel_segment.
+TABLE_COLUMN = {"penetration_monthly": {"panel_segment": "segment"}}
+# Run date until it moves to config/: the latest day of daily sales.
+RUN_DATE_SOURCE = "sales_daily"
+
+
+@cache
+def metric_list() -> dict:
+    return yaml.safe_load(METRICS_FILE.read_text(encoding="utf-8"))
+
+
+class NeedsFilter(Exception):  # noqa: N818 - it is a question back, not an error
+    """The metric needs one member of each of `dims` before it can be answered."""
+
+    def __init__(self, metric: str, dims: list[str]) -> None:
+        super().__init__(f"{metric} needs one member of each of {dims}")
+        self.metric = metric
+        self.dims = dims
+
+
+class Refused(Exception):  # noqa: N818 - a normal answer, not an error
+    """The question cannot be answered from the data; `kind` is a key of refusals.yaml.
+    `latest` is the closest period that can be shown, if any."""
+
+    def __init__(self, kind: str, metric: str, latest: Period | None = None) -> None:
+        super().__init__(f"{metric}: {kind}")
+        self.kind = kind
+        self.metric = metric
+        self.latest = latest
+
+
+@dataclass
+class Row:
+    """One line of the result: the total (`member` is None) or one member of `by`."""
+
+    member: str | None
+    label: str
+    value_now: float | None
+    value_before: float | None
+    change: float | None
+    change_pct: float | None
+    # Why a value is missing: "no_rows" (nothing sold there) or "zero_denominator".
+    missing_now: str | None = None
+    missing_before: str | None = None
+
+
+@dataclass
+class Lookup:
+    metric: str
+    label: str
+    unit: str
+    period: Period
+    compare: str
+    compare_periods: list[Period]
+    filters: dict[str, list[str]]  # codes, groups expanded into their members
+    filter_labels: dict[str, str]  # what the user asked for, ready to display
+    by: str | None
+    total: Row | None  # None when the metric may not be added up across `by`
+    rows: list[Row] = field(default_factory=list)
+    queries: list[dict] = field(default_factory=list)  # exact calls, for the audit log
+    notes: list[str] = field(default_factory=list)
+    # For a level: the day it is read on, and the same day in each compared period.
+    at: date | None = None
+    compare_at: list[date] = field(default_factory=list)
+
+
+def query_metric(
+    metric: str,
+    period: Period | str | None,
+    compare: str | None = None,
+    filters: dict[str, str | list[str]] | None = None,
+    by: str | None = None,
+    store: Store | None = None,
+) -> Lookup:
+    store = store or Store()
+    spec = _metric(metric)
+    source = spec["source"]
+    calc = spec["calc"]
+    if not _built(spec):
+        raise NotImplementedError(f"{metric} ({calc['kind']}) is not built yet")
+
+    compare = compare or spec["default_compare"]
+    if compare not in periods.COMPARES:
+        raise ValueError(f"unknown comparison {compare!r}")
+
+    notes = []
+    if spec["cadence"] == "monthly":
+        period, note = _month(metric, source, period, store)
+        notes += note
+    else:
+        period = _period(period, store.latest(source))
+    before = periods.compare_periods(period, compare, store.tet_dates())
+
+    if by is not None and by not in spec["filters"]:
+        raise ValueError(f"{metric} cannot be broken down by {by!r}")
+    codes, labels = _filters(spec, filters or {}, by)
+
+    # A dimension the metric may not be added up across must be one member, or the
+    # answer is given per member and has no total. Rows across two dimensions would be
+    # too many to read, so then the user is asked to choose.
+    total_allowed = True
+    missing = [d for d in spec.get("requires", []) if len(codes.get(d, [])) != 1 and by != d]
+    if len(missing) > 1 or (missing and by is not None):
+        raise NeedsFilter(metric, missing)
+    if missing:
+        by, total_allowed = missing[0], False
+        notes.append(f"no_total_across_{by}")
+    if by is not None and by not in spec.get("additive_over", []):
+        total_allowed = False
+
+    columns = _columns(calc)
+    queries: list[dict] = []
+
+    def sums(p: Period) -> dict[str | None, dict]:
+        if "." in calc.get("denominator", ""):  # denominator from a reference table
+            return _sums_with_universe(store, source, calc, p, codes, by, queries)
+        if source in MONTH_COLUMN:
+            return _month_sums(store, source, calc, p, codes, by, queries)
+        return _sums(store, source, columns, p, codes, by, queries)
+
+    # A level is the value on the last day: the period is narrowed to that one day.
+    level = "at" in calc
+    read_now = Period(period.end, period.end, "day") if level else period
+    read_before = [Period(p.end, p.end, "day") for p in before] if level else before
+
+    now = sums(read_now)
+    then = [sums(p) for p in read_before]
+
+    members = sorted({m for m in now if m is not None} | {m for t in then for m in t if m})
+    rows = [_row(m, _member_label(by, m), calc, now, then) for m in members] if by else []
+    total = _row(None, spec["label"]["vi"], calc, now, then) if total_allowed else None
+
+    return Lookup(
+        metric=metric,
+        label=spec["label"]["vi"],
+        unit=spec["unit"],
+        period=period,
+        compare=compare,
+        compare_periods=before,
+        filters=codes,
+        filter_labels=labels,
+        by=by,
+        total=total,
+        rows=rows,
+        queries=queries,
+        notes=notes,
+        at=period.end if level else None,
+        compare_at=[p.end for p in before] if level else [],
+    )
+
+
+# -- inputs -----------------------------------------------------------------------------
+
+
+def _metric(key: str) -> dict:
+    metrics = metric_list()["metrics"]
+    if key not in metrics:
+        raise ValueError(f"unknown metric {key!r}")
+    return metrics[key]
+
+
+def _built(spec: dict) -> bool:
+    kind = spec["calc"]["kind"]
+    if spec["cadence"] == "monthly":
+        return kind in ("level", "share")
+    return kind in ("sum", "ratio", "level")
+
+
+def _month(metric: str, source: str, asked: Period | str | None, store) -> tuple[Period, list]:
+    """The month to answer for a monthly metric, and a note when it was not asked for."""
+    run_date = store.latest(RUN_DATE_SOURCE)
+    key = store.latest_published(source, run_date, MONTH_COLUMN[source])
+    if key is None:
+        raise Refused("no_data_for_period", metric)
+    year, month = (key.year, key.month) if isinstance(key, date) else map(int, key.split("-"))
+    latest = periods.month(year, month)
+    if isinstance(asked, str):
+        asked = periods.resolve(asked, run_date)
+    if asked is None or asked.kind != "month":
+        return latest, ["latest_month_shown"]
+    if asked.start > latest.start:
+        raise Refused("no_data_for_period", metric, latest)
+    return periods.month(asked.start.year, asked.start.month), []
+
+
+def _period(period: Period | str | None, latest: date) -> Period:
+    if period is None:
+        raise ValueError("a daily metric needs a period")
+    if isinstance(period, str):
+        return periods.resolve(period, latest)
+    if period.start > latest:
+        raise ValueError(f"period starts after the latest loaded day {latest}")
+    if period.end > latest:  # runs past the data: cut at the latest day, compare like for like
+        return Period(period.start, latest, period.kind, partial=True)
+    return period
+
+
+def _filters(spec: dict, given: dict, by: str | None = None) -> tuple[dict, dict]:
+    """Check filters against metrics.yaml; expand groups; fill in defaults (brand Milo,
+    narrow category, Total Milo) unless broken down by that dimension; return codes and
+    display labels."""
+    dims = metric_list()["dimensions"]
+    given = dict(given)
+    for dim in spec["filters"]:
+        if dim not in given and dim != by and "default" in dims[dim]:
+            given[dim] = dims[dim]["default"]
+    codes: dict[str, list[str]] = {}
+    labels: dict[str, str] = {}
+    fixed = spec.get("fixed_filters", {})
+    for dim, value in given.items():
+        values = [value] if isinstance(value, str) else list(value)
+        if dim in fixed:
+            if values != [fixed[dim]]:
+                raise ValueError(f"{spec['label']['en']} exists for {dim} {fixed[dim]} only")
+            continue
+        if dim not in spec["filters"]:
+            raise ValueError(f"{spec['label']['en']} cannot be filtered by {dim!r}")
+        members, groups = dims[dim]["members"], dims[dim].get("groups", {})
+        expanded, shown = [], []
+        for v in values:
+            if v in groups:
+                expanded += groups[v]["members"]
+                shown.append(groups[v]["label"]["vi"])
+            elif v in members:
+                expanded.append(v)
+                shown.append(members[v]["label"]["vi"])
+            else:
+                raise ValueError(f"unknown {dim} {v!r}")
+        allowed = spec.get(f"allowed_{dim}s")
+        if allowed and set(expanded) - set(allowed):
+            raise ValueError(f"{spec['label']['en']} exists for {dim} {allowed} only")
+        codes[dim] = sorted(set(expanded))
+        labels[dim] = ", ".join(shown)
+    return codes, labels
+
+
+def _member_label(dim: str | None, code: str) -> str:
+    return metric_list()["dimensions"][dim]["members"][code]["label"]["vi"]
+
+
+def _columns(calc: dict) -> list[str]:
+    if calc["kind"] in ("sum", "level"):
+        return [calc["column"]]
+    if calc["kind"] == "share":  # brand share × category value, and category value
+        return [f"{calc['brand_column']}_x_{calc['category_column']}", calc["category_column"]]
+    return [calc["numerator"], calc["denominator"]]
+
+
+# -- reading ----------------------------------------------------------------------------
+
+
+def _skus_of(segments: list[str]) -> list[str]:
+    skus = metric_list()["dimensions"]["sku"]["members"]
+    return sorted(k for k, v in skus.items() if v["segment"] in segments)
+
+
+def _sums(store, source, columns, p, codes, by, queries) -> dict[str | None, dict]:
+    """Sums per member of `by` (key None holds the total), from one call to Store."""
+    table_filters = dict(codes)
+    group = by
+    # The daily tables have no segment column: a segment is its products.
+    if "segment" in table_filters:
+        skus = _skus_of(table_filters.pop("segment"))
+        if "sku" in table_filters:
+            skus = sorted(set(skus) & set(table_filters["sku"]))
+        table_filters["sku"] = skus
+    if by == "segment":
+        group = "sku"
+    args = {
+        "table": source,
+        "sums": columns,
+        "start": p.start,
+        "end": p.end,
+        "filters": table_filters,
+        "group_by": [group] if group else [],
+    }
+    queries.append({**args, "start": p.start.isoformat(), "end": p.end.isoformat()})
+    if any(not v for v in table_filters.values()):  # e.g. segment RTD and a powder product
+        return {None: {**dict.fromkeys(columns, None), "rows": 0}}
+    result = store.aggregate(**args)
+
+    out: dict[str | None, dict] = {}
+    for r in result:
+        key = r.get(group) if group else None
+        if by == "segment":
+            key = metric_list()["dimensions"]["sku"]["members"][key]["segment"]
+        if key is not None:
+            _add(out.setdefault(key, _zero(columns)), r, columns)
+        _add(out.setdefault(None, _zero(columns)), r, columns)
+    return out or {None: _zero(columns)}
+
+
+def _month_sums(store, source, calc, p, codes, by, queries) -> dict[str | None, dict]:
+    """Sums for one month of a monthly table; the month is matched on MONTH_COLUMN.
+
+    A share is worked out again from values, never averaged: brand value is
+    share % × category value, summed, then divided by the summed category value.
+    """
+    columns = _columns(calc)
+    share = calc["kind"] == "share"
+    column = MONTH_COLUMN[source]
+    key = p.end if column == "period_end" else f"{p.start:%Y-%m}"
+    rename = TABLE_COLUMN.get(source, {})
+    group = rename.get(by, by)
+    args = {
+        "table": source,
+        "sums": [calc["category_column"]] if share else columns,
+        "products": [(calc["brand_column"], calc["category_column"])] if share else [],
+        "start": key,
+        "end": key,
+        "filters": {rename.get(d, d): v for d, v in codes.items()},
+        "group_by": [group] if group else [],
+        "date_column": column,
+    }
+    queries.append({**args, "start": str(key), "end": str(key)})
+    out: dict[str | None, dict] = {}
+    for r in store.aggregate(**args):
+        for k in [None, r[group]] if group else [None]:
+            _add(out.setdefault(k, _zero(columns)), r, columns)
+    return out or {None: _zero(columns)}
+
+
+def _sums_with_universe(store, source, calc, p, codes, by, queries) -> dict[str | None, dict]:
+    """Numerator from `source`, denominator from a reference table, e.g. active outlets
+    over all outlets in each region and channel (numeric distribution).
+
+    The denominator counts only the region and channel pairs where the product is sold,
+    that is, has a row in `source` that day (powder has none in OOH). ASSUMPTION, agreed
+    16/11/2026; see the note in metrics.yaml.
+    """
+    num, den = calc["numerator"], calc["denominator"]
+    columns = [num, den]
+    den_table, den_column = den.split(".")
+    pair = ["region", "channel"]
+    ref_args = {
+        "table": den_table,
+        "sums": [den_column],
+        "filters": {d: v for d, v in codes.items() if d in pair},
+        "group_by": pair,
+    }
+    args = {
+        "table": source,
+        "sums": [num],
+        "start": p.start,
+        "end": p.end,
+        "filters": codes,
+        "group_by": [*pair, "sku"],
+    }
+    queries.append(ref_args)
+    queries.append({**args, "start": p.start.isoformat(), "end": p.end.isoformat()})
+    universe = {(r["region"], r["channel"]): r[den_column] for r in store.aggregate(**ref_args)}
+
+    out: dict[str | None, dict] = {}
+    for r in store.aggregate(**args):
+        part = {num: r[num], den: universe[(r["region"], r["channel"])], "rows": r["rows"]}
+        keys = [None, r[by]] if by else [None]
+        for key in keys:
+            _add(out.setdefault(key, _zero(columns)), part, columns)
+    return out or {None: _zero(columns)}
+
+
+def _zero(columns: list[str]) -> dict:
+    return {**dict.fromkeys(columns, 0), "rows": 0}
+
+
+def _add(acc: dict, r: dict, columns: list[str]) -> None:
+    for c in [*columns, "rows"]:
+        if r[c] is not None:
+            acc[c] = (acc[c] or 0) + r[c]
+
+
+# -- values -----------------------------------------------------------------------------
+
+
+def _value(calc: dict, s: dict | None) -> tuple[float | None, str | None]:
+    if s is None or not s["rows"]:
+        return None, "no_rows"
+    if calc["kind"] in ("sum", "level"):
+        return s[calc["column"]], None
+    if calc["kind"] == "share":  # already in percent: Σ(share % × category) / Σ category
+        num, den = _columns(calc)
+        return (s[num] / s[den], None) if s[den] else (None, "zero_denominator")
+    den = s[calc["denominator"]]
+    if not den:
+        return None, "zero_denominator"
+    return s[calc["numerator"]] / den * calc.get("scale", 1), None
+
+
+def _before(calc: dict, then: list[dict], key) -> tuple[float | None, str | None]:
+    """Value of the comparison. With several periods (4-week average): for a sum, the
+    total divided by the number of periods; for a level, the average of the levels on
+    each period's last day; for a ratio, one ratio over all periods."""
+    if not then:
+        return None, None
+    parts = [t.get(key) for t in then]
+    if any(p is None or not p["rows"] for p in parts):
+        return None, "no_rows"
+    pooled = _zero(list(parts[0].keys() - {"rows"}))
+    for p in parts:
+        _add(pooled, p, list(pooled.keys() - {"rows"}))
+    value, missing = _value(calc, pooled)
+    if value is not None and calc["kind"] in ("sum", "level") and len(parts) > 1:
+        value = value / len(parts)
+    return value, missing
+
+
+def _row(key, label, calc, now, then) -> Row:
+    v_now, miss_now = _value(calc, now.get(key))
+    v_before, miss_before = _before(calc, then, key)
+    change = change_pct = None
+    if v_now is not None and v_before is not None:
+        change = v_now - v_before
+        change_pct = change / v_before * 100 if v_before else None
+    return Row(key, label, v_now, v_before, change, change_pct, miss_now, miss_before)

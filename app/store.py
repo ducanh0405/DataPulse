@@ -73,15 +73,20 @@ class Store:
         filters: dict[str, list[str]] | None = None,
         group_by: list[str] | None = None,
         date_column: str = "date",
+        products: list[tuple[str, str]] | None = None,
     ) -> list[dict]:
         """Sum `sums` over rows between `start` and `end` (inclusive) that match `filters`.
 
-        `filters` maps a column to the values allowed in it. Returns one dict per group,
-        sorted by the group columns; with no `group_by`, one dict for the whole set.
+        `filters` maps a column to the values allowed in it. Each pair (a, b) in
+        `products` adds SUM(a * b) as `a_x_b`, e.g. a share weighted by category value.
+        Returns one dict per group, sorted by the group columns; with no `group_by`, one
+        dict for the whole set.
         """
         filters = filters or {}
         group_by = group_by or []
-        used = list(sums) + list(filters) + group_by + ([date_column] if start or end else [])
+        products = products or []
+        used = list(sums) + [c for pair in products for c in pair]
+        used += list(filters) + group_by + ([date_column] if start or end else [])
         self._check(table, used)
 
         where, params = [], []
@@ -97,7 +102,8 @@ class Store:
             where.append(f"{column} IN ({', '.join('?' * len(values))})")
             params.extend(values)
 
-        select = group_by + [f"SUM({c}) AS {c}" for c in sums] + ["COUNT(*) AS rows"]
+        select = group_by + [f"SUM({c}) AS {c}" for c in sums]
+        select += [f"SUM({a} * {b}) AS {a}_x_{b}" for a, b in products] + ["COUNT(*) AS rows"]
         sql = f"SELECT {', '.join(select)} FROM {table}"
         if where:
             sql += " WHERE " + " AND ".join(where)

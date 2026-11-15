@@ -1,0 +1,41 @@
+"""Chart rules (work item C5). A chart is data, not a picture: Python picks the type by
+rule and the interface only draws it (API contract, "Chart").
+
+- A single figure gives `number`.
+- One category axis (one row per member) gives `bar_h`, largest first.
+- A time axis gives `line` and a cause split gives `waterfall`: not built yet.
+"""
+
+from __future__ import annotations
+
+
+def series(name: str, values: list, role: str) -> dict:
+    return {"name": name, "values": values, "role": role}
+
+
+def number(title: str, unit: str, value, deviation_pct) -> dict:
+    return {
+        "type": "number",
+        "title": title,
+        "unit": unit,
+        "value": value,
+        "deviation_pct": deviation_pct,
+    }
+
+
+def bar_h(
+    title: str, unit: str, bars: list[tuple[str, object, object]], now: str, before: str | None
+) -> dict:
+    """`bars` are (label, value now, value before). Sorted largest first; a missing value
+    (None) goes last. Without a comparison there is no baseline series."""
+    bars = sorted(bars, key=lambda b: (b[1] is None, -(b[1] or 0)))
+    out = [series(now, [b[1] for b in bars], "actual")]
+    if before is not None:
+        out.append(series(before, [b[2] for b in bars], "baseline"))
+    return {
+        "type": "bar_h",
+        "title": title,
+        "unit": unit,
+        "categories": [b[0] for b in bars],
+        "series": out,
+    }
