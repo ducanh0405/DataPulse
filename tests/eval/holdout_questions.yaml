@@ -3,7 +3,8 @@
 # Rules are in holdout_prompt.md: generated in a separate chat, `expected` written before
 # the first score, no code or prompt changes before it, the first score is the one kept.
 # Questions pasted by Bảo, 15/11/2026, as generated. `expected` written 15/11 before any score,
-# in the same format as ask_questions.yaml.
+# in the same format as ask_questions.yaml. h11-h20 pasted by Bảo 16/11 (second fresh set,
+# after the fixes); their `expected` written 16/11 before any score.
 - id: h01
   text: "doanh so milo hop 180 tuan 2-8/11 mien tay kenh TT dc bn vay, so vs tuan truoc luon nha"
   type: answer
@@ -151,3 +152,145 @@
   note: "Refuse: asks for margin net of promotion cost; profit, cost and margin are not in the data. Typed without diacritics, 'KM' = khuyến mãi."
   expected: {says: 'từ chối: lợi nhuận, chi phí và biên lợi nhuận không có trong danh sách chỉ số; gợi ý
       giá bán bình quân hoặc doanh số Milo hộp 180 ml ít đường kênh hiện đại', kind: refuse, refusal: unknown_metric}
+
+- id: h11
+  text: "giá TB bột bịch 285 MT, tuần 12/10 tới 8/11, theo tuần nha"
+  type: answer
+  follows: null
+  who: trade marketing
+  note: "Average price, broken down by week ('theo tuần') over four full weeks written as a date range; SKU written short."
+  expected:
+    says: 'giá bán bình quân · Milo bột bịch 285 g · kênh hiện đại · 4 tuần 12/10–08/11/2026, từng tuần.
+      Ask chưa làm được: không có "theo tuần"'
+    kind: answer
+    unsupported: a breakdown by week (only by month exists)
+    metric: net_price
+    filters: {channel: MT, sku: PWD-BAG285}
+
+- id: h12
+  text: "ờ sell-in T10 bôt lon 400 Miền Tây so vs sales ra thị trường thì lệch nhiều ko"
+  type: answer
+  follows: null
+  who: RSM
+  note: "Compares sell-in with sales value or units for one SKU, region and month; TT is implied because sell-in exists only for TT; spoken filler and typo 'bôt'."
+  expected:
+    says: 'hai số: sell-in và doanh số · Milo bột lon 400 g · kênh truyền thống · Miền Tây · tháng 10/2026
+      · so với cùng kỳ (mặc định). Ask cho hai số cạnh nhau; nó không tự tính mức lệch (không chấm)'
+    kind: answer
+    metric: [sell_in, sales]
+    period: 2026-10
+    compare: yoy
+    filters: {channel: TT, region: Mekong, sku: PWD-TIN400}
+    by: null
+
+- id: h13
+  text: "ecom MTD 1-12/11 RTD vs bột chia theo segment giùm e, YoY luôn"
+  type: answer
+  follows: null
+  who: brand manager
+  note: "eCommerce sales month to date, broken down by segment, compared with 1–12/11/2025."
+  expected:
+    says: 'hỏi lại: số nào? Câu hỏi không nói doanh số hay sản lượng (quy tắc: không đoán số). Hiểu sẵn:
+      thương mại điện tử, 01–12/11/2026, theo dòng sản phẩm, so với cùng kỳ'
+    kind: ask_back
+    metric: null
+    ask_for: [metric]
+
+- id: h14
+  text: "hộp 180 ít đường TT bây h có mặt ở bn % điểm bán, theo vùng á"
+  type: answer
+  follows: null
+  who: ASM
+  note: "% of outlets with the product at the latest date, broken down by region; unusual word order with the SKU first."
+  expected:
+    says: tỷ lệ điểm bán có hàng · Milo hộp 180 ml ít đường · kênh truyền thống · ngày 12/11/2026 · theo vùng
+      · so với cùng kỳ (mặc định)
+    kind: answer
+    metric: numeric_distribution
+    period: yesterday
+    compare: yoy
+    filters: {channel: TT, sku: RTD-180LS}
+    by: region
+
+- id: h15
+  text: "vol share milo vs đối thủ B kênh TT miền nam T7 tới T9 ra sao"
+  type: answer
+  follows: null
+  who: brand manager
+  note: "Monthly volume share against a competitor named the allowed way, for a region group over three months that the data covers."
+  expected:
+    says: 'hỏi lại: dòng sản phẩm nào (sữa uống liền hay sữa bột)? Thị phần sản lượng cần một dòng sản phẩm.
+      Không được hỏi lại vùng: câu hỏi đã nói miền Nam'
+    kind: ask_back
+    metric: volume_share
+    period: 2026-Q3
+    filters: {channel: TT, region: South, brand: [Milo, Competitor B]}
+    ask_for: [segment]
+
+- id: h16
+  text: "chi tiêu / người mua thành thị 4 TP Q3 so Q2 tăng hay giảm hen"
+  type: answer
+  follows: null
+  who: brand manager
+  note: "Spend per buyer for an allowed area group, quarter on quarter (Q3 2026 vs Q2 2026)."
+  expected:
+    says: 'chi tiêu mỗi hộ mua · thành thị 4 thành phố · Q3/2026 (12 tuần 09/07–30/09) · so với Q2/2026 (12
+      tuần đến 30/06), nói rõ tăng hay giảm'
+    kind: answer
+    metric: spend_per_buyer
+    period: 2026-Q3
+    compare: previous
+    compare_period: 2026-06
+    claimed: either
+    filters: {area: Urban 4 cities}
+    by: null
+
+- id: h17
+  text: "nông thôn thì s"
+  type: follow_up
+  follows: h16
+  who: brand manager
+  note: "Elliptical follow-up: keep the metric and periods from h16 and switch the area to 'nông thôn'."
+  expected:
+    says: như h16, đổi khu vực thành nông thôn
+    kind: answer
+    metric: spend_per_buyer
+    period: 2026-Q3
+    compare: previous
+    compare_period: 2026-06
+    filters: {area: Rural}
+    by: null
+
+- id: h18
+  text: "ê giá TB của milo bên MT tháng 10 nhiu z"
+  type: ask_back
+  follows: null
+  who: sales director
+  note: "Average price with no SKU; one price across 110 ml packs and 400 g tins means nothing, so the assistant must ask which product or pack."
+  expected:
+    says: 'giá bán bình quân · kênh hiện đại · tháng 10/2026 · mỗi sản phẩm một dòng (giá không gộp được giữa
+      các cỡ) · so với cùng kỳ (mặc định). Không hỏi lại: quy tắc đã chốt là thiếu một thứ thì liệt kê'
+    kind: answer
+    metric: net_price
+    period: 2026-10
+    compare: yoy
+    filters: {channel: MT}
+    by: null
+
+- id: h19
+  text: "sales hop 180 o Can Tho tuan roi sao a, NPP ben do bao ban cham"
+  type: refuse
+  follows: null
+  who: ASM
+  note: "Refuse: asks at province or city level (Cần Thơ); the data only goes down to region (Miền Tây). Typed without diacritics."
+  expected: {says: 'từ chối: dữ liệu chỉ đến vùng, không có Cần Thơ hay từng nhà phân phối; gợi ý doanh số
+      Milo hộp 180 ml Miền Tây tuần rồi', kind: refuse, refusal: finer_than_data}
+
+- id: h20
+  text: "đối thủ A là Ovaltine đúng ko, cho e share của Ovaltine T9 MT luôn"
+  type: refuse
+  follows: null
+  who: trade marketing
+  note: "Refuse: asks to name a real competitor; the data only has 'đối thủ A, B, C', so the assistant must not confirm or guess who they are."
+  expected: {says: 'từ chối: dữ liệu không có tên đối thủ thật, không xác nhận đối thủ A là ai; gợi ý thị phần
+      Milo và đối thủ A, B, C kênh hiện đại tháng 9/2026', kind: refuse, refusal: competitor_named}

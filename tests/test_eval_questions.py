@@ -39,11 +39,11 @@ def test_questions_are_well_formed():
 
 
 def _period(p):
-    from app.periods import month
+    from app.periods import month, quarter
 
     if p and p[:4].isdigit():
-        y, m = map(int, p.split("-"))
-        return month(y, m)
+        y, part = p.split("-")
+        return quarter(int(y), int(part[1:])) if part.startswith("Q") else month(int(y), int(part))
     return p
 
 
@@ -69,10 +69,17 @@ def test_expected_call_runs(q, store):
                 m, _period(e["period"]), e["compare"], e["filters"], e.get("by"), store=store
             )
             assert r.total is not None or r.rows
+    elif e["kind"] == "ask_back" and e["ask_for"] == ["metric"]:
+        assert e["metric"] is None  # "which number?": nothing for the lookup to run
     elif e["kind"] == "ask_back":
         with pytest.raises(NeedsFilter) as x:
             query_metric(
-                e["metric"], _period(e["period"]), e.get("compare"), {}, e.get("by"), store=store
+                e["metric"],
+                _period(e["period"]),
+                e.get("compare"),
+                e.get("filters") or {},
+                e.get("by"),
+                store=store,
             )
         assert x.value.dims == e["ask_for"]
     elif e.get("refusal") == "no_data_for_period":

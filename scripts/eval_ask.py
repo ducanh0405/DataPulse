@@ -28,7 +28,7 @@ sys.path.insert(0, str(ROOT))
 from app import audit, settings  # noqa: E402
 from app.answer import audit as lookup_audit  # noqa: E402
 from app.assistant import Assistant, Form, tidy  # noqa: E402
-from app.periods import month  # noqa: E402
+from app.periods import month, quarter  # noqa: E402
 from app.tools import metric_list, query_metric  # noqa: E402
 
 QUESTIONS = ROOT / "tests" / "eval" / "ask_questions.yaml"
@@ -109,6 +109,11 @@ def score(e: dict, answer: dict, record: dict, store) -> list[str]:
     check("period", want["period"], got.get("period"))
     check("compare", want["compare"], got.get("compare"))
     check("by", want["by"], got.get("by"))
+    # The comparison's dates, when the expected part names its month ("2026-06" for "so
+    # với Q2" on a 12-week figure): the name alone ("previous") would pass a wrong one.
+    if e.get("compare_period"):
+        ends = [end[:7] for _, end in got.get("compare_periods", [])]
+        check("compare period", e["compare_period"], ends[0] if ends else None)
     # A rise or fall with no comparison named is answered against both (Bảo, 15/11).
     single = not isinstance(e["metric"], list)
     second = lookups[1]["params"]["compare"] if single and len(lookups) > 1 else None
@@ -126,7 +131,12 @@ def _expected_lookup(e: dict, store) -> dict:
     """Period, comparison and breakdown of the lookup the expected call runs."""
     first = e["metric"][0] if isinstance(e["metric"], list) else e["metric"]
     p = e["period"]
-    period = month(*map(int, p.split("-"))) if p and p[:4].isdigit() else p
+    period = p
+    if p and p[:4].isdigit():
+        y, part = p.split("-")
+        period = (
+            quarter(int(y), int(part[1:])) if part.startswith("Q") else month(int(y), int(part))
+        )
     lk = query_metric(first, period, e["compare"], e.get("filters", {}), e.get("by"), store=store)
     params = lookup_audit(lk)["params"]
     return {"period": params["period"], "compare": params["compare"], "by": params["by"]}
