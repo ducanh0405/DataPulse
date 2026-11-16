@@ -12,7 +12,7 @@ METRICS = yaml.safe_load((ROOT / "app" / "metrics.yaml").read_text(encoding="utf
 REFUSALS = yaml.safe_load((ROOT / "config" / "refusals.yaml").read_text(encoding="utf-8"))
 
 STATUSES = {"CONFIRMED", "POSTED", "ASSUMPTION"}
-CALC_KINDS = {"sum", "ratio", "level", "share"}
+CALC_KINDS = {"sum", "ratio", "level", "share", "cover"}
 # refusal.reason values allowed by docs/api-docs/api-contract.md
 REASONS = {"out_of_scope", "unknown_metric", "no_data", "weak_evidence", "service_unavailable"}
 

@@ -450,12 +450,12 @@
      "role": "baseline",
      "values": [
       8.9,
-      8.7,
-      8.9,
-      8.7,
-      8.4,
-      8.6,
-      8.4
+      8.69,
+      8.89,
+      8.74,
+      8.42,
+      8.55,
+      8.38
      ]
     }
    ],
@@ -487,37 +487,37 @@
     [
      "Milo bột bịch 285 g",
      11.0,
-     8.7,
-     2.3,
-     26.436782
+     8.69,
+     2.31,
+     26.582278
     ],
     [
      "Milo bột gói 22 g",
      11.0,
-     8.9,
-     2.1,
-     23.595506
+     8.89,
+     2.11,
+     23.734533
     ],
     [
      "Milo bột lon 400 g",
      11.0,
-     8.7,
-     2.3,
-     26.436782
+     8.74,
+     2.26,
+     25.858124
     ],
     [
      "Milo hộp 110 ml",
      10.8,
-     8.4,
-     2.4,
-     28.571429
+     8.38,
+     2.42,
+     28.878282
     ],
     [
      "Milo hộp 180 ml",
      10.9,
-     8.4,
-     2.5,
-     29.761905
+     8.42,
+     2.48,
+     29.453682
     ],
     [
      "Milo hộp 180 ml ít đường",
@@ -529,9 +529,9 @@
     [
      "Milo lon 240 ml",
      10.9,
-     8.6,
-     2.3,
-     26.744186
+     8.55,
+     2.35,
+     27.48538
     ]
    ]
   },
@@ -2042,7 +2042,7 @@
  },
  "q15": {
   "chart": {
-   "deviation_pct": 25.581395,
+   "deviation_pct": 25.290023,
    "title": "Số ngày tồn kho Hà Nội, Milo bột lon 400 g, 12/11/2026",
    "type": "number",
    "unit": "ngày",
@@ -2057,7 +2057,7 @@
     "name": "sellin_daily"
    }
   ],
-  "speech_text": "Số ngày tồn kho Hà Nội, Milo bột lon 400 g, 12/11/2026: 10,8 ngày. Tăng 25,6 phần trăm so với kỳ trước (8,60 ngày).",
+  "speech_text": "Số ngày tồn kho Hà Nội, Milo bột lon 400 g, 12/11/2026: 10,8 ngày. Tăng 25,3 phần trăm so với kỳ trước (8,62 ngày).",
   "status": "answered",
   "suggestions": [],
   "table": {
@@ -2072,13 +2072,13 @@
     [
      "Số ngày tồn kho",
      10.8,
-     8.6,
-     2.2,
-     25.581395
+     8.62,
+     2.18,
+     25.290023
     ]
    ]
   },
-  "text": "Số ngày tồn kho Hà Nội, Milo bột lon 400 g, 12/11/2026: 10,8 ngày. Tăng 25,6% so với kỳ trước (8,60 ngày).",
+  "text": "Số ngày tồn kho Hà Nội, Milo bột lon 400 g, 12/11/2026: 10,8 ngày. Tăng 25,3% so với kỳ trước (8,62 ngày).",
   "understood": {
    "changed": [],
    "compare": "Kỳ trước: 11/11/2026",

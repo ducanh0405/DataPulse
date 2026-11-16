@@ -20,7 +20,7 @@ question to refuse. A question that leaves out a filter the metric needs raises
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
-from datetime import date
+from datetime import date, timedelta
 from functools import cache
 from pathlib import Path
 
@@ -40,6 +40,7 @@ DAILY_TABLES = ("sales_daily", "sellin_daily")
 TABLE_COLUMN = {"penetration_monthly": {"panel_segment": "segment"}}
 # Run date until it moves to config/: the latest day of daily sales.
 RUN_DATE_SOURCE = "sales_daily"
+SOLD = "units_sold_before"  # for days of cover: units sold in the days before the read day
 
 
 @cache
@@ -208,6 +209,8 @@ def _one_period(metric, spec, period, compare, filters, by, store, before=None) 
             return _sums_with_universe(store, source, calc, p, codes, by, queries)
         if source in MONTH_COLUMN:
             return _month_sums(store, source, calc, p, codes, by, queries)
+        if calc["kind"] == "cover":
+            return _cover_sums(store, source, calc, p, codes, by, queries)
         return _sums(store, source, columns, p, codes, by, queries)
 
     # A level is the value on the last day: the period is narrowed to that one day.
@@ -335,7 +338,7 @@ def _built(spec: dict) -> bool:
     kind = spec["calc"]["kind"]
     if spec["cadence"] == "monthly":
         return kind in ("level", "share")
-    return kind in ("sum", "ratio", "level")
+    return kind in ("sum", "ratio", "level", "cover")
 
 
 def _month(metric: str, source: str, asked: Period | str | None, store) -> tuple[Period, list]:
@@ -413,6 +416,8 @@ def _member_label(dim: str | None, code: str) -> str:
 def _columns(calc: dict) -> list[str]:
     if calc["kind"] in ("sum", "level"):
         return [calc["column"]]
+    if calc["kind"] == "cover":  # stock on the day, units sold in the days before
+        return [calc["column"], SOLD]
     if calc["kind"] == "share":  # brand share × category value, and category value
         return [f"{calc['brand_column']}_x_{calc['category_column']}", calc["category_column"]]
     return [calc["numerator"], calc["denominator"]]
@@ -531,6 +536,21 @@ def _sums_with_universe(store, source, calc, p, codes, by, queries) -> dict[str 
     return out or {None: _zero(columns)}
 
 
+def _cover_sums(store, source, calc, p, codes, by, queries) -> dict[str | None, dict]:
+    """Stock on day `p` (added up over distributors) and units sold in the traditional
+    channel in the `sold_days` days before it, per member of `by`."""
+    stock = _sums(store, source, [calc["column"]], p, codes, by, queries)
+    days = calc["sold_days"]
+    before = Period(p.start - timedelta(days=days), p.start - timedelta(days=1), "range")
+    sold_codes = {**codes, "channel": ["TT"]}  # distributor stock is traditional trade only
+    sold = _sums(store, calc["sold_source"], [calc["sold_column"]], before, sold_codes, by, queries)
+    out = {}
+    for key, s in stock.items():
+        units = (sold.get(key) or {}).get(calc["sold_column"])
+        out[key] = {calc["column"]: s[calc["column"]], SOLD: units, "rows": s["rows"]}
+    return out
+
+
 def _zero(columns: list[str]) -> dict:
     return {**dict.fromkeys(columns, 0), "rows": 0}
 
@@ -549,6 +569,11 @@ def _value(calc: dict, s: dict | None) -> tuple[float | None, str | None]:
         return None, "no_rows"
     if calc["kind"] in ("sum", "level"):
         return s[calc["column"]], None
+    if calc["kind"] == "cover":  # stock / average daily sell-out
+        sold = s[SOLD]
+        if not sold:
+            return None, "zero_denominator"
+        return s[calc["column"]] / (sold / calc["sold_days"]), None
     if calc["kind"] == "share":  # already in percent: Σ(share % × category) / Σ category
         num, den = _columns(calc)
         return (s[num] / s[den], None) if s[den] else (None, "zero_denominator")

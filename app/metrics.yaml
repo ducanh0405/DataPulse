@@ -355,7 +355,12 @@ metrics:
     synonyms: ["số ngày tồn kho", "tồn kho đủ bán", "đủ bán mấy ngày", "còn mấy ngày", "ngày tồn", "days of cover", "doc", "days of stock", "stock days", "stock cover"]
     unit: "ngày"
     source: sellin_daily
-    calc: {kind: level, column: days_of_cover, at: "last day of the period"}
+    # Worked out, not read from the file's days_of_cover column: total stock divided by the
+    # average daily sell-out of the 14 days before, so it holds for one distributor or
+    # several, and when one of them is out of stock (a file's own figure per distributor
+    # cannot be added up).
+    calc: {kind: cover, column: distributor_stock_units, sold_source: sales_daily,
+           sold_column: units, sold_days: 14, at: "last day of the period"}
     filters: [region, sku]
     fixed_filters: {channel: TT}
     additive_over: []

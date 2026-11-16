@@ -226,9 +226,10 @@ def test_distributor_stock_for_one_region(store, sellin):
 
 
 def test_days_of_cover_needs_region_and_product(store, sellin):
+    # Worked out from stock and sell-out; the file's own figure is rounded to 0.1 day.
     r = q(store, "days_of_cover", "last_week", filters={"region": "Mekong", "sku": "RTD-180"})
     expected = on_day(sellin, "days_of_cover", SUNDAY, region={"Mekong"}, sku={"RTD-180"})
-    assert r.total.value_now == pytest.approx(expected)
+    assert r.total.value_now == pytest.approx(expected, abs=0.06)
 
     # Only a product: one row per region, and no total (days of cover do not add up).
     r = q(store, "days_of_cover", "last_week", filters={"sku": "RTD-180"})
@@ -489,3 +490,49 @@ def test_months_one_by_one_with_a_total_only_when_it_adds_up(store):
         store, "days_of_cover", "last_3_months", filters={"region": "Hanoi", "sku": "RTD-180"}
     )
     assert level.total is None and level.rows[0].label == "Tháng 8/2026, ngày 31/08"
+
+
+def test_days_of_cover_works_out_stock_over_the_14_days_of_sell_out_before(store, sales, sellin):
+    day = date(2026, 11, 12)
+    r = q(store, "days_of_cover", "yesterday", filters={"region": "Hanoi", "sku": "PWD-TIN400"})
+    stock = on_day(sellin, "distributor_stock_units", day, region={"Hanoi"}, sku={"PWD-TIN400"})
+    sold = sum(
+        int(x["units"])
+        for x in sales
+        if "2026-10-29" <= x["date"] <= "2026-11-11"
+        and (x["region"], x["channel"], x["sku"]) == ("Hanoi", "TT", "PWD-TIN400")
+    )
+    assert r.total.value_now == pytest.approx(stock / (sold / 14))
+
+
+@pytest.mark.skipif(not (RAW / "sellin_daily.csv").exists(), reason="data/raw not generated")
+def test_days_of_cover_is_the_same_when_a_region_has_two_distributors(tmp_path, store):
+    """The new data (scripts/gendata.py) has two distributors per region in TT, each with
+    its own row and its own days of cover. Splitting a region in two must not change its
+    days of cover (adding the two rows' figures doubled it)."""
+    import shutil
+
+    import duckdb
+
+    from app.store import Store
+
+    for f in RAW.glob("*.csv"):
+        shutil.copy(f, tmp_path / f.name)
+    duckdb.sql(
+        f"""COPY (
+            SELECT * EXCLUDE (distributor_stock_units), round(distributor_stock_units * 0.6)
+                AS distributor_stock_units, 'NPP-01' AS npp_id
+                FROM read_csv('{RAW}/sellin_daily.csv')
+            UNION ALL
+            SELECT * EXCLUDE (distributor_stock_units), distributor_stock_units
+                - round(distributor_stock_units * 0.6) AS distributor_stock_units, 'NPP-02'
+                FROM read_csv('{RAW}/sellin_daily.csv')
+        ) TO '{tmp_path}/sellin_daily.csv' (HEADER)"""
+    )
+    split = Store(raw_dir=tmp_path)
+    for region, sku in (("Hanoi", "RTD-180"), ("Southeast", "RTD-110"), ("Mekong", "PWD-SACH22")):
+        args = ("days_of_cover", "yesterday")
+        kw = {"filters": {"region": region, "sku": sku}}
+        one, two = q(store, *args, **kw), q(split, *args, **kw)
+        assert two.total.value_now == pytest.approx(one.total.value_now)
+        assert two.total.value_before == pytest.approx(one.total.value_before)
