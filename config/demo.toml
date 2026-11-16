@@ -1,0 +1,29 @@
+# Demo settings (ADR 0004). Read only by app/settings.py. Secrets go in .env, never here.
+# First version by Bảo for Ask; Đức Anh adds the run date, λ and the thresholds for Watch.
+
+[llm]
+# Demo only: Google AI Studio, free tier. Google may use free-tier inputs to improve its
+# products, which is acceptable only because all data here is synthetic. The design
+# targets an Azure-hosted model for anything near Nestlé data.
+provider = "gemini"
+model = "gemini-3.1-flash-lite"   # $0.25 / $1.50 per 1M tokens (AI Studio pricing, 16/11/2026)
+temperature = 0.0
+timeout_seconds = 30
+
+[docs]
+# Search over the company documents (app/docs.py). Plain word matching, no model.
+folder = "kb"
+max_sections = 3      # at most this many sections come back for one question
+min_coverage = 0.4    # the best section must have this share of the question's words, weighted by rarity; below it, nothing is found
+keep_within = 0.6     # other sections are kept when they score at least this share of the best one
+# Words of address and filler that say nothing about the subject, with and without accents.
+filler_words = [
+  "em", "anh", "chị", "bạn", "ơi", "ạ", "nhé", "nha", "vậy", "hả", "à", "ko", "không", "k",
+  "sao", "nào", "gì", "thế", "là", "thì", "mà", "có", "cho", "với", "giúp", "xem", "hỏi",
+  "bao", "nhiêu", "như", "của", "được", "đang", "và", "hay", "ở", "trong", "về",
+]
+
+[language]
+# The answer language when a question is too short to tell ("Q3?", "MT?") and the
+# conversation has none yet: the country's language. Vietnam: "vi". Other value: "en".
+default = "vi"

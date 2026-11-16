@@ -1,0 +1,29 @@
+# How Ask tells Vietnamese from English (plan-english step E1). Read by app/language.py.
+# Plain word lists, no model. The default for a question too short to tell is in
+# config/demo.toml ([language]).
+
+# Vietnamese words as typed WITHOUT accents. Only words that are not also English words or
+# trade jargon: no "so", "day", "hay", "ban", "ton", "hang", "nam", "roi" (ROI), "em", "anh".
+vietnamese_plain: [
+  "thang", "tuan", "quy", "ngay", "hom", "qua", "truoc", "nhieu", "bao", "voi", "duoc",
+  "khong", "ko", "dc", "bn", "sao", "gi", "vay", "nhe", "nha", "cua", "doanh", "luong",
+  "phan", "mien", "kenh", "vung", "kho", "diem", "phu", "muc", "tang", "giam", "gia",
+  "sua", "bot", "hop", "goi", "lon", "khuyen", "mai", "tinh", "nao", "cho", "theo",
+  "cung", "ky", "ngoai", "toi", "minh", "chi", "tra", "loi", "xem", "giup", "la",
+]
+
+# English words that are not jargon a Vietnamese speaker mixes in ("sales", "share", "SKU",
+# "stock", "YoY", "MTD", "top", "vs" say nothing about the language).
+english: [
+  "what", "which", "how", "why", "when", "where", "who", "much", "many", "is", "are",
+  "was", "were", "did", "does", "do", "the", "of", "in", "on", "for", "by", "to", "from",
+  "and", "or", "with", "than", "this", "that", "last", "past", "previous", "week", "weeks",
+  "month", "months", "quarter", "year", "years", "yesterday", "today", "compared",
+  "compare", "versus", "show", "give", "tell", "me", "us", "our", "we", "it", "please",
+  "up", "down", "between", "during", "since", "per", "each", "any", "there", "have", "has",
+]
+
+# A request to change the answer language, matched without accents and in lower case.
+switch_to:
+  en: ["in english", "bang tieng anh", "tra loi tieng anh", "noi tieng anh", "tieng anh di"]
+  vi: ["in vietnamese", "bang tieng viet", "tra loi tieng viet", "noi tieng viet", "tieng viet di"]

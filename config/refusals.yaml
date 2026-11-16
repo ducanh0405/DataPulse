@@ -1,0 +1,166 @@
+# How Ask says no (milo2 README §5, decision D9).
+#
+# Every refusal has three parts:
+#   why       - why it cannot answer, honestly
+#   offer     - the closest thing it can show, as follow-up questions the user can tap
+#   look_in   - where the information might be found
+#
+# The language model only picks the `kind`. It never writes these texts itself.
+# `examples` are sample questions for the model's instructions and the test set, not keywords.
+# `look_in` differs per environment: the demo entries are generic and marked as examples;
+# in the pilot Nestlé replaces them with real team or report names.
+#
+# Matching the API contract: `reason` is the refusal.reason value in an Answer.
+
+environment: demo
+example_marker: {vi: "(ví dụ)", en: "(example)"}
+
+kinds:
+
+  forecast:
+    reason: out_of_scope
+    examples: ["Tháng sau doanh số có tăng không?", "Dự báo Tết năm nay bán được bao nhiêu?"]
+    why:
+      vi: "Mình không có dữ liệu dự báo, chỉ có số liệu đã xảy ra."
+      en: "I have no forecast data, only what has already happened."
+    offer:
+      vi: ["Xu hướng 8 tuần gần nhất", "So với cùng kỳ năm trước"]
+      en: ["Trend over the last 8 weeks", "Compared with the same period last year"]
+    look_in:
+      vi: "Báo cáo kế hoạch và dự báo bán hàng"
+      en: "Sales planning and forecast reports"
+      is_example: true
+
+  competitor_named:
+    reason: no_data
+    examples: ["Ovaltine dạo này sao?", "Vinamilk bán được bao nhiêu ở miền Tây?"]
+    why:
+      vi: "Dữ liệu của dự án không có số bán của đối thủ theo tên. Thị phần chỉ có nhãn đối thủ đã ẩn tên."
+      en: "The project data has no competitor sales by name. Share data only has anonymised competitor brands."
+    offer:
+      vi: ["Thị phần Milo tháng gần nhất", "Thị phần các nhãn trong ngành", "Khuyến mãi đối thủ đã ghi nhận"]
+      en: ["Milo's latest share", "Share of each brand in the category", "Recorded competitor promotions"]
+    look_in:
+      vi: "Báo cáo nghiên cứu thị trường"
+      en: "Market research reports"
+      is_example: true
+    note: "No competitor promotion table exists yet; drop that offer if C7 does not add one."
+
+  people:
+    reason: no_data
+    examples: ["Nhân viên nào bán kém nhất?", "Sale nào ở HCM đạt chỉ tiêu?"]
+    why:
+      vi: "Dữ liệu không có số liệu theo từng người, chỉ có theo vùng, kênh và sản phẩm."
+      en: "The data has nothing per person, only by region, channel and product."
+    offer:
+      vi: ["Kết quả theo vùng", "Kết quả theo kênh"]
+      en: ["Results by region", "Results by channel"]
+    look_in:
+      vi: "Báo cáo của đội bán hàng"
+      en: "Sales team reporting"
+      is_example: true
+
+  finer_than_data:
+    reason: no_data
+    examples: ["Cần Thơ tuần rồi sao?", "NPP nào ở Đông Nam Bộ hết hàng?"]
+    why:
+      vi: "Dữ liệu chỉ chi tiết đến vùng, kênh và sản phẩm, không có tỉnh, từng nhà phân phối hay từng cửa hàng."
+      en: "The data goes down to region, channel and product only: no provinces, single distributors or single outlets."
+    offer:
+      vi: ["Kết quả của vùng chứa nơi đó"]
+      en: ["Results for the region that contains it"]
+    look_in:
+      vi: "Hệ thống quản lý nhà phân phối"
+      en: "Distributor management system"
+      is_example: true
+    # Names finer than a region. Code refuses a question that names one, whatever the model
+    # filled in (h19, 16/11). Provinces before and after the 2025 merger, and large cities.
+    # Not here: places that are a region of the data (Hà Nội, TP.HCM, Sài Gòn), and "Vinh",
+    # which is also a word in other names.
+    places: [
+      "An Giang", "Bà Rịa", "Vũng Tàu", "Bạc Liêu", "Bắc Giang", "Bắc Kạn", "Bắc Ninh",
+      "Bến Tre", "Bình Dương", "Bình Định", "Bình Phước", "Bình Thuận", "Cà Mau", "Cần Thơ",
+      "Cao Bằng", "Đà Nẵng", "Đắk Lắk", "Đắk Nông", "Điện Biên", "Đồng Nai", "Đồng Tháp",
+      "Gia Lai", "Hà Giang", "Hà Nam", "Hà Tĩnh", "Hải Dương", "Hải Phòng", "Hậu Giang",
+      "Hòa Bình", "Hưng Yên", "Khánh Hòa", "Kiên Giang", "Kon Tum", "Lai Châu", "Lâm Đồng",
+      "Lạng Sơn", "Lào Cai", "Long An", "Nam Định", "Nghệ An", "Ninh Bình", "Ninh Thuận",
+      "Phú Thọ", "Phú Yên", "Quảng Bình", "Quảng Nam", "Quảng Ngãi", "Quảng Ninh",
+      "Quảng Trị", "Sóc Trăng", "Sơn La", "Tây Ninh", "Thái Bình", "Thái Nguyên",
+      "Thanh Hóa", "Thừa Thiên Huế", "Huế", "Tiền Giang", "Trà Vinh", "Tuyên Quang",
+      "Vĩnh Long", "Vĩnh Phúc", "Yên Bái",
+      "Thủ Đức", "Biên Hòa", "Nha Trang", "Đà Lạt", "Buôn Ma Thuột", "Pleiku", "Quy Nhơn",
+      "Hạ Long", "Phú Quốc", "Rạch Giá", "Mỹ Tho", "Long Xuyên", "Phan Thiết",
+    ]
+
+  not_measured:
+    reason: no_data
+    examples: ["Thị phần online tháng 9?", "Thị phần kênh OOH miền Tây?"]
+    why:
+      vi: "Số này không có cho lựa chọn bạn hỏi. Ví dụ, thị phần chỉ có cho kênh truyền thống và kênh hiện đại."
+      en: "This number does not exist for what you asked. For example, share exists for traditional and modern trade only."
+    offer:
+      vi: ["Cùng số đó cho kênh truyền thống", "Cùng số đó cho kênh hiện đại"]
+      en: ["The same number for traditional trade", "The same number for modern trade"]
+    look_in:
+      vi: "Báo cáo của sàn thương mại điện tử"
+      en: "eCommerce platform reports"
+      is_example: true
+    note: "Raised by tools.NotMeasured (allowed_channels in metrics.yaml). The harness replaces the offers with the allowed members."
+
+  unknown_metric:
+    reason: unknown_metric
+    why:
+      vi: "Mình chưa có chỉ số này trong danh sách đã thống nhất."
+      en: "This number is not in the agreed metric list."
+    offer_from: metric_labels   # list the metric labels from app/metrics.yaml
+    look_in: null
+
+  outside_project:
+    reason: out_of_scope
+    examples: ["Giá cổ phiếu Nestlé hôm nay bao nhiêu?", "Tỷ giá đô hôm nay?", "Có tin gì mới về ngành sữa không?"]
+    why:
+      vi: "Mình không trả lời được câu này vì nó nằm ngoài dữ liệu và tài liệu của dự án."
+      en: "I can't answer this: it is outside the project's data and documents."
+    offer_from: metric_labels
+    look_in: null
+
+  no_data_for_period:
+    reason: no_data
+    why:
+      vi: "Chưa có số liệu cho kỳ này."
+      en: "There is no data for this period yet."
+    offer:
+      vi: ["Kỳ gần nhất đã có số liệu"]
+      en: ["The latest period with data"]
+    look_in: null
+    note: "Share and penetration are published weeks after the period; the answer gives the latest 'as of' period."
+
+  weak_evidence:
+    reason: weak_evidence
+    why:
+      vi: "Chưa đủ bằng chứng để kết luận nguyên nhân. Không yếu tố nào giải thích được từ một nửa mức thay đổi."
+      en: "Not enough evidence to name a cause. No single driver explains at least half of the change."
+    offer:
+      vi: ["Xem phần đóng góp của từng yếu tố", "Xem theo vùng", "Xem theo sản phẩm"]
+      en: ["See each driver's share", "Break down by region", "Break down by product"]
+    look_in: null
+    note: "Always shown with every driver's share in percent (DataPulse ADR 0006)."
+
+  no_document:
+    reason: no_data
+    why:
+      vi: "Mình không tìm thấy nội dung này trong tài liệu công ty mình có."
+      en: "I could not find this in the company documents I have."
+    offer:
+      vi: ["Tháng này có khuyến mãi gì?", "Thị phần tính thế nào?"]
+      en: ["Which promotions run this month?", "How is market share calculated?"]
+    look_in: null
+    note: "Decided by code (app/docs.py finds no section), never picked by the model."
+
+  service_unavailable:
+    reason: service_unavailable
+    why:
+      vi: "Hệ thống trả lời đang gặp sự cố. Bạn thử lại sau ít phút, hoặc gõ câu hỏi thay vì nói."
+      en: "The answering service has a problem. Try again in a few minutes, or type instead of speaking."
+    offer: {vi: [], en: []}
+    look_in: null

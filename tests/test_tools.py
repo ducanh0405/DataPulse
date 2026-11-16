@@ -1,0 +1,538 @@
+"""query_metric against plain sums of the CSV files.
+
+Expected values are worked out here with the csv module, not through Store, so a
+mistake in the lookup cannot hide in the test.
+"""
+
+import csv
+from datetime import date, timedelta
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+RAW = ROOT / "data" / "raw"
+
+pytestmark = pytest.mark.skipif(
+    not (RAW / "sales_daily.csv").exists(),
+    reason="data/raw not generated; run: uv run python scripts/make_data.py",
+)
+
+RTD = {"RTD-180", "RTD-110", "RTD-180LS", "RTD-CAN240"}
+
+
+def read(table):
+    with (RAW / f"{table}.csv").open(encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+@pytest.fixture(scope="module")
+def sales():
+    return read("sales_daily")
+
+
+@pytest.fixture(scope="module")
+def sellin():
+    return read("sellin_daily")
+
+
+@pytest.fixture(scope="module")
+def store():
+    from app.store import Store
+
+    return Store()
+
+
+def total(rows, column, start, end, **match):
+    """Sum of `column` over rows dated start..end whose fields are in the given sets."""
+    s, e = start.isoformat(), end.isoformat()
+    out = 0
+    for r in rows:
+        if s <= r["date"] <= e and all(r[k] in v for k, v in match.items()):
+            out += int(r[column])
+    return out
+
+
+def q(store, *args, **kwargs):
+    from app.tools import query_metric
+
+    return query_metric(*args, store=store, **kwargs)
+
+
+WEEK45 = (date(2026, 11, 2), date(2026, 11, 8))
+WEEK45_LAST_YEAR = (date(2025, 11, 3), date(2025, 11, 9))
+
+
+def test_sales_last_week_against_same_week_last_year(store, sales):
+    r = q(store, "sales", "last_week", filters={"region": "Mekong"})
+    assert (r.period.start, r.period.end) == WEEK45
+    assert [(p.start, p.end) for p in r.compare_periods] == [WEEK45_LAST_YEAR]
+    now = total(sales, "net_value_vnd", *WEEK45, region={"Mekong"})
+    before = total(sales, "net_value_vnd", *WEEK45_LAST_YEAR, region={"Mekong"})
+    assert r.total.value_now == now
+    assert r.total.value_before == before
+    assert r.total.change == now - before
+    assert r.total.change_pct == pytest.approx((now - before) / before * 100)
+    assert r.filter_labels == {"region": "Miền Tây"}
+    assert len(r.queries) == 2
+
+
+def test_region_group_is_its_members(store, sales):
+    r = q(store, "sales", "last_week", filters={"region": "South"})
+    south = {"HCMC", "Southeast", "Mekong"}
+    assert r.filters == {"region": sorted(south)}
+    assert "TP.HCM" in r.filter_labels["region"]
+    assert r.total.value_now == total(sales, "net_value_vnd", *WEEK45, region=south)
+
+
+def test_segment_is_its_products(store, sales):
+    r = q(store, "volume", "last_week", filters={"segment": "RTD"})
+    assert r.total.value_now == total(sales, "units", *WEEK45, sku=RTD)
+
+
+def test_segment_and_a_product_of_another_segment_is_empty(store):
+    r = q(store, "volume", "last_week", filters={"segment": "RTD", "sku": "PWD-TIN400"})
+    assert r.total.value_now is None
+    assert r.total.missing_now == "no_rows"
+
+
+def test_rate_of_sale_is_a_ratio_of_sums(store, sales):
+    r = q(store, "rate_of_sale", "last_week", filters={"channel": "TT"})
+    units = total(sales, "units", *WEEK45, channel={"TT"})
+    outlets = total(sales, "buying_outlets", *WEEK45, channel={"TT"})
+    assert r.total.value_now == pytest.approx(units / outlets)
+
+
+def test_price_without_a_product_is_given_per_product(store, sales):
+    r = q(store, "net_price", "last_week")
+    assert r.total is None
+    assert r.by == "sku"
+    assert len(r.rows) == 7
+    row = next(x for x in r.rows if x.member == "RTD-180")
+    value = total(sales, "net_value_vnd", *WEEK45, sku={"RTD-180"})
+    units = total(sales, "units", *WEEK45, sku={"RTD-180"})
+    assert row.value_now == pytest.approx(value / units)
+    assert row.label == "Milo hộp 180 ml"
+
+
+def test_breakdown_adds_up_to_the_total(store, sales):
+    r = q(store, "sales", "last_week", by="channel")
+    assert {x.member for x in r.rows} == {"TT", "MT", "eCommerce", "OOH"}
+    assert sum(x.value_now for x in r.rows) == r.total.value_now
+    assert r.total.value_now == total(sales, "net_value_vnd", *WEEK45)
+
+
+def test_breakdown_by_segment(store, sales):
+    r = q(store, "sales", "last_week", by="segment")
+    rtd = next(x for x in r.rows if x.member == "RTD")
+    assert rtd.value_now == total(sales, "net_value_vnd", *WEEK45, sku=RTD)
+
+
+def test_four_week_average(store, sales):
+    weeks = [
+        (WEEK45[0] - timedelta(days=7 * i), WEEK45[1] - timedelta(days=7 * i)) for i in (1, 2, 3, 4)
+    ]
+    r = q(store, "sales", "last_week", compare="l4w")
+    assert [(p.start, p.end) for p in r.compare_periods] == weeks
+    assert r.total.value_before == pytest.approx(
+        sum(total(sales, "net_value_vnd", *w) for w in weeks) / 4
+    )
+
+    # A ratio over 4 weeks is one ratio of the 4-week sums, not an average of 4 ratios.
+    r = q(store, "net_price", "last_week", compare="l4w", filters={"sku": "RTD-180"})
+    value = sum(total(sales, "net_value_vnd", *w, sku={"RTD-180"}) for w in weeks)
+    units = sum(total(sales, "units", *w, sku={"RTD-180"}) for w in weeks)
+    assert r.total.value_before == pytest.approx(value / units)
+
+
+def test_partial_week_is_compared_like_for_like(store, sales):
+    r = q(store, "sales", "this_week")
+    assert (r.period.start, r.period.end, r.period.partial) == (
+        date(2026, 11, 9),
+        date(2026, 11, 12),
+        True,
+    )
+    [before] = r.compare_periods
+    assert (before.start, before.end) == (date(2025, 11, 10), date(2025, 11, 13))
+    assert r.total.value_before == total(sales, "net_value_vnd", before.start, before.end)
+
+
+def test_product_not_sold_in_a_channel_has_no_value(store):
+    r = q(store, "sales", "last_week", filters={"channel": "OOH", "sku": "PWD-SACH22"})
+    assert r.total.value_now is None and r.total.value_before is None
+    assert r.total.missing_now == "no_rows"
+    assert r.total.change_pct is None
+
+
+def test_sell_in_is_traditional_trade_only(store, sellin):
+    r = q(store, "sell_in", "last_week", filters={"channel": "TT", "region": "HCMC"})
+    assert r.total.value_now == total(sellin, "sell_in_value_vnd", *WEEK45, region={"HCMC"})
+    with pytest.raises(ValueError):
+        q(store, "sell_in", "last_week", filters={"channel": "MT"})
+
+
+# -- levels: read on the last day of the period, never added up over days -------------
+
+SUNDAY = WEEK45[1]  # last day of last week
+SUNDAY_LAST_YEAR = WEEK45_LAST_YEAR[1]
+
+
+def on_day(rows, column, day, **match):
+    """Sum of `column` on one day; float, because days of cover has decimals."""
+    d = day.isoformat()
+    return sum(
+        float(r[column])
+        for r in rows
+        if r["date"] == d and all(r[k] in v for k, v in match.items())
+    )
+
+
+def test_active_outlets_is_the_level_on_the_last_day(store, sales):
+    r = q(store, "active_outlets", "last_week", filters={"sku": "RTD-180"})
+    assert r.at == SUNDAY and r.compare_at == [SUNDAY_LAST_YEAR]
+    assert r.total.value_now == on_day(sales, "active_outlets_28d", SUNDAY, sku={"RTD-180"})
+    assert r.total.value_before == on_day(
+        sales, "active_outlets_28d", SUNDAY_LAST_YEAR, sku={"RTD-180"}
+    )
+    assert all(x["start"] == x["end"] for x in r.queries)
+
+
+def test_active_outlets_by_region_adds_up(store, sales):
+    r = q(store, "active_outlets", "last_week", filters={"sku": "RTD-180"}, by="region")
+    assert len(r.rows) == 6
+    mekong = next(x for x in r.rows if x.member == "Mekong")
+    assert mekong.value_now == on_day(
+        sales, "active_outlets_28d", SUNDAY, sku={"RTD-180"}, region={"Mekong"}
+    )
+    assert sum(x.value_now for x in r.rows) == r.total.value_now
+
+
+def test_active_outlets_without_a_product_is_given_per_product(store, sales):
+    r = q(store, "active_outlets", "last_week", filters={"region": "HCMC"})
+    assert r.total is None and r.by == "sku" and len(r.rows) == 7
+    row = next(x for x in r.rows if x.member == "PWD-TIN400")
+    assert row.value_now == on_day(
+        sales, "active_outlets_28d", SUNDAY, sku={"PWD-TIN400"}, region={"HCMC"}
+    )
+
+
+def test_distributor_stock_for_one_region(store, sellin):
+    r = q(store, "distributor_stock", "last_week", filters={"region": "HCMC", "sku": "RTD-110"})
+    assert r.compare == "previous"
+    assert r.total.value_now == on_day(
+        sellin, "distributor_stock_units", SUNDAY, region={"HCMC"}, sku={"RTD-110"}
+    )
+    assert r.compare_at == [date(2026, 11, 1)]
+
+
+def test_days_of_cover_needs_region_and_product(store, sellin):
+    # Worked out from stock and sell-out; the file's own figure is rounded to 0.1 day.
+    r = q(store, "days_of_cover", "last_week", filters={"region": "Mekong", "sku": "RTD-180"})
+    expected = on_day(sellin, "days_of_cover", SUNDAY, region={"Mekong"}, sku={"RTD-180"})
+    assert r.total.value_now == pytest.approx(expected, abs=0.06)
+
+    # Only a product: one row per region, and no total (days of cover do not add up).
+    r = q(store, "days_of_cover", "last_week", filters={"sku": "RTD-180"})
+    assert r.total is None and r.by == "region" and len(r.rows) == 6
+
+    # Neither: too many rows, so the user is asked to choose.
+    from app.tools import NeedsFilter
+
+    with pytest.raises(NeedsFilter) as e:
+        q(store, "days_of_cover", "last_week")
+    assert e.value.dims == ["region", "sku"]
+
+
+def test_level_four_week_average_is_the_average_of_four_levels(store, sales):
+    sundays = [SUNDAY - timedelta(days=7 * i) for i in (1, 2, 3, 4)]
+    r = q(store, "active_outlets", "last_week", compare="l4w", filters={"sku": "RTD-110"})
+    assert r.compare_at == sundays
+    expected = sum(on_day(sales, "active_outlets_28d", d, sku={"RTD-110"}) for d in sundays) / 4
+    assert r.total.value_before == pytest.approx(expected)
+
+
+def test_level_of_a_partial_week_is_the_latest_day(store, sales):
+    r = q(store, "active_outlets", "this_week", filters={"sku": "RTD-180"})
+    assert r.at == date(2026, 11, 12) and r.compare_at == [date(2025, 11, 13)]
+
+
+# -- numeric distribution: active outlets over all outlets in that region and channel --
+
+
+@pytest.fixture(scope="module")
+def universe():
+    return {
+        (r["region"], r["channel"]): int(r["universe_outlets"]) for r in read("dim_region_channel")
+    }
+
+
+def test_numeric_distribution_for_one_region_and_channel(store, sales, universe):
+    f = {"region": "Mekong", "channel": "TT", "sku": "RTD-180"}
+    r = q(store, "numeric_distribution", "last_week", filters=f)
+    active = on_day(sales, "active_outlets_28d", SUNDAY, **{k: {v} for k, v in f.items()})
+    assert r.total.value_now == pytest.approx(active / universe[("Mekong", "TT")] * 100)
+    assert r.at == SUNDAY
+
+
+def test_numeric_distribution_leaves_out_channels_that_do_not_sell_the_product(
+    store, sales, universe
+):
+    r = q(store, "numeric_distribution", "last_week", filters={"sku": "PWD-SACH22"})
+    rows = [x for x in sales if x["date"] == SUNDAY.isoformat() and x["sku"] == "PWD-SACH22"]
+    assert rows and not any(x["channel"] == "OOH" for x in rows)
+    active = sum(int(x["active_outlets_28d"]) for x in rows)
+    outlets = sum(universe[(x["region"], x["channel"])] for x in rows)
+    assert r.total.value_now == pytest.approx(active / outlets * 100)
+
+
+def test_numeric_distribution_by_channel(store, sales, universe):
+    r = q(store, "numeric_distribution", "last_week", filters={"sku": "RTD-180"}, by="channel")
+    ooh = next(x for x in r.rows if x.member == "OOH")
+    active = on_day(sales, "active_outlets_28d", SUNDAY, sku={"RTD-180"}, channel={"OOH"})
+    outlets = sum(n for (_, ch), n in universe.items() if ch == "OOH")
+    assert ooh.value_now == pytest.approx(active / outlets * 100)
+    assert r.total is not None  # channels add up: one ratio of the sums
+
+
+# -- monthly: one published month, "as of" that month ----------------------------------
+
+SEPT = (date(2026, 9, 1), date(2026, 9, 30))  # latest month published on 12/11/2026
+
+
+def panel(rows, column, period_end, **match):
+    return [
+        float(r[column])
+        for r in rows
+        if r["period_end"] == period_end and all(r[k] in v for k, v in match.items())
+    ]
+
+
+@pytest.fixture(scope="module")
+def pen():
+    return read("penetration_monthly")
+
+
+@pytest.fixture(scope="module")
+def share():
+    return read("share_monthly")
+
+
+def test_penetration_without_a_month_is_the_latest_published(store, pen):
+    r = q(store, "penetration", None, filters={"area": "Rural"})
+    assert (r.period.start, r.period.end) == SEPT
+    assert "latest_month_shown" in r.notes
+    assert r.filters["panel_segment"] == ["Total Milo"]  # the default
+    [now] = panel(pen, "penetration_pct", "2026-09-30", area={"Rural"}, segment={"Total Milo"})
+    [then] = panel(pen, "penetration_pct", "2025-09-30", area={"Rural"}, segment={"Total Milo"})
+    assert r.total.value_now == pytest.approx(now)
+    assert r.total.value_before == pytest.approx(then)
+
+
+def test_a_week_word_gets_the_latest_month(store):
+    r = q(store, "penetration", "last_week", filters={"area": "Rural"})
+    assert (r.period.start, r.period.end) == SEPT and "latest_month_shown" in r.notes
+
+
+def test_a_month_not_yet_published_is_refused_with_the_latest(store):
+    from app.tools import Refused
+
+    with pytest.raises(Refused) as e:
+        q(store, "penetration", "last_month", filters={"area": "Rural"})  # October
+    assert e.value.kind == "no_data_for_period"
+    assert (e.value.latest.start, e.value.latest.end) == SEPT
+
+
+def test_an_earlier_month_is_answered(store, pen):
+    from app.periods import month
+
+    r = q(
+        store,
+        "purchase_frequency",
+        month(2026, 6),
+        compare="previous",
+        filters={"area": "Urban 4 cities", "panel_segment": "RTD"},
+    )
+    assert r.notes == []
+    [now] = panel(pen, "frequency", "2026-06-30", area={"Urban 4 cities"}, segment={"RTD"})
+    [then] = panel(pen, "frequency", "2026-05-31", area={"Urban 4 cities"}, segment={"RTD"})
+    assert (r.total.value_now, r.total.value_before) == (pytest.approx(now), pytest.approx(then))
+
+
+def test_spend_per_buyer_by_panel_segment(store, pen):
+    r = q(store, "spend_per_buyer", None, filters={"area": "Rural"}, by="panel_segment")
+    assert {x.member for x in r.rows} == {"Total Milo", "RTD", "Powder"}
+    assert r.total is None  # panel figures do not add up
+    powder = next(x for x in r.rows if x.member == "Powder")
+    [now] = panel(pen, "spend_per_buyer_vnd", "2026-09-30", area={"Rural"}, segment={"Powder"})
+    assert powder.value_now == pytest.approx(now)
+
+
+def test_volume_share_asks_back_or_lists(store, share):
+    from app.tools import NeedsFilter
+
+    with pytest.raises(NeedsFilter) as e:
+        q(store, "volume_share", None)
+    assert e.value.dims == ["region", "channel", "segment"]
+
+    r = q(store, "volume_share", None, filters={"region": "Mekong", "channel": "TT"})
+    assert r.by == "segment" and r.total is None
+    rtd = next(x for x in r.rows if x.member == "RTD")
+    [now] = [
+        float(x["volume_share_pct"])
+        for x in share
+        if (x["period"], x["region"], x["channel"], x["segment"], x["category_basis"], x["brand"])
+        == ("2026-09", "Mekong", "TT", "RTD", "narrow", "Milo")
+    ]
+    assert rtd.value_now == pytest.approx(now)
+
+
+def test_share_exists_for_tt_and_mt_only(store):
+    with pytest.raises(ValueError):
+        q(
+            store,
+            "volume_share",
+            None,
+            filters={"region": "Mekong", "channel": "eCommerce", "segment": "RTD"},
+        )
+
+
+def test_four_week_average_is_not_offered_for_a_month(store):
+    with pytest.raises(ValueError):
+        q(store, "penetration", None, compare="l4w", filters={"area": "Rural"})
+
+
+def share_of(rows, month, brand="Milo", basis="narrow", **match):
+    """Σ(share % × category value) / Σ category value, from the CSV."""
+    picked = [
+        x
+        for x in rows
+        if x["period"] == month
+        and x["brand"] == brand
+        and x["category_basis"] == basis
+        and all(x[k] in v for k, v in match.items())
+    ]
+    cat = sum(float(x["category_value_vnd"]) for x in picked)
+    return sum(float(x["value_share_pct"]) * float(x["category_value_vnd"]) for x in picked) / cat
+
+
+def test_value_share_of_one_cell_is_the_published_figure(store, share):
+    f = {"region": "Mekong", "channel": "TT", "segment": "RTD"}
+    r = q(store, "value_share", None, filters=f)
+    assert r.filters["brand"] == ["Milo"] and r.filters["category_basis"] == ["narrow"]
+    expected = share_of(share, "2026-09", **{k: {v} for k, v in f.items()})
+    assert r.total.value_now == pytest.approx(expected)
+    assert r.total.value_before == pytest.approx(
+        share_of(share, "2025-09", **{k: {v} for k, v in f.items()})
+    )
+
+
+def test_value_share_across_regions_is_recalculated_from_values(store, share):
+    south = {"HCMC", "Southeast", "Mekong"}
+    r = q(store, "value_share", None, filters={"region": "South"})
+    assert r.total.value_now == pytest.approx(share_of(share, "2026-09", region=south))
+    # Not the plain average of the published percentages.
+    cells = [
+        float(x["value_share_pct"])
+        for x in share
+        if x["period"] == "2026-09"
+        and x["brand"] == "Milo"
+        and x["category_basis"] == "narrow"
+        and x["region"] in south
+    ]
+    assert r.total.value_now != pytest.approx(sum(cells) / len(cells))
+
+
+def test_value_share_by_brand(store, share):
+    r = q(store, "value_share", None, by="brand")  # narrow category, the default
+    assert r.total is None  # brands are not added up
+    a = next(x for x in r.rows if x.member == "Competitor A")
+    assert a.value_now == pytest.approx(share_of(share, "2026-09", brand="Competitor A"))
+
+    # The wide category has only Milo and all others in the data.
+    r = q(store, "value_share", None, filters={"category_basis": "wide"}, by="brand")
+    assert {x.member for x in r.rows} == {"Milo", "All others"}
+    assert sum(x.value_now for x in r.rows) == pytest.approx(100)
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"metric": "no_such_metric"},
+        {"metric": "sales", "filters": {"region": "Cần Thơ"}},
+        {"metric": "sales", "filters": {"area": "Rural"}},
+        {"metric": "sales", "compare": "next_year"},
+        {"metric": "sales", "by": "brand"},
+    ],
+)
+def test_values_outside_the_metric_list_are_rejected(store, kwargs):
+    kwargs = {"period": "last_week", **kwargs}
+    with pytest.raises(ValueError):
+        q(store, **kwargs)
+
+
+def test_an_ask_back_never_asks_for_a_dimension_the_question_named(store):
+    from app.tools import NeedsFilter
+
+    # Days of stock needs one region and one product; "miền Bắc" names two regions.
+    with pytest.raises(NeedsFilter) as e:
+        q(store, "days_of_cover", "yesterday", filters={"region": "NorthAll"})
+    assert e.value.dims == ["sku"]
+
+
+def test_months_one_by_one_with_a_total_only_when_it_adds_up(store):
+    r = q(store, "sales", "last_3_months", filters={"region": "Mekong"})
+    assert r.by == "month" and [x.member for x in r.rows] == ["2026-08", "2026-09", "2026-10"]
+    assert r.total is not None  # a sum: the three months add up
+    whole = q(store, "sales", r.period, filters={"region": "Mekong"}, by=None)
+    assert sum(x.value_now for x in r.rows) == pytest.approx(r.total.value_now)
+    assert whole.by == "month"  # the same question by its dates
+    level = q(
+        store, "days_of_cover", "last_3_months", filters={"region": "Hanoi", "sku": "RTD-180"}
+    )
+    assert level.total is None and level.rows[0].label == "Tháng 8/2026, ngày 31/08"
+
+
+def test_days_of_cover_works_out_stock_over_the_14_days_of_sell_out_before(store, sales, sellin):
+    day = date(2026, 11, 12)
+    r = q(store, "days_of_cover", "yesterday", filters={"region": "Hanoi", "sku": "PWD-TIN400"})
+    stock = on_day(sellin, "distributor_stock_units", day, region={"Hanoi"}, sku={"PWD-TIN400"})
+    sold = sum(
+        int(x["units"])
+        for x in sales
+        if "2026-10-29" <= x["date"] <= "2026-11-11"
+        and (x["region"], x["channel"], x["sku"]) == ("Hanoi", "TT", "PWD-TIN400")
+    )
+    assert r.total.value_now == pytest.approx(stock / (sold / 14))
+
+
+@pytest.mark.skipif(not (RAW / "sellin_daily.csv").exists(), reason="data/raw not generated")
+def test_days_of_cover_is_the_same_when_a_region_has_two_distributors(tmp_path, store):
+    """The new data (scripts/gendata.py) has two distributors per region in TT, each with
+    its own row and its own days of cover. Splitting a region in two must not change its
+    days of cover (adding the two rows' figures doubled it)."""
+    import shutil
+
+    import duckdb
+
+    from app.store import Store
+
+    for f in RAW.glob("*.csv"):
+        shutil.copy(f, tmp_path / f.name)
+    duckdb.sql(
+        f"""COPY (
+            SELECT * EXCLUDE (distributor_stock_units), round(distributor_stock_units * 0.6)
+                AS distributor_stock_units, 'NPP-01' AS npp_id
+                FROM read_csv('{RAW}/sellin_daily.csv')
+            UNION ALL
+            SELECT * EXCLUDE (distributor_stock_units), distributor_stock_units
+                - round(distributor_stock_units * 0.6) AS distributor_stock_units, 'NPP-02'
+                FROM read_csv('{RAW}/sellin_daily.csv')
+        ) TO '{tmp_path}/sellin_daily.csv' (HEADER)"""
+    )
+    split = Store(raw_dir=tmp_path)
+    for region, sku in (("Hanoi", "RTD-180"), ("Southeast", "RTD-110"), ("Mekong", "PWD-SACH22")):
+        args = ("days_of_cover", "yesterday")
+        kw = {"filters": {"region": region, "sku": sku}}
+        one, two = q(store, *args, **kw), q(split, *args, **kw)
+        assert two.total.value_now == pytest.approx(one.total.value_now)
+        assert two.total.value_before == pytest.approx(one.total.value_before)

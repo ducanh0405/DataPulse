@@ -37,3 +37,7 @@ __pycache__/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Local copies for comparing the old and the new data generator
+data_old/
+data_new/

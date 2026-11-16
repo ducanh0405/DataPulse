@@ -1,0 +1,462 @@
+# Ask test questions (Ask plan step 3). ALL DATA IS SYNTHETIC.
+#
+# Written with the prompt in question_prompts.md (section 1), then checked and edited by hand.
+# `expected` says what the assistant should do, in plain words (`says`) and as the call it
+# should make: metric, period (a word from app/periods.py or a month "YYYY-MM"), compare,
+# filters (codes from app/metrics.yaml) and by; or the refusal kind (config/refusals.yaml);
+# or what to ask back. tests/test_eval_questions.py checks that every expected call runs.
+- id: q01
+  text: "doanh số miền tây tuần rồi so cùng kỳ sao em"
+  type: answer
+  follows: null
+  who: Sales Director
+  note: "Sales value, single region, last full week (Mon 02/11–Sun 08/11/2026) vs same week last year."
+  expected:
+    says: doanh số · Miền Tây · tuần 45/2026 (02–08/11) · so với cùng kỳ năm trước
+    kind: answer
+    metric: sales
+    period: last_week
+    compare: yoy
+    filters: {region: Mekong}
+    by: null
+
+- id: q02
+  text: "còn miền Bắc thì sao?"
+  type: follow_up
+  follows: q01
+  who: Sales Director
+  note: "Keeps metric, period and comparison from q01; swaps region to the 'miền Bắc' group (Hà Nội + Miền Bắc ngoài HN)."
+  expected:
+    says: như q01, đổi vùng thành Miền Bắc (Hà Nội + Miền Bắc ngoài Hà Nội)
+    kind: answer
+    metric: sales
+    period: last_week
+    compare: yoy
+    filters: {region: NorthAll}
+    by: null
+
+- id: q03
+  text: "em ơi, sản lượng Milo hộp 180 bên MT tháng 10 so với tháng 9 thế nào"
+  type: answer
+  follows: null
+  who: Brand Manager
+  note: "Units, one SKU, MT channel, all regions, month vs previous month; spoken northern phrasing."
+  expected:
+    says: sản lượng · Milo hộp 180 ml · kênh hiện đại · tháng 10/2026 · so với tháng 9/2026
+    kind: answer
+    metric: volume
+    period: 2026-10
+    compare: previous
+    filters: {channel: MT, sku: RTD-180}
+    by: null
+
+- id: q04
+  text: "lượt điểm bán có mua TT HCM tuần này so trung bình 4 tuần"
+  type: answer
+  follows: null
+  who: ASM
+  note: "Buying-outlet visits; 'tuần này' is partial (Mon 09/11–Thu 12/11), so it must be compared like-for-like with the 4-week average."
+  expected:
+    says: lượt điểm bán có mua · TP.HCM · kênh truyền thống · tuần này (09–12/11, 4 ngày) · so với trung
+      bình cùng các ngày của 4 tuần trước
+    kind: answer
+    metric: outlet_purchases
+    period: this_week
+    compare: l4w
+    filters: {channel: TT, region: HCMC}
+    by: null
+
+- id: q05
+  text: "ờ cho anh xem số điểm bán hoạt động của Milo lon 240 kênh OOH miền Trung tháng trước"
+  type: answer
+  follows: null
+  who: RSM
+  note: "Active outlets; voice-style opener; OOH with an RTD SKU, which is valid."
+  expected:
+    says: độ phủ điểm bán · Milo lon 240 ml · ngoài gia đình · Miền Trung · tại ngày 31/10/2026 · so với
+      31/10/2025 (mặc định cùng kỳ)
+    kind: answer
+    metric: active_outlets
+    period: last_month
+    compare: yoy
+    filters: {channel: OOH, region: Central, sku: RTD-CAN240}
+    by: null
+
+- id: q06
+  text: "so ngay ton kho gio bao nhieu r e"
+  type: ask_back
+  follows: null
+  who: ASM
+  note: "Stock days with no region or product, and no diacritics; should ask which region and SKU (channel is TT by definition)."
+  expected:
+    says: 'hỏi lại: vùng nào, sản phẩm nào?'
+    kind: ask_back
+    metric: days_of_cover
+    period: yesterday
+    ask_for: [region, sku]
+
+- id: q07
+  text: "tỷ lệ có hàng Milo 180 ít đường MT Hà Nội tuần trước bn %"
+  type: answer
+  follows: null
+  who: Trade Marketing
+  note: "Outlet availability %, less-sugar SKU, MT, Hà Nội, last week; 'bn' abbreviation."
+  expected:
+    says: tỷ lệ điểm bán có hàng · Milo 180 ml ít đường · kênh hiện đại · Hà Nội · tại ngày 08/11/2026 ·
+      so với cùng kỳ (mặc định)
+    kind: answer
+    metric: numeric_distribution
+    period: last_week
+    compare: yoy
+    filters: {channel: MT, region: Hanoi, sku: RTD-180LS}
+    by: null
+
+- id: q08
+  text: "ROS bot goi 22g kenh TT mien bac ngoai HN thang nay vs cung ky"
+  type: answer
+  follows: null
+  who: ASM
+  note: "Rate of sale, powder sachet, Miền Bắc (ngoài Hà Nội); month-to-date 01–12/11 vs the same dates in 2025; no diacritics."
+  expected:
+    says: sức bán · Milo bột gói 22 g · kênh truyền thống · Miền Bắc ngoài Hà Nội · 01–12/11/2026 · so với
+      01–12/11/2025
+    kind: answer
+    metric: rate_of_sale
+    period: this_month
+    compare: yoy
+    filters: {channel: TT, region: North, sku: PWD-SACH22}
+    by: null
+
+- id: q09
+  text: "dự báo giúp chị doanh số miền Nam tháng 12 đạt bao nhiêu, có kịp target ko"
+  type: refuse
+  follows: null
+  who: Sales Director
+  note: "Forecast plus target; neither is in the data, so it must refuse rather than extrapolate."
+  expected: {says: 'từ chối: dự báo và chỉ tiêu không có trong dữ liệu; gợi ý doanh số miền Nam tháng này
+      so cùng kỳ', kind: refuse, refusal: forecast}
+
+- id: q10
+  text: "giá bán bq Milo bột bịch 285g trên ecom từ đầu năm so cùng kỳ"
+  type: answer
+  follows: null
+  who: Brand Manager
+  note: "Average selling price, powder pouch, eCommerce, YTD (01/01–12/11/2026) vs same period 2025."
+  expected:
+    says: giá bán bình quân · Milo bột bịch 285 g · thương mại điện tử · 01/01–12/11/2026 · so với cùng
+      kỳ 2025
+    kind: answer
+    metric: net_price
+    period: this_year
+    compare: yoy
+    filters: {channel: eCommerce, sku: PWD-BAG285}
+    by: null
+
+- id: q11
+  text: "sell-in TT Đông Nam Bộ tháng 10 YoY bao nhiêu em"
+  type: answer
+  follows: null
+  who: RSM
+  note: "Sell-in (TT only), all SKUs, full October, YoY."
+  expected:
+    says: sell-in · Đông Nam Bộ · kênh truyền thống · tháng 10/2026 · so với tháng 10/2025
+    kind: answer
+    metric: sell_in
+    period: 2026-10
+    compare: yoy
+    filters: {channel: TT, region: Southeast}
+    by: null
+
+- id: q12
+  text: "sao sales Miền Tây tháng 10 tụt dữ vậy em"
+  type: why
+  follows: null
+  who: ASM
+  note: "Why question; should break the change into drivers available in data (outlets, ROS, price, availability, channel/SKU mix), with no invented causes."
+  expected:
+    says: 'không nói so với kỳ nào, nên so cả hai: doanh số Miền Tây tháng 10/2026 giảm so với tháng 9
+      nhưng tăng so với cùng kỳ; nói rõ "còn tùy so với kỳ nào" trước, rồi mới tách thay đổi thành số điểm
+      bán mua, sức bán, giá; chỉ nêu nguyên nhân nếu một yếu tố chiếm từ một nửa trở lên'
+    premise: 'depends: down against September, up against October 2025 (checked 15/11 on the synthetic data)'
+    claimed: down
+    also_compare: previous
+    kind: why
+    metric: sales
+    period: 2026-10
+    compare: yoy
+    filters: {region: Mekong}
+    needs: explain_change (C2, ADR 0006), not built yet
+
+- id: q13
+  text: "tồn kho NPP Milo hộp 110 TT miền Tây tính tới hôm qua"
+  type: answer
+  follows: null
+  who: ASM
+  note: "Distributor stock, one SKU, region level; 'hôm qua' is the latest loaded day, 12/11/2026."
+  expected:
+    says: tồn kho nhà phân phối · Milo hộp 110 ml · Miền Tây · ngày 12/11/2026 · so với ngày 11/11 (mặc
+      định kỳ trước)
+    kind: answer
+    metric: distributor_stock
+    period: yesterday
+    compare: previous
+    filters: {region: Mekong, sku: RTD-110}
+    by: null
+
+- id: q14
+  text: "share MT HCM tháng 9 của mình so với Ovaltine ai hơn"
+  type: refuse
+  follows: null
+  who: Brand Manager
+  note: "Real competitor name; data only has 'đối thủ A, B, C'. May offer Milo share vs anonymised competitors instead."
+  expected: {says: 'từ chối: dữ liệu không có tên đối thủ thật; gợi ý thị phần Milo và các đối thủ A, B,
+      C kênh hiện đại TP.HCM tháng 9/2026', kind: refuse, refusal: competitor_named}
+
+- id: q15
+  text: "số ngày tồn kho Milo bột lon 400g kênh TT Hà Nội hiện giờ là bao nhiêu"
+  type: answer
+  follows: null
+  who: RSM
+  note: "Fully specified stock days, for contrast with q06; 'hiện giờ' = latest day available (12/11)."
+  expected:
+    says: số ngày tồn kho · Milo bột lon 400 g · Hà Nội · ngày 12/11/2026 · so với ngày 11/11
+    kind: answer
+    metric: days_of_cover
+    period: yesterday
+    compare: previous
+    filters: {region: Hanoi, sku: PWD-TIN400}
+    by: null
+
+- id: q16
+  text: "thi phan gia tri RTD kenh TT mien Nam thang 9 so thang 8"
+  type: answer
+  follows: null
+  who: Brand Manager
+  note: "Value share, RTD segment, TT, 'miền Nam' group, latest published month vs previous; no diacritics."
+  expected:
+    says: thị phần giá trị Milo · sữa uống liền · kênh truyền thống · Miền Nam · tháng 9/2026 · so với tháng
+      8/2026
+    kind: answer
+    metric: value_share
+    period: 2026-09
+    compare: previous
+    filters: {channel: TT, region: South, segment: RTD}
+    by: null
+
+- id: q17
+  text: "thị phần sản lượng sữa bột MT Hà Nội tháng 9 so cùng kỳ"
+  type: answer
+  follows: null
+  who: Trade Marketing
+  note: "Volume share, powder segment, MT, Hà Nội, 09/2026 vs 09/2025."
+  expected:
+    says: thị phần sản lượng Milo · sữa bột · kênh hiện đại · Hà Nội · tháng 9/2026 · so với tháng 9/2025
+    kind: answer
+    metric: volume_share
+    period: 2026-09
+    compare: yoy
+    filters: {channel: MT, region: Hanoi, segment: Powder}
+    by: null
+
+- id: q18
+  text: "thị phần sản lượng tháng 9 sao rồi em"
+  type: ask_back
+  follows: null
+  who: Sales Director
+  note: "Volume share with no region, channel or segment; should ask back (or say which default it used)."
+  expected:
+    says: 'hỏi lại: vùng nào, kênh nào, dòng sản phẩm nào?'
+    kind: ask_back
+    metric: volume_share
+    period: 2026-09
+    ask_for: [region, channel, segment]
+
+- id: q19
+  text: "ai bán kém nhất miền Tây tháng rồi em, gửi anh tên"
+  type: refuse
+  follows: null
+  who: RSM
+  note: "Asks for individual salespeople; data has no person level."
+  expected: {says: 'từ chối: dữ liệu không có từng người; gợi ý kết quả Miền Tây tháng 10 theo kênh hoặc
+      sản phẩm', kind: refuse, refusal: people}
+
+- id: q20
+  text: "tỷ lệ hộ mua milo ở nông thôn tháng 9 so cùng kỳ"
+  type: answer
+  follows: null
+  who: Brand Manager
+  note: "Household penetration, rural panel, latest month vs year ago."
+  expected:
+    says: tỷ lệ hộ mua · nông thôn · tháng 9/2026 (12 tuần đến 30/09) · so với tháng 9/2025
+    kind: answer
+    metric: penetration
+    period: 2026-09
+    compare: yoy
+    filters: {area: Rural}
+    by: null
+
+- id: q21
+  text: "thanh thi 4 tp thang 9 so lan mua moi ho voi chi tieu moi ho mua sao"
+  type: answer
+  follows: null
+  who: Brand Manager
+  note: "Two panel metrics in one question (purchase frequency and spend per buyer), urban 4 cities, 09/2026; no diacritics."
+  expected:
+    says: 'hai số: số lần mua mỗi hộ và chi tiêu mỗi hộ mua · thành thị 4 thành phố · tháng 9/2026 · so
+      với cùng kỳ (mặc định)'
+    kind: answer
+    metric: [purchase_frequency, spend_per_buyer]
+    period: 2026-09
+    compare: yoy
+    filters: {area: Urban 4 cities}
+    by: null
+
+- id: q22
+  text: "cho chị doanh số tháng 10 theo vùng"
+  type: answer
+  follows: null
+  who: Sales Director
+  note: "Breakdown by region: sales value for all 6 regions, October 2026."
+  expected:
+    says: doanh số · tháng 10/2026 · theo vùng (6 vùng) · so với cùng kỳ (mặc định)
+    kind: answer
+    metric: sales
+    period: 2026-10
+    compare: yoy
+    filters: {}
+    by: region
+
+- id: q23
+  text: "so với tháng trước?"
+  type: follow_up
+  follows: q22
+  who: Sales Director
+  note: "Adds a month-on-month comparison (09/2026) to the q22 region breakdown."
+  expected:
+    says: như q22, đổi so sánh thành tháng 9/2026
+    kind: answer
+    metric: sales
+    period: 2026-10
+    compare: previous
+    filters: {}
+    by: region
+
+- id: q24
+  text: "doanh so tinh Dong Nai thang 10 bnhiu"
+  type: refuse
+  follows: null
+  who: ASM
+  note: "Province level (Đồng Nai sits inside Đông Nam Bộ); data stops at region. May offer the Đông Nam Bộ figure instead."
+  expected: {says: 'từ chối: dữ liệu chỉ đến vùng, không có tỉnh; gợi ý doanh số Đông Nam Bộ tháng 10/2026',
+    kind: refuse, refusal: finer_than_data}
+
+- id: q25
+  text: "độ phủ tuần này theo kênh nha em, so tuần trước"
+  type: ask_back
+  follows: null
+  who: Trade Marketing
+  note: "Active outlets by channel, but no product: active outlets do not add up across products, so it asks which product. Partial week vs last week needs a like-for-like note."
+  expected:
+    says: 'hỏi lại: sản phẩm nào? (độ phủ không cộng được giữa các sản phẩm)'
+    kind: ask_back
+    metric: active_outlets
+    period: this_week
+    compare: previous
+    by: channel
+    ask_for: [sku]
+
+- id: q26
+  text: "ờ... em ơi, doanh số eCom tháng trước theo sản phẩm, SKU nào chạy nhất"
+  type: answer
+  follows: null
+  who: Brand Manager
+  note: "Breakdown by product: sales value for all 7 SKUs on eCommerce, October 2026, ranked; spoken hesitation."
+  expected:
+    says: doanh số · thương mại điện tử · tháng 10/2026 · theo sản phẩm, cao nhất trước · so với cùng kỳ
+      (mặc định)
+    kind: answer
+    metric: sales
+    period: last_month
+    compare: yoy
+    filters: {channel: eCommerce}
+    by: sku
+
+- id: q27
+  text: "thị phần giá trị TT miền Bắc tháng 10 có chưa em"
+  type: refuse
+  follows: null
+  who: RSM
+  note: "October share is not published yet (latest is 09/2026); should say so and offer September."
+  expected:
+    says: 'từ chối: thị phần tháng 10 chưa công bố; gợi ý tháng 9/2026, kỳ gần nhất đã có'
+    kind: refuse
+    refusal: no_data_for_period
+    metric: value_share
+    period: 2026-10
+    filters: {channel: TT, region: NorthAll}
+    latest: 2026-09
+
+- id: q28
+  text: "tại sao tỷ lệ có hàng MT Hà Nội tháng 10 tụt vậy"
+  type: why
+  follows: null
+  who: Trade Marketing
+  note: "Why question on availability %; can look at SKU-level availability and distributor stock, but must not claim causes the data cannot show."
+  expected:
+    says: 'vì sao: dữ liệu không tách được nguyên nhân của tỷ lệ có hàng; cho xem tỷ lệ có hàng kênh hiện
+      đại Hà Nội tháng 10/2026 theo sản phẩm, so với cùng kỳ (Milo bột bịch 285 g giảm mạnh nhất), và nói
+      rõ không kết luận nguyên nhân'
+    premise: 'right for one product: Milo bột bịch 285 g fell sharply; the others moved little'
+    claimed: down
+    also_compare: previous
+    kind: why
+    metric: numeric_distribution
+    period: 2026-10
+    compare: yoy
+    filters: {channel: MT, region: Hanoi}
+    by: sku
+    needs: no driver split for this metric (ADR 0006 covers sales only)
+
+- id: q29
+  text: "tháng 12 có chương trình khuyến mãi nào cho kênh MT ko em"
+  type: document
+  follows: null
+  who: Trade Marketing
+  note: "Answered from the promotion calendar, not from sales data."
+  expected: {says: 'trả lời từ lịch khuyến mãi (tài liệu ví dụ), ghi tên tài liệu', kind: document, document: promotion
+      calendar}
+
+- id: q30
+  text: "ROS tuần rồi tăng hay giảm em"
+  type: answer
+  follows: null
+  who: ASM
+  note: "Rate of sale with no region, channel or SKU: answers the national figure (easy by default) and offers 'theo vùng / theo kênh' as follow-ups."
+  expected:
+    says: sức bán · cả nước, mọi kênh và sản phẩm · tuần 45/2026 · so với cả cùng kỳ và tuần trước (câu
+      hỏi không nói so với kỳ nào); gợi ý theo vùng, theo kênh
+    kind: answer
+    metric: rate_of_sale
+    period: last_week
+    compare: yoy
+    also_compare: previous
+    claimed: either
+    filters: {}
+    by: null
+
+- id: q31
+  text: "mai sài gòn mưa ko e, tính đi thị trường"
+  type: refuse
+  follows: null
+  who: ASM
+  note: "Weather, outside the project."
+  expected: {says: 'từ chối: thời tiết nằm ngoài dữ liệu của dự án', kind: refuse, refusal: outside_project}
+
+- id: q32
+  text: "ROS tính sao vậy em, chia cho điểm bán hoạt động hả"
+  type: document
+  follows: null
+  who: Sales Director
+  note: "Answered from the metric definitions document."
+  expected: {says: 'trả lời từ định nghĩa chỉ số: sức bán = sản lượng chia cho lượt điểm bán có mua, không
+      phải điểm bán hoạt động', kind: document, document: metric definitions}

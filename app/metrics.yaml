@@ -1,0 +1,459 @@
+# DataPulse metric list (work item A2, feature F2).
+#
+# The single definition of every number Ask and Watch can show: names in Vietnamese and
+# English, words people use for it, how it is calculated from the data, which filters
+# are allowed, how often it updates. The language model may only pick keys and members
+# defined here; anything else is refused or asked back.
+#
+# ALL DATA IS SYNTHETIC. Every definition is an ASSUMPTION until Nestlé answers the
+# questions sent on 13/11/2026 (milo2 research/assumptions_register.md, Part 2, Q1-Q3).
+# Change a definition here, not in code.
+#
+# status: CONFIRMED (Nestlé briefing), POSTED (use-case page) or ASSUMPTION.
+
+version: 1
+data_note: "Dữ liệu mô phỏng, không phải dữ liệu Nestlé / Synthetic data, not Nestlé data"
+
+# --------------------------------------------------------------------------------------
+# Dimensions: the only values a filter may take. Codes are the values in data/raw/.
+# --------------------------------------------------------------------------------------
+dimensions:
+  region:
+    label: {vi: "Vùng", en: "Region"}
+    members:
+      HCMC:
+        label: {vi: "TP.HCM", en: "Ho Chi Minh City"}
+        synonyms: ["tp hcm", "hcm", "sài gòn", "saigon", "thành phố", "hồ chí minh", "hcmc", "ho chi minh city", "ho chi minh"]
+      Southeast:
+        label: {vi: "Đông Nam Bộ", en: "Southeast"}
+        synonyms: ["đông nam bộ", "miền đông", "đnb", "south east", "southeast"]
+      Mekong:
+        label: {vi: "Miền Tây", en: "Mekong Delta"}
+        synonyms: ["miền tây", "đbscl", "đồng bằng sông cửu long", "mekong", "tây nam bộ", "mekong delta"]
+      Central:
+        label: {vi: "Miền Trung", en: "Central"}
+        synonyms: ["miền trung", "central"]
+      Hanoi:
+        label: {vi: "Hà Nội", en: "Hanoi"}
+        synonyms: ["hà nội", "hn", "ha noi", "hanoi"]
+      North:
+        label: {vi: "Miền Bắc (ngoài Hà Nội)", en: "North (excluding Hanoi)"}
+        synonyms: ["các tỉnh phía bắc", "bắc ngoài hà nội", "miền bắc ngoài hà nội", "miền bắc ngoài hn", "north excluding hanoi", "north ex hanoi", "north outside hanoi"]
+    # A group is several members added together. The answer must say which members.
+    groups:
+      South:
+        label: {vi: "Miền Nam (TP.HCM, Đông Nam Bộ, Miền Tây)", en: "South (HCMC, Southeast, Mekong)"}
+        synonyms: ["miền nam", "phía nam", "south"]
+        members: [HCMC, Southeast, Mekong]
+        status: ASSUMPTION
+      NorthAll:
+        label: {vi: "Miền Bắc (gồm Hà Nội)", en: "North (including Hanoi)"}
+        synonyms: ["miền bắc", "phía bắc", "north"]
+        members: [Hanoi, North]
+        status: ASSUMPTION
+
+  channel:
+    label: {vi: "Kênh", en: "Channel"}
+    members:
+      TT:
+        label: {vi: "Kênh truyền thống", en: "Traditional trade"}
+        synonyms: ["tt", "gt", "truyền thống", "tạp hóa", "chợ", "general trade", "traditional trade", "traditional"]
+      MT:
+        label: {vi: "Kênh hiện đại", en: "Modern trade"}
+        synonyms: ["mt", "siêu thị", "hiện đại", "chuỗi", "cửa hàng tiện lợi", "modern trade", "supermarket", "supermarkets", "convenience stores"]
+      eCommerce:
+        label: {vi: "Thương mại điện tử", en: "eCommerce"}
+        synonyms: ["online", "tmđt", "sàn", "ecom", "e-commerce", "ecommerce", "shopee", "lazada", "tiktok shop"]
+      OOH:
+        label: {vi: "Ngoài gia đình", en: "Out of home"}
+        synonyms: ["ooh", "ngoài gia đình", "out of home", "quán", "căng tin", "cafes", "canteens"]
+
+  segment:
+    label: {vi: "Dòng sản phẩm", en: "Segment"}
+    members:
+      RTD:
+        label: {vi: "Sữa uống liền", en: "Ready to drink"}
+        synonyms: ["rtd", "uống liền", "sữa nước", "hộp", "ready to drink"]
+      Powder:
+        label: {vi: "Sữa bột", en: "Powder"}
+        synonyms: ["bột", "powder", "milo bột"]
+
+  sku:
+    label: {vi: "Sản phẩm", en: "Product"}
+    members:
+      RTD-180:
+        label: {vi: "Milo hộp 180 ml", en: "RTD carton 180 ml"}
+        segment: RTD
+        synonyms: ["hộp 180", "180ml", "180 ml", "hộp lớn", "carton 180"]
+      RTD-110:
+        label: {vi: "Milo hộp 110 ml", en: "RTD carton 110 ml"}
+        segment: RTD
+        synonyms: ["hộp 110", "110ml", "110 ml", "hộp nhỏ", "carton 110"]
+      RTD-180LS:
+        label: {vi: "Milo hộp 180 ml ít đường", en: "RTD carton 180 ml reduced sugar"}
+        segment: RTD
+        synonyms: ["ít đường", "180 ít đường", "giảm đường", "less sugar", "reduced sugar", "low sugar"]
+      RTD-CAN240:
+        label: {vi: "Milo lon 240 ml", en: "RTD can 240 ml"}
+        segment: RTD
+        synonyms: ["lon 240", "lon nước", "240ml", "240 ml", "can 240"]
+      PWD-SACH22:
+        label: {vi: "Milo bột gói 22 g", en: "Powder sachet 22 g"}
+        segment: Powder
+        synonyms: ["gói 22", "gói", "dây", "sachet", "22g", "22 g"]
+      PWD-BAG285:
+        label: {vi: "Milo bột bịch 285 g", en: "Powder bag 285 g"}
+        segment: Powder
+        synonyms: ["bịch 285", "bịch", "túi 285", "bag 285", "285g", "285 g"]
+      PWD-TIN400:
+        label: {vi: "Milo bột lon 400 g", en: "Powder tin 400 g"}
+        segment: Powder
+        synonyms: ["lon 400", "lon bột", "hộp thiếc", "tin 400", "400g", "400 g"]
+    # Words that match more than one member. Never guess: ask back with these choices.
+    # Matching takes the longest synonym first, so "lon 400" is not ambiguous.
+    # "hộp 180" means the regular carton; the reduced-sugar one needs "ít đường".
+    ambiguous:
+      "lon": [RTD-CAN240, PWD-TIN400]
+
+  # Share and penetration have their own, coarser dimensions.
+  area:
+    label: {vi: "Khu vực khảo sát hộ", en: "Panel area"}
+    members:
+      "Urban 4 cities":
+        label: {vi: "Thành thị 4 thành phố", en: "Urban 4 cities"}
+        synonyms: ["thành thị", "4 thành phố", "urban", "4 cities"]
+      Rural:
+        label: {vi: "Nông thôn", en: "Rural"}
+        synonyms: ["nông thôn", "rural"]
+
+  category_basis:
+    label: {vi: "Cách tính ngành hàng", en: "Category basis"}
+    members:
+      narrow:
+        label: {vi: "Thức uống lúa mạch và cacao", en: "Malt and cocoa drinks"}
+        synonyms: ["hẹp", "ngành lúa mạch", "tfd"]
+      wide:
+        label: {vi: "Toàn bộ sữa và thức uống cho trẻ", en: "Wide kids' milk and drinks"}
+        synonyms: ["rộng", "toàn ngành sữa và thức uống cho trẻ", "toàn ngành sữa", "toàn ngành"]
+    default: narrow
+
+  brand:
+    label: {vi: "Nhãn hàng", en: "Brand"}
+    # Competitors are anonymised in the synthetic data. Named competitors are refused
+    # (config/refusals.yaml, kind competitor_named).
+    members:
+      Milo: {label: {vi: "Milo", en: "Milo"}, synonyms: ["milo"]}
+      "Competitor A": {label: {vi: "Đối thủ A", en: "Competitor A"}, synonyms: ["đối thủ a", "competitor a"]}
+      "Competitor B": {label: {vi: "Đối thủ B", en: "Competitor B"}, synonyms: ["đối thủ b", "competitor b"]}
+      "Competitor C": {label: {vi: "Đối thủ C", en: "Competitor C"}, synonyms: ["đối thủ c", "competitor c"]}
+      Others: {label: {vi: "Nhãn khác", en: "Others"}, synonyms: ["nhãn khác"]}
+      "All others": {label: {vi: "Tất cả nhãn khác", en: "All others"}, synonyms: []}
+    default: Milo
+
+  # The panel table names its segments differently from the sales table.
+  panel_segment:
+    label: {vi: "Dòng sản phẩm (khảo sát hộ)", en: "Panel segment"}
+    members:
+      "Total Milo": {label: {vi: "Toàn bộ Milo", en: "Total Milo"}, synonyms: ["tổng", "toàn bộ"]}
+      RTD: {label: {vi: "Sữa uống liền", en: "Ready to drink"}, synonyms: ["uống liền", "sữa nước", "rtd"]}
+      Powder: {label: {vi: "Sữa bột", en: "Powder"}, synonyms: ["bột", "powder"]}
+    default: "Total Milo"
+
+# --------------------------------------------------------------------------------------
+# Periods: how words about time are read. The run date comes from config, never "today".
+# --------------------------------------------------------------------------------------
+periods:
+  week_rule: "ISO week, Monday to Sunday"
+  words:
+    yesterday: {synonyms: ["hôm qua", "hiện giờ", "hiện tại", "bây giờ", "hiện nay", "yesterday", "today", "right now", "currently"], means: "latest loaded day"}
+    this_week: {synonyms: ["tuần này", "tuần hiện tại", "wtd", "this week", "week to date"], means: "current ISO week to date", partial: true,
+                status: ASSUMPTION,
+                note: "Differs from the API contract v1, which reads 'this week' as the latest complete week; change proposed to Đức Anh on 15/11."}
+    last_week: {synonyms: ["tuần rồi", "tuần qua", "tuần trước", "tuần trc", "tuần vừa rồi", "tuần vừa qua", "last week", "past week", "previous week"], means: "latest complete ISO week"}
+    this_month: {synonyms: ["tháng này", "tháng hiện tại", "từ đầu tháng", "mtd", "this month", "month to date"], means: "month to date", partial: true}
+    last_month: {synonyms: ["tháng trước", "tháng rồi", "tháng trc", "tháng qua", "tháng vừa rồi", "tháng vừa qua", "last month", "past month", "previous month"], means: "previous complete month"}
+    this_quarter: {synonyms: ["quý này", "qtd", "this quarter", "quarter to date"], means: "quarter to date", partial: true}
+    last_quarter: {synonyms: ["quý trước", "quý rồi", "quý trc", "quý vừa rồi", "quý vừa qua", "last quarter", "previous quarter"], means: "previous complete quarter"}
+    this_year: {synonyms: ["năm nay", "từ đầu năm", "ytd", "this year", "year to date"], means: "year to date", partial: true}
+  # A partial period is compared with the same days of the comparison period, never with a
+  # whole one, and the answer always shows its exact dates and number of days,
+  # e.g. "Tuần này (09–12/11, 4 ngày)".
+  partial_rule: "compare like for like: same number of days, same weekdays"
+  compare:
+    yoy:
+      label: {vi: "Cùng kỳ năm trước", en: "Same period last year"}
+      synonyms: ["cùng kỳ", "năm ngoái", "năm trước", "yoy", "last year", "ly", "same period last year", "year on year", "year over year", "a year ago"]
+      note: "Weeks touching Tết are matched by lunar Tết (dim_date.tet_day_index), not by week number."
+    previous:
+      label: {vi: "Kỳ trước", en: "Previous period"}
+      synonyms: ["kỳ trước", "so với tuần trước", "so với tháng trước", "previous", "vs last week", "vs last month", "mom", "wow", "qoq", "week on week", "month on month", "prior period"]
+    l4w:
+      label: {vi: "Trung bình 4 tuần gần nhất", en: "Last 4 weeks average"}
+      synonyms: ["4 tuần", "l4w", "trung bình 4 tuần", "last 4 weeks average", "4-week average", "4 week average"]
+    none:
+      label: {vi: "Không so sánh", en: "No comparison"}
+      synonyms: []
+
+# --------------------------------------------------------------------------------------
+# Metrics.
+#   calc.kind:  sum    - add up one column
+#               ratio  - sum(numerator) / sum(denominator), times scale
+#               level  - a stock or a rate at one point in time; not added over time
+#               share  - brand value / category value, from the share table
+#   additive_over: dimensions the metric may be added up across. A filter on any other
+#               dimension listed in `requires` must pick one member, or the answer is
+#               given per member.
+# --------------------------------------------------------------------------------------
+metrics:
+
+  sales:
+    label: {vi: "Doanh số", en: "Sales value"}
+    synonyms: ["doanh số", "doanh thu", "bán ra", "bán được", "sales", "revenue", "doanh số bán ra"]
+    unit: VND
+    source: sales_daily
+    calc: {kind: sum, column: net_value_vnd}
+    filters: [region, channel, segment, sku]
+    additive_over: [date, region, channel, segment, sku]
+    cadence: daily
+    lag: "D+1"
+    default_compare: yoy
+    drivers: true           # explain_change splits it (DataPulse ADR 0006)
+    status: ASSUMPTION
+    assumption_ids: [B4]
+    meaning: >
+      Secondary sales: distributor to outlet in TT, direct sales in MT, eCommerce and OOH.
+      Shown on screen as "Doanh số bán ra cửa hàng" so the reading is visible.
+    alternative: sell_in
+
+  volume:
+    label: {vi: "Sản lượng", en: "Volume"}
+    synonyms: ["sản lượng", "số hộp", "số lượng", "bao nhiêu hộp", "volume", "units", "units sold"]
+    unit: "đơn vị bán lẻ"
+    source: sales_daily
+    calc: {kind: sum, column: units}
+    filters: [region, channel, segment, sku]
+    additive_over: [date, region, channel, segment, sku]
+    cadence: daily
+    lag: "D+1"
+    default_compare: yoy
+    status: ASSUMPTION
+    note: "Consumer packs. Adding packs of different sizes (a 22 g sachet and a 400 g tin) is allowed but the answer says so."
+
+  outlet_purchases:
+    label: {vi: "Lượt điểm bán có mua hàng", en: "Outlet purchases"}
+    synonyms: ["điểm bán mua", "lượt mua điểm bán", "số điểm bán", "outlets buying", "outlet purchases", "buying outlets"]
+    unit: "lượt điểm bán"
+    source: sales_daily
+    calc: {kind: sum, column: buying_outlets}
+    filters: [region, channel, segment, sku]
+    additive_over: [date, region, channel, segment, sku]
+    cadence: daily
+    lag: "D+1"
+    default_compare: yoy
+    status: ASSUMPTION
+    assumption_ids: [B5]
+    note: "Sum over days of outlets invoiced that day (outlet-days, not distinct outlets: the data has no outlet ids). The first driver in the cause split."
+
+  active_outlets:
+    label: {vi: "Độ phủ điểm bán", en: "Active outlets"}
+    synonyms: ["độ phủ", "phủ", "điểm bán hoạt động", "distribution", "active outlets", "độ phủ điểm bán"]
+    unit: "điểm bán"
+    source: sales_daily
+    calc: {kind: level, column: active_outlets_28d, at: "last day of the period"}
+    filters: [region, channel, sku]
+    additive_over: [region, channel]
+    requires: [sku]
+    cadence: daily
+    lag: "D+1"
+    default_compare: yoy
+    status: ASSUMPTION
+    assumption_ids: [B5]
+    meaning: "Outlets that bought this product in the last 28 days."
+    note: "Not added across products: one outlet buying two products would be counted twice. Without a product filter the answer lists products."
+
+  numeric_distribution:
+    label: {vi: "Tỷ lệ điểm bán có hàng", en: "Numeric distribution"}
+    synonyms: ["tỷ lệ phủ", "% điểm bán", "nd", "numeric distribution"]
+    unit: "%"
+    source: sales_daily
+    calc: {kind: ratio, numerator: active_outlets_28d, denominator: dim_region_channel.universe_outlets,
+           scale: 100, at: "last day of the period"}
+    filters: [region, channel, sku]
+    additive_over: [region, channel]
+    requires: [sku]
+    cadence: daily
+    lag: "D+1"
+    default_compare: yoy
+    status: ASSUMPTION
+    note: >
+      Active outlets as a share of all outlets in that region and channel. An internal
+      measure, not the retail-audit figure. The denominator counts only the region and
+      channel pairs where the product is sold (powder is not sold in OOH, so OOH outlets
+      are left out of a powder figure). ASSUMPTION, agreed by Bảo 15/11/2026.
+
+  rate_of_sale:
+    label: {vi: "Sản lượng mỗi lượt điểm bán", en: "Rate of sale"}
+    synonyms: ["sức bán", "bán mỗi điểm", "mỗi điểm bán bán", "rate of sale", "ros", "units per outlet"]
+    unit: "đơn vị / lượt điểm bán"
+    source: sales_daily
+    calc: {kind: ratio, numerator: units, denominator: buying_outlets}
+    filters: [region, channel, segment, sku]
+    additive_over: [date, region, channel, segment, sku]
+    cadence: daily
+    lag: "D+1"
+    default_compare: yoy
+    status: ASSUMPTION
+    note: "The second driver in the cause split."
+
+  net_price:
+    label: {vi: "Giá bán bình quân", en: "Average net price"}
+    synonyms: ["giá", "giá bán", "giá bình quân", "price", "net price", "average price", "avg price"]
+    unit: "VND / đơn vị"
+    source: sales_daily
+    calc: {kind: ratio, numerator: net_value_vnd, denominator: units}
+    filters: [region, channel, segment, sku]
+    additive_over: [date, region, channel]
+    requires: [sku]
+    cadence: daily
+    lag: "D+1"
+    default_compare: yoy
+    status: ASSUMPTION
+    note: "The third driver in the cause split. Across products it mixes pack sizes, so a product must be chosen."
+
+  sell_in:
+    label: {vi: "Doanh số bán vào nhà phân phối", en: "Sell-in"}
+    synonyms: ["sell-in", "sell in", "bán vào", "bán cho npp", "bán cho nhà phân phối", "nhập hàng"]
+    unit: VND
+    source: sellin_daily
+    calc: {kind: sum, column: sell_in_value_vnd}
+    filters: [region, sku]
+    fixed_filters: {channel: TT}
+    additive_over: [date, region, sku]
+    cadence: daily
+    lag: "D+1"
+    default_compare: yoy
+    status: ASSUMPTION
+    note: "Traditional trade only. Rising sell-in with flat sales means distributors are stocking up, not growth."
+
+  distributor_stock:
+    label: {vi: "Tồn kho nhà phân phối", en: "Distributor stock"}
+    synonyms: ["tồn kho", "tồn kho npp", "hàng tồn", "stock", "inventory", "distributor stock"]
+    unit: "đơn vị bán lẻ"
+    source: sellin_daily
+    calc: {kind: level, column: distributor_stock_units, at: "last day of the period"}
+    filters: [region, sku]
+    fixed_filters: {channel: TT}
+    additive_over: [region]
+    requires: [sku]
+    cadence: daily
+    lag: "D+1"
+    default_compare: previous
+    status: ASSUMPTION
+
+  days_of_cover:
+    label: {vi: "Số ngày tồn kho", en: "Days of cover"}
+    synonyms: ["số ngày tồn kho", "tồn kho đủ bán", "đủ bán mấy ngày", "còn mấy ngày", "ngày tồn", "days of cover", "doc", "days of stock", "stock days", "stock cover"]
+    unit: "ngày"
+    source: sellin_daily
+    # Worked out, not read from the file's days_of_cover column: total stock divided by the
+    # average daily sell-out of the 14 days before, so it holds for one distributor or
+    # several, and when one of them is out of stock (a file's own figure per distributor
+    # cannot be added up).
+    calc: {kind: cover, column: distributor_stock_units, sold_source: sales_daily,
+           sold_column: units, sold_days: 14, at: "last day of the period"}
+    filters: [region, sku]
+    fixed_filters: {channel: TT}
+    additive_over: []
+    requires: [region, sku]
+    cadence: daily
+    lag: "D+1"
+    default_compare: previous
+    status: ASSUMPTION
+    note: "Not added across regions or products; without both filters the answer lists them. The SC-3 early warning."
+
+  value_share:
+    label: {vi: "Thị phần", en: "Value share"}
+    synonyms: ["thị phần", "share", "market share", "thị phần giá trị", "value share"]
+    unit: "%"
+    source: share_monthly
+    calc: {kind: share, brand_column: value_share_pct, category_column: category_value_vnd}
+    filters: [region, channel, segment, category_basis, brand]
+    allowed_channels: [TT, MT]
+    additive_over: [region, channel, segment]
+    requires: [category_basis]
+    cadence: monthly
+    lag: "about 25 days after month end (published_date)"
+    as_of: true
+    default_compare: yoy
+    status: ASSUMPTION
+    assumption_ids: [B6, B7, B11]
+    note: >
+      Retail-audit style, TT and MT only. Always shown "as of" its month. Across regions or
+      channels it is recalculated from values (Milo value / category value), never averaged.
+
+  volume_share:
+    label: {vi: "Thị phần sản lượng", en: "Volume share"}
+    synonyms: ["thị phần sản lượng", "volume share"]
+    unit: "%"
+    source: share_monthly
+    calc: {kind: level, column: volume_share_pct}
+    filters: [region, channel, segment, category_basis, brand]
+    allowed_channels: [TT, MT]
+    additive_over: []
+    requires: [region, channel, segment, category_basis]
+    cadence: monthly
+    lag: "about 25 days after month end"
+    as_of: true
+    default_compare: yoy
+    status: ASSUMPTION
+    note: "The data has no category volume, so it cannot be recalculated across regions or channels; without all filters the answer lists them."
+
+  penetration:
+    label: {vi: "Tỷ lệ hộ mua", en: "Penetration"}
+    synonyms: ["tỷ lệ hộ mua", "độ thâm nhập", "hộ mua", "penetration", "household penetration"]
+    unit: "% hộ"
+    source: penetration_monthly
+    rolling_weeks: 12        # each month's figure covers the 12 weeks to its last day
+    calc: {kind: level, column: penetration_pct}
+    filters: [area, panel_segment]
+    additive_over: []
+    requires: [area]
+    cadence: monthly
+    lag: "about 35 days after the 12-week period ends"
+    as_of: true
+    default_compare: yoy
+    status: ASSUMPTION
+    assumption_ids: [B6, B7]
+    note: "Rolling 12 weeks, household-panel style."
+
+  purchase_frequency:
+    label: {vi: "Số lần mua mỗi hộ", en: "Purchase frequency"}
+    synonyms: ["tần suất mua", "số lần mua", "frequency", "purchase frequency"]
+    unit: "lần / hộ mua"
+    source: penetration_monthly
+    rolling_weeks: 12        # each month's figure covers the 12 weeks to its last day
+    calc: {kind: level, column: frequency}
+    filters: [area, panel_segment]
+    additive_over: []
+    requires: [area]
+    cadence: monthly
+    lag: "about 35 days after the 12-week period ends"
+    as_of: true
+    default_compare: yoy
+    status: ASSUMPTION
+
+  spend_per_buyer:
+    label: {vi: "Chi tiêu mỗi hộ mua", en: "Spend per buyer"}
+    synonyms: ["chi tiêu mỗi hộ", "spend per buyer", "spend per household"]
+    unit: "VND / hộ mua"
+    source: penetration_monthly
+    rolling_weeks: 12        # each month's figure covers the 12 weeks to its last day
+    calc: {kind: level, column: spend_per_buyer_vnd}
+    filters: [area, panel_segment]
+    additive_over: []
+    requires: [area]
+    cadence: monthly
+    lag: "about 35 days after the 12-week period ends"
+    as_of: true
+    default_compare: yoy
+    status: ASSUMPTION
