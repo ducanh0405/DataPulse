@@ -1,5 +1,7 @@
 # Đặc tả dữ liệu demo
 
+> Đã cũ từ 15/11/2026: dữ liệu demo mới đặc tả ở [scripts/dac-ta-ban-tin-sang.md](../../scripts/dac-ta-ban-tin-sang.md).
+
 Cập nhật 12/11/2026. Toàn bộ dữ liệu demo là **dữ liệu tự tạo**, không phải số liệu thật của Nestlé hay của thị trường. Tên SKU, NPP và mọi con số chỉ để minh họa. Định nghĩa chỉ số theo [tu-dien-chi-so.md](tu-dien-chi-so.md).
 
 ## 1. Khung chung
