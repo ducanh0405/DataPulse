@@ -18,4 +18,5 @@ Automated checks. Run them with `uv run pytest`.
 | `test_eval_questions.py` | The Ask questions are well formed and every expected call runs as written | Exists |
 | `test_docs.py` | Search over the company documents (`app/docs.py`): sections cut by headings, the section a question finds first, questions that find nothing | Exists |
 | `test_doc_answer.py` | Answers from the company documents: the best section quoted word for word and named, a table kept as written, "not found" said, the audit log | Exists |
+| `test_language.py` | Which language a question is in: every Vietnamese test question, English, jargon alone, a request to switch; Ask keeps it with the conversation and logs it | Exists |
 | `test_charts.py` | Chart type rules (`number` and `bar_h` are checked in `test_answer.py` for now) | Planned |

@@ -55,7 +55,7 @@ jargon inside a Vietnamese sentence ("share value T9 MT vs TT theo kênh") stays
 
 | # | Step | Size (my estimate) |
 |---|---|---|
-| E1 | Recognise the language (rule above), keep it with the conversation, country default in `config/demo.toml`, write it to the audit log. Propose an optional `lang` in the Answer to Đức Anh as ADR 0008 | 2–3 hours |
+| E1 | **Done 16/11** (`app/language.py`, `config/language.yaml`, ADR 0008 proposed; the sentences are still Vietnamese until E2). Recognise the language (rule above), keep it with the conversation, country default in `config/demo.toml`, write it to the audit log. Propose an optional `lang` in the Answer to Đức Anh as ADR 0008 | 2–3 hours |
 | E2 | Every sentence in both languages: move all templates from `answer.py` and `assistant.py` into one file (`config/wording.yaml`), add English units and number format. A test checks every template exists in both, and that the **numbers in the Vietnamese and the English answer are the same** | half a day |
 | E3 | Understanding English: English words in `metrics.yaml` where missing, English time patterns and comparison phrases in the code checks, English examples in the instructions | half a day |
 | E4 | English test questions: about 10–15, generated in a separate chat with an English version of `holdout_prompt.md`, expected parts written before scoring, scored once (about 15 requests) | 1 hour plus the score |

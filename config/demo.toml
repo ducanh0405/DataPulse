@@ -22,3 +22,8 @@ filler_words = [
   "sao", "nào", "gì", "thế", "là", "thì", "mà", "có", "cho", "với", "giúp", "xem", "hỏi",
   "bao", "nhiêu", "như", "của", "được", "đang", "và", "hay", "ở", "trong", "về",
 ]
+
+[language]
+# The answer language when a question is too short to tell ("Q3?", "MT?") and the
+# conversation has none yet: the country's language. Vietnam: "vi". Other value: "en".
+default = "vi"

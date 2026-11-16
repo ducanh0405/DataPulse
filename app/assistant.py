@@ -27,7 +27,7 @@ from pathlib import Path
 
 import yaml
 
-from app import audit, llm
+from app import audit, language, llm
 from app.answer import add_comparison, cutoff_sentence, shown_lookup, to_answer
 from app.answer import audit as lookup_audit
 from app.doc_answer import document_answer, document_titles
@@ -100,11 +100,15 @@ class Assistant:
         self.log_dir = log_dir
         self.fill_form = fill_form or llm.fill_form  # tests pass a fake model
         self.conversations: dict[str, Form] = {}
+        self.languages: dict[str, str] = {}  # conversation id -> "vi" | "en"
 
     def ask(self, text: str, conversation_id: str | None = None, form: Form | None = None) -> dict:
         """Answer `text`. `form` skips the model (tests and the eval set)."""
         cid = conversation_id or f"C-{uuid.uuid4().hex[:8]}"
         previous = self.conversations.get(cid)
+        # Recognised by code and kept with the conversation (plan-english E1). The
+        # sentences are still Vietnamese until E2.
+        lang = self.languages[cid] = language.language_of(text, self.languages.get(cid))
         model_error = None
         if form is None:
             try:
@@ -147,6 +151,7 @@ class Assistant:
         log_id = audit.new_id(kind, self.log_dir)
         answer = {
             "conversation_id": cid,
+            "lang": lang,  # proposed in ADR 0008; clients ignore fields they do not know
             **answer,
             "speech": {"text": _speech(answer["text"]), "audio_url": f"/api/v1/speech/{log_id}"},
             "log_id": log_id,
@@ -158,6 +163,7 @@ class Assistant:
                 "content": text,
                 "params": {
                     "conversation_id": cid,
+                    "lang": lang,
                     "understood_form": asdict(understood_form),  # before the follow-up merge
                     "form": asdict(form),
                     "changed": changed,
