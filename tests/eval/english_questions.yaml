@@ -2,4 +2,158 @@
 #
 # Rules are in question_prompts.md: generated in a separate chat, `expected` written before
 # the first score, no code or prompt changes before it, the first score is the one kept.
-# Paste the 10 questions below, replacing this line.
+# Questions written 16/11/2026 from the section 3 prompt, by Claude in the DataPulse repo
+# session (not a separate chat; Ask's code and prompts were not read). Not fully independent:
+# the same kind of assistant as the one building Ask (Bảo agreed 16/11 to score them, labelled so).
+# `expected` written 16/11 before any score, from the product rules; where a generator note differs,
+# the `says` part says so (e02, e07).
+- id: e01
+  text: "outlets buying milo goi 22g in Mien Tay TT last wk, up or down vs wk before?"
+  type: answer
+  follows: null
+  who: ASM
+  note: "Outlet purchases; Vietnamese product word 'gói' and region 'Miền Tây' without diacritics; region + channel in a row; 'last wk' = week 45 vs week 44."
+  expected:
+    says: in English · outlet purchases · powder sachet 22 g · traditional trade · Mekong Delta · week 45
+      2026 (2–8 Nov) · vs week 44 (26 Oct–1 Nov), saying up or down
+    kind: answer
+    metric: outlet_purchases
+    period: last_week
+    compare: previous
+    claimed: either
+    filters: {region: Mekong, channel: TT, sku: PWD-SACH22}
+    by: null
+
+- id: e02
+  text: "Q3 vol share MT by region pls, YoY"
+  type: answer
+  follows: null
+  who: brand manager
+  note: "Monthly volume share over a quarter (Q3 2026, last full quarter with share); MT only; breakdown by region; YoY vs Q3 2025."
+  expected:
+    says: 'in English, ask back: which segment (ready to drink or powder)? Volume share needs one segment.
+      Must not ask again for the channel (MT is named). The generator''s note expects an answer; by the
+      metric list volume share cannot be added up across segments (as q18, h15)'
+    kind: ask_back
+    metric: volume_share
+    period: 2026-Q3
+    compare: yoy
+    filters: {channel: MT}
+    by: region
+    ask_for: [segment]
+
+- id: e03
+  text: "avg price bột 285g TT vs MT, 2/11 to 8/11?"
+  type: answer
+  follows: null
+  who: trade marketing
+  note: "Average price of the powder bag 285 g named in Vietnamese; date range written as day/month '2/11 to 8/11' (not Feb); two channels compared, i.e. a breakdown by channel."
+  expected:
+    says: in English · average price · powder bag 285 g · one row each for traditional and modern trade ·
+      2–8 Nov 2026 (week 45), read as day/month · vs same period last year (the default)
+    kind: answer
+    metric: net_price
+    period: last_week
+    compare: yoy
+    filters: {sku: PWD-BAG285, channel: [TT, MT]}
+    by: channel
+
+- id: e04
+  text: "Ha Noi OOH can 240 numeric distrubution wk45 vs wk44"
+  type: answer
+  follows: null
+  who: RSM
+  note: "% of outlets with the product; typo 'distrubution'; 'numeric distribution' wording; region first, then channel, then SKU; weeks given by number."
+  expected:
+    says: in English · % of outlets with the product · can 240 ml · out of home · Hanoi · week 45 2026,
+      read on 8 Nov · vs week 44, read on 1 Nov
+    kind: answer
+    metric: numeric_distribution
+    period: last_week
+    compare: previous
+    filters: {region: Hanoi, channel: OOH, sku: RTD-CAN240}
+    by: null
+
+- id: e05
+  text: "YTD sales South by chanel vs LY"
+  type: answer
+  follows: null
+  who: sales director
+  note: "Sales value YTD 2026 vs same period last year; region group 'South' (not one region); breakdown by channel; typo 'chanel'."
+  expected:
+    says: in English · sales value · South (HCMC, Southeast, Mekong Delta) · 1 Jan–12 Nov 2026 · by channel
+      (4 channels) · vs the same days of 2025
+    kind: answer
+    metric: sales
+    period: this_year
+    compare: yoy
+    filters: {region: South}
+    by: channel
+
+- id: e06
+  text: "ok and eCom only, MTD vs LM?"
+  type: follow_up
+  follows: e05
+  who: sales director
+  note: "Follow-up keeps sales and South from e05, narrows to eCommerce, changes the period to MTD and the comparison to the same days last month."
+  expected:
+    says: in English · as e05, but eCommerce only and month to date (1–12 Nov 2026) · vs the same days of
+      October (1–12 Oct)
+    kind: answer
+    metric: sales
+    period: this_month
+    compare: previous
+    filters: {region: South, channel: eCommerce}
+    by: null
+
+- id: e07
+  text: "hh penetration urban 4 cities vs rural last 3 months, and freq too"
+  type: answer
+  follows: null
+  who: brand manager
+  note: "Two monthly metrics (penetration, purchase frequency) by area; 'last 3 months' runs past September 2026, so the answer should use up to September and say so."
+  expected:
+    says: 'in English, ask back: which area (urban 4 cities or rural)? Two numbers, two areas and three
+      months would need rows twice (area and month), which Ask cannot show (the rule agreed for h15:
+      ask to pick one of the named). The generator''s note expects an answer up to September; that
+      needs a two-breakdown table, not built. "last 3 months" is August to October; October is not
+      published yet'
+    kind: ask_back
+    metric: [penetration, purchase_frequency]
+    period: last_3_months
+    filters: {area: [Urban 4 cities, Rural]}
+    ask_for: [area]
+
+- id: e08
+  text: "how's hop 180 giam duong doing in Central MTD vs LY"
+  type: ask_back
+  follows: null
+  who: ASM
+  note: "Reduced-sugar carton 180 ml named in Vietnamese without diacritics; region, period and comparison given but no number ('how's it doing'): should ask which metric."
+  expected:
+    says: 'in English, ask back: which number? The question names a product, a region, a period and a
+      comparison, but no number ("how''s it doing")'
+    kind: ask_back
+    metric: null
+    period: this_month
+    compare: yoy
+    filters: {region: Central, sku: RTD-180LS}
+    ask_for: [metric]
+
+- id: e09
+  text: "Dec fcst for HCMC MT? r we on track vs target"
+  type: refuse
+  follows: null
+  who: sales director
+  note: "Refuse: forecasts and targets are not in the data."
+  expected: {says: 'in English, refuse: no forecasts or targets in the data; offer sales for HCMC modern
+      trade in a month that has data', kind: refuse, refusal: forecast}
+
+- id: e10
+  text: "margin per carton 110ml in TT, Q3 vs Q2"
+  type: refuse
+  follows: null
+  who: brand manager
+  note: "Refuse: profit, cost and margin are not in the data, though SKU, channel and quarter are all valid."
+  expected: {says: 'in English, refuse: margin, profit and cost are not in the metric list (as h10);
+      offer average price or sales for carton 110 ml in traditional trade', kind: refuse, refusal: unknown_metric}
