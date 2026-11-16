@@ -26,7 +26,7 @@ from pathlib import Path
 
 import yaml
 
-from app import periods
+from app import periods, wording
 from app.periods import Period
 from app.store import Store
 
@@ -220,11 +220,11 @@ def _one_period(metric, spec, period, compare, filters, by, store, before=None) 
 
     members = sorted({m for m in now if m is not None} | {m for t in then for m in t if m})
     rows = [_row(m, _member_label(by, m), calc, now, then) for m in members] if by else []
-    total = _row(None, spec["label"]["vi"], calc, now, then) if total_allowed else None
+    total = _row(None, wording.label(spec), calc, now, then) if total_allowed else None
 
     return Lookup(
         metric=metric,
-        label=spec["label"]["vi"],
+        label=wording.label(spec),
         unit=spec["unit"],
         period=period,
         compare=compare,
@@ -286,7 +286,14 @@ def _by_month(metric, spec, span: Period, compare, filters, store) -> Lookup:
         replace(
             lk.total,
             member=f"{m.start:%Y-%m}",
-            label=f"{m.label()}, ngày {lk.at:%d/%m}" if lk.at else m.label(),
+            label=(
+                wording.say(
+                    f"{m.label()}, ngày {lk.at:%d/%m}",
+                    f"{m.label()}, on {wording.day(lk.at, year=False)}",
+                )
+                if lk.at
+                else m.label()
+            ),
         )
         for m, lk in months
     ]
@@ -385,10 +392,10 @@ def _filters(spec: dict, given: dict, by: str | None = None) -> tuple[dict, dict
         for v in values:
             if v in groups:
                 expanded += groups[v]["members"]
-                shown.append(groups[v]["label"]["vi"])
+                shown.append(wording.label(groups[v]))
             elif v in members:
                 expanded.append(v)
-                shown.append(members[v]["label"]["vi"])
+                shown.append(wording.label(members[v]))
             else:
                 raise ValueError(f"unknown {dim} {v!r}")
         allowed = spec.get(f"allowed_{dim}s")
@@ -400,7 +407,7 @@ def _filters(spec: dict, given: dict, by: str | None = None) -> tuple[dict, dict
 
 
 def _member_label(dim: str | None, code: str) -> str:
-    return metric_list()["dimensions"][dim]["members"][code]["label"]["vi"]
+    return wording.label(metric_list()["dimensions"][dim]["members"][code])
 
 
 def _columns(calc: dict) -> list[str]:

@@ -4,14 +4,11 @@ The evaluation set for Ask: questions with the answer each one should get. A cha
 
 | File | What |
 |---|---|
-| `question_prompt.md` | Prompt for drafting the questions with a chat assistant, and how to check the result |
+| `question_prompts.md` | Every prompt used to draft test questions with a chat assistant (first set, fresh Vietnamese, fresh English, fresh document questions), and the rules for a fresh set |
 | `ask_questions.yaml` | 32 questions, each with what the assistant should do (`expected`) |
-| `holdout_prompt.md` | Prompt and rules for 10 fresh questions, scored once for an honest number |
-| `holdout_questions.yaml` | Those 10 questions, with their `expected` part written before the first score |
-| `english_prompt.md` | Prompt and rules for 10 fresh English questions, scored once for the first honest English number |
-| `english_questions.yaml` | Those English questions (empty until pasted) |
-| `document_prompt.md` | Prompt and rules for 10 fresh questions about the company documents, scored once for an honest number |
-| `document_questions.yaml` | Those document questions (empty until pasted) |
+| `holdout_questions.yaml` | Fresh Vietnamese questions (h01–h20), with their `expected` part written before the first score |
+| `english_questions.yaml` | Fresh English questions (empty until pasted) |
+| `document_questions.yaml` | Fresh document questions (d01–d10), scored once on 16/11: 3 of 10 |
 | `fix_plan_holdout.md` | Why each of the 10 fresh questions missed, and the fixes in order, waiting for Bảo's OK |
 | `results/` | Score reports from `scripts/eval_ask.py`, one per run, named by date and time (to the second) |
 

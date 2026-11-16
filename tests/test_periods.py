@@ -2,6 +2,7 @@ from datetime import date
 
 import pytest
 
+from app import periods
 from app.periods import Period, compare_periods, iso_week, month, resolve, touches_tet
 
 LATEST = date(2026, 11, 12)  # Thursday; last day in the synthetic data
@@ -230,3 +231,67 @@ def test_a_breakdown_by_a_time_unit_is_found_but_not_a_date():
     assert unit_breakdown_asked("tồn kho theo ngày 12/11") is None
     assert unit_breakdown_asked("sales theo tuần 45") is None
     assert unit_breakdown_asked("doanh số tuần trước") is None
+
+
+# -- English times (plan-english E3) ----------------------------------------------------
+
+ENGLISH_DAY = date(2026, 11, 12)  # a Thursday
+
+
+@pytest.mark.parametrize(
+    ("text", "start", "end"),
+    [
+        ("sales Nov 2-8 in Mekong", (2026, 11, 2), (2026, 11, 8)),
+        ("sales from 2/11 to 8/11", (2026, 11, 2), (2026, 11, 8)),  # a/b is day/month
+        ("2 to 8 Nov 2026 volume", (2026, 11, 2), (2026, 11, 8)),
+        ("Oct 28 to Nov 3 sales", (2026, 10, 28), (2026, 11, 3)),
+        ("Dec 28 to Jan 3", (2025, 12, 28), (2026, 1, 3)),  # the start is the year before
+        ("share in Sep", (2026, 9, 1), (2026, 9, 30)),
+        ("share for September 2025", (2025, 9, 1), (2025, 9, 30)),
+        ("ROS week 45", (2026, 11, 2), (2026, 11, 8)),
+        ("ROS wk 44 2025", (2025, 10, 27), (2025, 11, 2)),
+        ("Q3 2025 penetration", (2025, 7, 1), (2025, 9, 30)),
+        ("stock on 12 Nov", (2026, 11, 12), (2026, 11, 12)),
+        ("stock on November 12, 2026", (2026, 11, 12), (2026, 11, 12)),
+        ("ROS last 3 months", (2026, 8, 1), (2026, 10, 31)),  # complete months
+        ("sales past 4 weeks", (2026, 10, 12), (2026, 11, 8)),  # complete weeks
+        ("sales last 7 days", (2026, 11, 6), (2026, 11, 12)),
+        ("may I see sales in May", (2026, 5, 1), (2026, 5, 31)),
+    ],
+)
+def test_english_times_are_read(text, start, end):
+    found = periods.times_in(text, ENGLISH_DAY)
+    assert [(p.start, p.end) for _, p in found] == [(date(*start), date(*end))]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "may I see the sales",  # a verb, not the month
+        "đạt mấy % rồi",  # "mấy" is not May
+        "dat may % roi",  # nor typed without accents
+        "sales vs the last 4 weeks average",  # a comparison, not the period
+        "which SKU sells best in MT",
+    ],
+)
+def test_words_that_only_look_like_an_english_time(text):
+    assert periods.times_in(text, ENGLISH_DAY) == []
+
+
+def test_english_comparison_phrases():
+    said = periods.time_comparison_said
+    assert said("sales vs last year", []) and said("volume compared to Q2", [])
+    assert said("sales week on week", []) and said("share YoY", [])
+    assert not said("sell-in vs sell-out", [])  # two numbers, not a comparison of time
+    last_week = ["last week", "past week", "previous week"]
+    assert periods.period_word_said("sales last week", last_week)
+    # In "this week vs last week", last week is what it is compared with.
+    assert not periods.period_word_said("sales this week vs last week", last_week)
+    assert not periods.period_word_said("this week compared to the previous week", last_week)
+
+
+def test_english_breakdown_by_week_or_day():
+    assert periods.unit_breakdown_asked("average price by week") == "week"
+    assert periods.unit_breakdown_asked("weekly sales in October") == "week"
+    assert periods.unit_breakdown_asked("daily stock") == "day"
+    assert periods.unit_breakdown_asked("sales last week") is None

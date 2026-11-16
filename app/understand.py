@@ -205,8 +205,9 @@ def instructions(run_date: date) -> str:
     parts = [
         "You read questions from the Milo sales and marketing team in Vietnam and fill in a "
         "form. You never answer the question and never write a number: code does that. "
-        "Questions are informal Vietnamese, often with English words, abbreviations, missing "
-        "diacritics, typos or spoken fillers (ờ, à, em ơi). All data is synthetic.",
+        "Questions are informal Vietnamese or English, often mixed, with abbreviations, "
+        "missing diacritics, typos or spoken fillers (ờ, à, em ơi). The form is filled the "
+        "same way for both languages. All data is synthetic.",
         f"Today is {weekday} {run_date:%d/%m/%Y}; the latest day in the data is "
         f"{run_date:%d/%m/%Y}.",
         RULES,
@@ -219,13 +220,16 @@ def instructions(run_date: date) -> str:
             f"- {k}: {', '.join(w['synonyms'])}; {w['means']}"
             for k, w in ml["periods"]["words"].items()
         ],
-        '- A named month is "YYYY-MM". "tháng 10" without a year means this year\'s '
-        "October. A month after the current one is the future: refuse as forecast.",
+        '- A named month is "YYYY-MM". "tháng 10", "T10", "Oct" or "October" without a year '
+        "means this year's October. A month after the current one is the future: refuse as "
+        "forecast.",
         '- A named quarter is "YYYY-Qn" ("Q3", "quý 3" without a year: this year\'s).',
-        '- Dates named in the question ("2-8/11", "từ 1/10 đến 15/10", "ngày 12/11"): '
+        '- Dates named in the question ("2-8/11", "từ 1/10 đến 15/10", "ngày 12/11", "Nov 2-8", '
+        '"2 to 8 Nov", "12 Nov", "last 4 weeks", "last 7 days"; a/b is day/month): '
         "date_from and date_to as YYYY-MM-DD, and period null. A date without a year is "
         "this year. Otherwise date_from and date_to are null.",
-        '- "3 tháng gần đây", "6 tháng qua", "N tháng gần nhất": last_months N, and period '
+        '- "3 tháng gần đây", "6 tháng qua", "N tháng gần nhất", "last 3 months": '
+        "last_months N, and period "
         "null. These are the last N complete months. Otherwise last_months null.",
         "- No time word at all: period null.",
         "## Comparisons (compare: words people use). Null when the question names none: "
@@ -247,8 +251,9 @@ RULES = """## How to fill the form
   list, metric definitions, how a number is calculated); "refuse" when the data cannot
   answer (see Refusals).
 - metric_named: true only when the question itself names or clearly describes the number
-  (doanh số, bán được bao nhiêu, ROS, share, độ phủ, tồn kho...). A short follow-up that
-  only changes a region, channel, product or time ("còn MT thì sao?") names no number:
+  (doanh số, bán được bao nhiêu, ROS, share, độ phủ, tồn kho, sales, stock...). A short
+  follow-up that only changes a region, channel, product or time ("còn MT thì sao?",
+  "and MT?") names no number:
   false, and metric null. Never pick a likely number the question does not say.
 - period_named: true only when the question itself says a time (a period word, a month,
   dates, "Q3", "3 tháng gần đây"). Otherwise false, and period, date_from, date_to null.
@@ -258,24 +263,28 @@ RULES = """## How to fill the form
   group (South, NorthAll) is one value. If a product word fits several products (e.g.
   "lon" alone), leave sku empty.
 - by: when the question asks for a breakdown ("theo vùng", "theo kênh", "theo sản phẩm",
-  "SKU nào chạy nhất"). "từng tháng", "theo tháng", "mỗi tháng": by "month".
-- claimed: "down" when the question takes a fall for granted ("tụt", "giảm", "sụt"),
-  "up" when it takes a rise for granted, "either" when it asks whether it rose or fell
-  ("tăng hay giảm", "lên hay xuống"); otherwise null.
-- cutoff: when the question asks which rows pass a limit: "dưới 7 ngày", "trên 50%"
-  -> cutoff_on "value", cutoff_op "below" or "above"; "giảm hơn 5%" -> cutoff_on "fall";
-  "tăng trên 10%" -> cutoff_on "rise". cutoff_value is the number as written (7, 50, 5).
+  "SKU nào chạy nhất", "by region", "per channel", "which SKU sells best"). "từng tháng",
+  "theo tháng", "mỗi tháng", "by month", "monthly": by "month".
+- claimed: "down" when the question takes a fall for granted ("tụt", "giảm", "sụt",
+  "dropped", "fell"), "up" when it takes a rise for granted, "either" when it asks whether
+  it rose or fell ("tăng hay giảm", "lên hay xuống", "up or down"); otherwise null.
+- cutoff: when the question asks which rows pass a limit: "dưới 7 ngày", "trên 50%",
+  "below 7 days", "above 50%" -> cutoff_on "value", cutoff_op "below" or "above"; "giảm
+  hơn 5%", "down more than 5%" -> cutoff_on "fall"; "tăng trên 10%", "up more than 10%"
+  -> cutoff_on "rise". cutoff_value is the number as written (7, 50, 5).
   Otherwise all three null.
 - compare_named: true only when the question itself names what to compare with
-  ("cùng kỳ", "YoY", "so với tuần trước", "so với tháng 9", "trung bình 4 tuần").
-  Words that only describe a change ("tụt", "giảm", "tăng", "sụt", "tăng hay giảm") never
-  name a comparison. Otherwise false, and compare null.
+  ("cùng kỳ", "YoY", "so với tuần trước", "so với tháng 9", "trung bình 4 tuần",
+  "vs last year", "vs LY", "vs last week", "compared to September"). Words that only
+  describe a change ("tụt", "giảm", "tăng", "sụt", "tăng hay giảm", "dropped", "grew")
+  never name a comparison. Otherwise false, and compare null.
 - forecast is only for the team's own numbers in the future (sales, share, a target).
   Anything else outside the data (weather, prices of shares, news) is outside_project.
 - For a refusal, still fill metric, period and filters of the closest question the data
   can answer, when there is one: a province or city becomes the region that contains it.
 - Follow-ups: when "Lượt trước" is given and the question only changes part of it ("còn
-  miền Bắc?", "so với tháng trước?", "theo kênh thì sao?", or a reply naming a region,
+  miền Bắc?", "so với tháng trước?", "theo kênh thì sao?", "and the North?", "vs last
+  month?", "by channel?", or a reply naming a region,
   product, number or time), set follow_up true and fill only what changes; leave the rest
   empty or null. "so với tháng trước?" after a question about tháng 10 changes only
   compare (previous): the period stays, so period null. A complete new question has

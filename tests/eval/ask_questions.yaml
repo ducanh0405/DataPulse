@@ -1,6 +1,6 @@
 # Ask test questions (Ask plan step 3). ALL DATA IS SYNTHETIC.
 #
-# Written with the prompt in question_prompt.md, then checked and edited by hand.
+# Written with the prompt in question_prompts.md (section 1), then checked and edited by hand.
 # `expected` says what the assistant should do, in plain words (`says`) and as the call it
 # should make: metric, period (a word from app/periods.py or a month "YYYY-MM"), compare,
 # filters (codes from app/metrics.yaml) and by; or the refusal kind (config/refusals.yaml);

@@ -20,6 +20,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, timedelta
 
+from app import wording
+
 # Days around Tết that behave differently, matching dim_date.tet_window in the data.
 TET_WINDOW = (-28, 10)
 
@@ -54,8 +56,14 @@ class Period:
     def shifted(self, delta: timedelta) -> Period:
         return Period(self.start + delta, self.end + delta, self.kind, self.partial)
 
-    def label(self, lang: str = "vi") -> str:
-        """Display label that always shows the exact dates, e.g. 'Tuần 45/2026 (02/11–08/11)'."""
+    def label(self, lang: str | None = None) -> str:
+        """Display label that always shows the exact dates, e.g. 'Tuần 45/2026 (02/11–08/11)'.
+        In the language being written (app/wording.py) unless `lang` is given."""
+        lang = lang or wording.lang()
+        with wording.use(lang):
+            return self._label(lang)
+
+    def _label(self, lang: str) -> str:
         span = date_span(self.start, self.end)
         extra = ""
         if self.partial:
@@ -69,7 +77,7 @@ class Period:
         if self.kind == "month":
             name = f"Tháng {self.start.month}/{self.start.year}"
             if lang != "vi":
-                name = f"{self.start:%b} {self.start.year}"
+                name = f"{wording.MONTHS_EN[self.start.month - 1]} {self.start.year}"
             return f"{name} ({span}{extra})" if self.partial else name
         if self.kind == "months":  # "3 tháng, tháng 8–10/2026 (01/08–31/10/2026)"
             n = (self.end.year - self.start.year) * 12 + self.end.month - self.start.month + 1
@@ -92,7 +100,7 @@ class Period:
 
 
 def _ddmmyyyy(d: date) -> str:
-    return f"{d:%d/%m/%Y}"
+    return wording.day(d)
 
 
 def date_span(start: date, end: date) -> str:
@@ -100,7 +108,7 @@ def date_span(start: date, end: date) -> str:
     if start == end:
         return _ddmmyyyy(start)
     if start.year == end.year:
-        return f"{start:%d/%m}–{end:%d/%m/%Y}"
+        return f"{wording.day(start, year=False)}–{wording.day(end)}"
     return f"{_ddmmyyyy(start)}–{_ddmmyyyy(end)}"
 
 
@@ -284,8 +292,10 @@ def compare_periods(period: Period, how: str, tet_dates: list[date] | None = Non
 # A breakdown by a time unit Ask cannot give yet (h11: "theo tuần nha"). "theo ngày 12/11"
 # is a date, not a breakdown.
 _UNIT_BREAKDOWN = {
-    "week": r"\b(?:theo|tung|chia theo)\s+tuan\b(?!\s*\d)|\b(?:by|per) week\b|\bweek by week\b",
-    "day": r"\b(?:theo|tung|chia theo)\s+ngay\b(?!\s*\d)|\b(?:by|per) day\b|\bday by day\b",
+    "week": r"\b(?:theo|tung|chia theo)\s+tuan\b(?!\s*\d)"
+    r"|\b(?:by|per|each|every) week\b|\bweek by week\b|\bweekly\b",
+    "day": r"\b(?:theo|tung|chia theo)\s+ngay\b(?!\s*\d)"
+    r"|\b(?:by|per|each|every) day\b|\bday by day\b|\bdaily\b",
 }
 
 
@@ -294,6 +304,11 @@ _UNIT_BREAKDOWN = {
 _TIME_COMPARISON = (
     r"\b(?:so\s+voi|so\s+vs|vs|so)\s+(?:cung\s+ky|ky|tuan|thang|quy|nam|t\d|q\d|w\d|\d)"
     r"|\b(?:yoy|mom|wow|qoq|ly|l4w)\b"
+    # English: "vs last year", "compared to Q2", "against the previous week", "year on year".
+    r"|\b(?:vs\.?|versus|compared\s+(?:to|with)|against)\s+(?:the\s+)?"
+    r"(?:same|last|previous|prior|year|week|month|quarter|q\d|w\d|\d|20\d\d"
+    r"|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)"
+    r"|\b(?:year|month|week|quarter)\s+(?:on|over)\s+(?:year|month|week|quarter)\b"
 )
 
 
@@ -357,7 +372,8 @@ _TIME_PATTERNS: list[tuple[str, Callable[[re.Match, date], Period]]] = [
         lambda m, latest: _last_months(int(m[1]), latest),
     ),
     (
-        r"\b(\d{1,2})(?:/(\d{1,2}))?\s*(?:-|–|den|toi)\s*(\d{1,2})/(\d{1,2})(?:/(\d{4}|\d{2}))?\b",
+        r"\b(\d{1,2})(?:/(\d{1,2}))?\s*(?:-|–|den|toi|to|until|till|through)\s*"
+        r"(\d{1,2})/(\d{1,2})(?:/(\d{4}|\d{2}))?\b",
         lambda m, latest: _range(m, latest),
     ),
     (
@@ -365,12 +381,12 @@ _TIME_PATTERNS: list[tuple[str, Callable[[re.Match, date], Period]]] = [
         lambda m, latest: month(_year(m[2], latest), int(m[1])),
     ),
     (
-        r"\b(?:tuan|week|w)\s*(\d{1,2})(?:\s*/\s*(\d{4}))?\b",
-        lambda m, latest: iso_week(_year(m[2], latest), int(m[1])),
+        r"\b(?:tuan|week|wk|w)\s*(\d{1,2})(?:\s*/\s*(\d{4})|\s+(?:of\s+)?(20\d{2}))?\b",
+        lambda m, latest: iso_week(_year(m[2] or m[3], latest), int(m[1])),
     ),
     (
-        r"\b(?:q|quy)\s*([1-4])(?:\s*/\s*(\d{4}))?\b",
-        lambda m, latest: _quarter(int(m[1]), _year(m[2], latest)),
+        r"\b(?:q|quy|quarter)\s*([1-4])(?:\s*/\s*(\d{4})|\s+(?:of\s+)?(20\d{2}))?\b",
+        lambda m, latest: _quarter(int(m[1]), _year(m[2] or m[3], latest)),
     ),
     # After weeks and quarters, so "quý 2/2025" is a quarter, not the month 2/2025.
     (r"\b(\d{1,2})/(\d{4})\b", lambda m, latest: month(int(m[2]), int(m[1]))),
@@ -385,6 +401,102 @@ _TIME_PATTERNS: list[tuple[str, Callable[[re.Match, date], Period]]] = [
 ]
 
 
+# English: month names, "last 3 months", "last 4 weeks", "Nov 2-8", "2 to 8 Nov", "12 Nov".
+_MONTH_NAMES = {
+    name: i + 1
+    for i, names in enumerate(
+        [
+            ("jan", "january"),
+            ("feb", "february"),
+            ("mar", "march"),
+            ("apr", "april"),
+            ("may",),
+            ("jun", "june"),
+            ("jul", "july"),
+            ("aug", "august"),
+            ("sep", "sept", "september"),
+            ("oct", "october"),
+            ("nov", "november"),
+            ("dec", "december"),
+        ]
+    )
+    for name in names
+}
+_MON = "(" + "|".join(sorted(_MONTH_NAMES, key=len, reverse=True)) + r")\.?"
+_DAY = r"(\d{1,2})(?:st|nd|rd|th)?"
+_TO = r"\s*(?:-|–|to|until|till|through)\s*"
+_YEAR = r"(?:,?\s+(20\d{2}))?"
+
+
+def _named_day(d: str, mon: str, y: str | None, latest: date) -> date:
+    return date(_year(y, latest), _MONTH_NAMES[mon], int(d))
+
+
+def _named_range(d1: str, mon1: str, d2: str, mon2: str, y: str | None, latest: date) -> Period:
+    end = _named_day(d2, mon2, y, latest)
+    start = date(end.year, _MONTH_NAMES[mon1], int(d1))
+    if start > end:  # "28 Dec to 3 Jan": the start is in the year before
+        start = start.replace(year=start.year - 1)
+    return span(start, end)
+
+
+def _last_weeks(n: int, latest: date) -> Period:
+    """The last n complete weeks, Monday to Sunday, before the latest day."""
+    this_monday = _week_start(latest)
+    end = latest if latest == this_monday + timedelta(days=6) else this_monday - timedelta(days=1)
+    return Period(end - timedelta(days=7 * n - 1), end, "range")
+
+
+def _last_days(n: int, latest: date) -> Period:
+    return Period(latest - timedelta(days=n - 1), latest, "range")
+
+
+_ENGLISH_TIME_PATTERNS: list[tuple[str, Callable[[re.Match, date], Period]]] = [
+    (
+        r"\b(?:last|past|previous)\s+(\d{1,2})\s+months?\b",
+        lambda m, latest: _last_months(int(m[1]), latest),
+    ),
+    # Not "vs the last 4 weeks average": that is a comparison (l4w), not the period.
+    (
+        r"\b(?:last|past|previous)\s+(\d{1,2})\s+weeks?\b(?!\s+(?:average|avg|mean))",
+        lambda m, latest: _last_weeks(int(m[1]), latest),
+    ),
+    (
+        r"\b(?:last|past|previous)\s+(\d{1,3})\s+days?\b",
+        lambda m, latest: _last_days(int(m[1]), latest),
+    ),
+    (  # "Nov 2-8", "Oct 28 to Nov 3, 2026"
+        rf"\b{_MON}\s+{_DAY}{_TO}(?:{_MON}\s+)?{_DAY}{_YEAR}\b",
+        lambda m, latest: _named_range(m[2], m[1], m[4], m[3] or m[1], m[5], latest),
+    ),
+    (  # "2-8 Nov", "28 Oct to 3 Nov 2026"
+        rf"\b{_DAY}(?:\s+{_MON})?{_TO}{_DAY}\s+{_MON}{_YEAR}\b",
+        lambda m, latest: _named_range(m[1], m[2] or m[4], m[3], m[4], m[5], latest),
+    ),
+    (  # "Nov 12", "November 12, 2026"; not "Nov 2026"
+        rf"\b{_MON}\s+{_DAY}{_YEAR}\b",
+        lambda m, latest: Period(d := _named_day(m[2], m[1], m[3], latest), d, "day"),
+    ),
+    (  # "12 Nov", "12th November 2026"
+        rf"\b{_DAY}\s+{_MON}{_YEAR}\b",
+        lambda m, latest: Period(d := _named_day(m[1], m[2], m[3], latest), d, "day"),
+    ),
+    (  # "Oct", "October 2025". "may" alone is a verb more often than a month: it needs a
+        # year after it or a word of time before it.
+        rf"(?:\b(?:in|for|of|during|since|vs|versus|from|to|until|and)\s+may\b{_YEAR}"
+        rf"|\bmay\s+(20\d{{2}})\b"
+        rf"|\b(?!may\b){_MON}{_YEAR}\b)",
+        lambda m, latest: _named_month(m, latest),
+    ),
+]
+
+
+def _named_month(m: re.Match, latest: date) -> Period:
+    if m[3]:  # another month than May
+        return month(_year(m[4], latest), _MONTH_NAMES[m[3]])
+    return month(_year(m[1] or m[2], latest), 5)
+
+
 def _range(m: re.Match, latest: date) -> Period:
     end = _day_month(m[3], m[4], m[5], latest)
     start = date(end.year, int(m[2] or m[4]), int(m[1]))
@@ -396,18 +508,23 @@ def _range(m: re.Match, latest: date) -> Period:
 def times_in(text: str, latest: date) -> list[tuple[str, Period]]:
     """Every time the question writes out with numbers, as (the words, the period).
     Something that only looks like a time ("tháng 13", "31/2") is skipped."""
-    s = _plain_text(text)
     found: list[tuple[str, Period]] = []
+
+    def take(m: re.Match, make) -> str:
+        try:
+            found.append((m[0].strip(), make(m, latest)))
+        except ValueError:
+            return m[0]
+        return " " * len(m[0])
+
+    # English month names are read with the accents still on, so "mấy" is not "May";
+    # what they match is blanked out before the patterns that read numbers.
+    low = unicodedata.normalize("NFC", text).lower()
+    for pattern, make in _ENGLISH_TIME_PATTERNS:
+        low = re.sub(pattern, lambda m, make=make: take(m, make), low)
+    s = _plain_text(low)
     for pattern, make in _TIME_PATTERNS:
-
-        def take(m: re.Match, make=make) -> str:
-            try:
-                found.append((m[0].strip(), make(m, latest)))
-            except ValueError:
-                return m[0]
-            return " " * len(m[0])
-
-        s = re.sub(pattern, take, s)
+        s = re.sub(pattern, lambda m, make=make: take(m, make), s)
     return found
 
 
@@ -444,6 +561,9 @@ _COMPARISON_PHRASE = (
     r"(?<!doanh )(?<!chi )(?<!con )"
     r"\b(?:so(?:\s+voi|\s+vs)?|vs)\s+(?:tuan|thang|quy|nam)\s+"
     r"(?:truoc|trc|roi|qua|vua\s+roi|vua\s+qua)\b"
+    # English: "vs last week", "compared to the previous month", "against last quarter".
+    r"|\b(?:vs\.?|versus|compared\s+(?:to|with)|against|than|from|over)\s+(?:the\s+)?"
+    r"(?:last|previous|prior|past)\s+(?:week|month|quarter|year)\b"
 )
 
 

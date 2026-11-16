@@ -7,7 +7,8 @@ the document's own. Only the best section is quoted; the others are named as "se
 
 from __future__ import annotations
 
-from app import docs
+from app import docs, wording
+from app.wording import say
 
 FICTIONAL = "tài liệu giả lập"  # every document in kb/ is fictional
 
@@ -19,20 +20,22 @@ def document_answer(question: str) -> dict | None:
         return None
     best = hits[0].section
     prose, table = split_table(best.text)
-    head = f"Theo {_named(best)} ({FICTIONAL})"
+    # The documents are Vietnamese: an English answer says so, and quotes them as written.
+    head = say(
+        f"Theo {_named(best)} ({FICTIONAL})",
+        f"From {_named(best)} (fictional document, in Vietnamese)",
+    )
     if table and prose:
-        text = f"{head}:\n{prose}\nBảng của mục này ở bên dưới."
+        below = say("Bảng của mục này ở bên dưới.", "The section's table is below.")
+        text = f"{head}:\n{prose}\n{below}"
     elif table:
-        text = f"{head}: bảng ở bên dưới."
+        text = f"{head}: {say('bảng ở bên dưới', 'the table is below')}."
     else:
         text = f"{head}:\n{prose}"
     others = [h.section for h in hits[1:]]
     if others:
-        text += (
-            "\nXem thêm: "
-            + "; ".join(_named(s, short=s.document == best.document) for s in others)
-            + "."
-        )
+        also = "; ".join(_named(s, short=s.document == best.document) for s in others)
+        text += f"\n{say('Xem thêm', 'See also')}: {also}."
     return {
         "status": "answered",
         "understood": None,
@@ -66,6 +69,11 @@ def split_table(text: str) -> tuple[str, dict | None]:
 def _named(s: docs.Section, short: bool = False) -> str:
     """'tài liệu "Định nghĩa chỉ số", mục "Thị phần"'; the opening lines of a document
     have no section of their own."""
+    if wording.lang() == "en":
+        if s.title == s.document:
+            return "the opening lines" if short else f'the document "{s.document}"'
+        section = f'section "{s.title}"'
+        return section if short else f'the document "{s.document}", {section}'
     if s.title == s.document:
         return "phần mở đầu" if short else f'tài liệu "{s.document}"'
     return f'mục "{s.title}"' if short else f'tài liệu "{s.document}", mục "{s.title}"'

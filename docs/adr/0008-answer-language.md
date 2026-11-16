@@ -11,7 +11,7 @@ The recognition is plain code, not the model (`app/language.py`, word lists in `
 - Vietnamese accents, or Vietnamese words typed without accents, mean Vietnamese, also next to English jargon ("share value T9 MT vs TT theo kênh").
 - English words that are not trade jargon mean English.
 - A question with neither ("Q3?", "MT?") keeps the conversation's language; a new conversation takes the default in `config/demo.toml` (`[language] default`, Vietnam: `vi`).
-- "answer in English" / "trả lời tiếng Việt" switches the conversation.
+- "answer in English" / "trả lời tiếng Việt" switches the conversation, and that choice stays until the user asks for the other language, whatever language the next questions are typed in.
 
 The screen needs to know the language of an answer to label its own parts (buttons, table headings it adds, the voice it reads with).
 

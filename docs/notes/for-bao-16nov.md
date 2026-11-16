@@ -5,7 +5,7 @@ Written during the night of 15–16 Nov while Bảo slept. ALL DATA IS SYNTHETIC
 ## What needs you (only these)
 
 1. **Early submission is due today, 16 Nov 23:59 ICT.** The trackboard shows E4 (proposal) and E10 (submit) as "Not started", but you said the proposal is done. Which is true, and do you submit early? An early submission can be edited until 22 Nov.
-2. **10 more fresh questions** for the next honest score (decision D-c). Generate them in the other chat with the prompt in `tests/eval/holdout_prompt.md` and paste them here. Neither I nor a helper of mine can write them: we would test our own blind spots.
+2. **10 more fresh questions** for the next honest score (decision D-c). Generate them in the other chat with the prompt in `tests/eval/question_prompts.md` (section 2) and paste them here. Neither I nor a helper of mine can write them: we would test our own blind spots.
 3. **Installs and who builds the API.**
    - FastAPI: needed for `POST /ask`, so the chat screen talks to Ask live. OK to install?
    - edge-tts: needed for the voice trial (Ask plan step 6, demo only). OK to install?

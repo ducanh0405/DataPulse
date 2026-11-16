@@ -1,6 +1,6 @@
 # Fresh document questions for the honest score. ALL DATA AND DOCUMENTS ARE SYNTHETIC.
 #
-# Rules are in document_prompt.md: generated in a separate chat, pasted as generated,
+# Rules are in question_prompts.md: generated in a separate chat, pasted as generated,
 # `expected` written before the first score, no code, prompt, config or kb/ change before
 # it, the first score is the one kept. Questions pasted by Bảo 16/11/2026, as generated.
 # `expected` written 16/11 before any score. `section` is the section the answer must quote

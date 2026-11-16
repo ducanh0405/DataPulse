@@ -1,6 +1,6 @@
 # Fresh test questions for the honest score. ALL DATA IS SYNTHETIC.
 #
-# Rules are in holdout_prompt.md: generated in a separate chat, `expected` written before
+# Rules are in question_prompts.md: generated in a separate chat, `expected` written before
 # the first score, no code or prompt changes before it, the first score is the one kept.
 # Questions pasted by Bảo, 15/11/2026, as generated. `expected` written 15/11 before any score,
 # in the same format as ask_questions.yaml. h11-h20 pasted by Bảo 16/11 (second fresh set,

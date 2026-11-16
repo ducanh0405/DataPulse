@@ -27,8 +27,8 @@ from pathlib import Path
 
 import yaml
 
-from app import audit, language, llm
-from app.answer import add_comparison, cutoff_sentence, shown_lookup, to_answer
+from app import audit, language, llm, wording
+from app.answer import _mid, add_comparison, cutoff_sentence, shown_lookup, to_answer
 from app.answer import audit as lookup_audit
 from app.doc_answer import document_answer, document_titles
 from app.periods import (
@@ -46,6 +46,8 @@ from app.periods import (
 )
 from app.store import Store
 from app.tools import NeedsFilter, NotMeasured, Refused, metric_list, query_metric
+from app.wording import label as name_of
+from app.wording import say
 
 ROOT = Path(__file__).resolve().parent.parent
 REFUSALS_FILE = ROOT / "config" / "refusals.yaml"
@@ -101,14 +103,23 @@ class Assistant:
         self.fill_form = fill_form or llm.fill_form  # tests pass a fake model
         self.conversations: dict[str, Form] = {}
         self.languages: dict[str, str] = {}  # conversation id -> "vi" | "en"
+        self.asked_languages: dict[str, str] = {}  # the language a user asked for by name
 
     def ask(self, text: str, conversation_id: str | None = None, form: Form | None = None) -> dict:
         """Answer `text`. `form` skips the model (tests and the eval set)."""
         cid = conversation_id or f"C-{uuid.uuid4().hex[:8]}"
+        # Recognised by code and kept with the conversation (plan-english E1).
+        # A language asked for by name ("answer in English") stays until another is asked
+        # for, whatever language the next questions are typed in.
+        if asked := language.switch_asked(text):
+            self.asked_languages[cid] = asked
+        lang = self.asked_languages.get(cid) or language.language_of(text, self.languages.get(cid))
+        self.languages[cid] = lang
+        with wording.use(lang):  # every sentence below is written in that language
+            return self._ask(text, cid, lang, form)
+
+    def _ask(self, text: str, cid: str, lang: str, form: Form | None) -> dict:
         previous = self.conversations.get(cid)
-        # Recognised by code and kept with the conversation (plan-english E1). The
-        # sentences are still Vietnamese until E2.
-        lang = self.languages[cid] = language.language_of(text, self.languages.get(cid))
         model_error = None
         if form is None:
             try:
@@ -236,7 +247,7 @@ class Assistant:
             lookups.append(second)
         answer["text"] = _premise(form, lookups) + answer["text"]
         if latest_day:
-            answer["text"] = LATEST_DAY_SAID + answer["text"]
+            answer["text"] = say(LATEST_DAY_SAID, LATEST_DAY_SAID_EN) + answer["text"]
         if form.cutoff and len(answers) == 1:
             answer["text"] += " " + cutoff_sentence(lookups[0], form.cutoff)
         if form.kind == "why":
@@ -392,19 +403,23 @@ def ask_back(e: NeedsFilter) -> dict:
     """ "Số ngày tồn kho cần chọn một vùng và một sản phẩm. Bạn muốn xem vùng nào, sản
     phẩm nào?" The choices for the first missing dimension are the suggestions."""
     dims = metric_list()["dimensions"]
-    names = [_lower(dims[d]["label"]["vi"]) for d in e.dims]
-    label = metric_list()["metrics"][e.metric]["label"]["vi"]
+    names = [_lower(name_of(dims[d])) for d in e.dims]
+    label = name_of(metric_list()["metrics"][e.metric])
     if e.among:  # several were named, and they cannot all be shown here: pick one of them
         members = dims[e.dims[0]]["members"]
-        text = f"{label} ở đây chỉ xem được một {names[0]} mỗi lần. Bạn muốn xem {names[0]} nào?"
-        answer = _plain(text, suggestions=[members[c]["label"]["vi"] for c in e.among])
+        text = say(
+            f"{label} ở đây chỉ xem được một {names[0]} mỗi lần. Bạn muốn xem {names[0]} nào?",
+            f"{label} can only be shown for one {names[0]} at a time here. Which {names[0]}?",
+        )
+        answer = _plain(text, suggestions=[name_of(members[c]) for c in e.among])
         answer["clarify"] = {"ask_for": e.dims}
         return answer
-    text = (
+    text = say(
         f"{label} cần chọn một {' và một '.join(names)}. "
-        f"Bạn muốn xem {', '.join(n + ' nào' for n in names)}?"
+        f"Bạn muốn xem {', '.join(n + ' nào' for n in names)}?",
+        f"{label} needs one {' and one '.join(names)}. Which {', which '.join(names)}?",
     )
-    choices = [m["label"]["vi"] for m in dims[e.dims[0]]["members"].values()]
+    choices = [name_of(m) for m in dims[e.dims[0]]["members"].values()]
     answer = _plain(text, suggestions=choices)
     answer["clarify"] = {"ask_for": e.dims}  # proposed as an optional field (ADR 0007)
     return answer
@@ -413,9 +428,12 @@ def ask_back(e: NeedsFilter) -> dict:
 def ask_for_metric(form: Form) -> dict:
     """ "Mình hiểu: kênh hiện đại, so với cùng kỳ năm trước. Bạn muốn xem số nào?" """
     said = _said(form)
-    text = (f"Mình hiểu: {said}. " if said else "") + "Bạn muốn xem số nào?"
+    text = say(
+        (f"Mình hiểu: {said}. " if said else "") + "Bạn muốn xem số nào?",
+        (f"I understood: {said}. " if said else "") + "Which number would you like?",
+    )
     specs = metric_list()["metrics"]
-    out = _plain(text, suggestions=[specs[m]["label"]["vi"] for m in MAIN_METRICS])
+    out = _plain(text, suggestions=[name_of(specs[m]) for m in MAIN_METRICS])
     out["clarify"] = {"ask_for": ["metric"]}
     return out
 
@@ -423,11 +441,15 @@ def ask_for_metric(form: Form) -> dict:
 def ask_for_period(form: Form) -> dict:
     """ "Mình hiểu: sức bán, Hà Nội, … Bạn muốn xem kỳ nào?" with periods to tap."""
     metric = form.metric[0] if isinstance(form.metric, list) else form.metric
-    label = _lower(metric_list()["metrics"][metric]["label"]["vi"])
+    label = _lower(name_of(metric_list()["metrics"][metric]))
     said = ", ".join(x for x in (label, _said(form)) if x)
     words = ("last_week", "last_month", "this_month", "last_3_months")
     choices = [question_text(form, period=w) for w in words]
-    out = _plain(f"Mình hiểu: {said}. Bạn muốn xem kỳ nào?", suggestions=choices)
+    text = say(
+        f"Mình hiểu: {said}. Bạn muốn xem kỳ nào?",
+        f"I understood: {said}. Which period would you like?",
+    )
+    out = _plain(text, suggestions=choices)
     out["clarify"] = {"ask_for": ["period"]}
     return out
 
@@ -438,11 +460,10 @@ def _said(form: Form) -> str:
     parts = []
     for dim, value in form.filters.items():
         members = {**dims[dim]["members"], **dims[dim].get("groups", {})}
-        parts += [members[v]["label"]["vi"] for v in ([value] if isinstance(value, str) else value)]
+        parts += [name_of(members[v]) for v in ([value] if isinstance(value, str) else value)]
     if form.compare:
-        parts.append(
-            "so với " + _lower(metric_list()["periods"]["compare"][form.compare]["label"]["vi"])
-        )
+        compare = _lower(name_of(metric_list()["periods"]["compare"][form.compare]))
+        parts.append(f"{say('so với', 'vs')} {compare}")
     return ", ".join(parts)
 
 
@@ -450,10 +471,14 @@ def confirm_period(form: Form, answer: dict, lookup, named: Period) -> dict:
     """ "Câu hỏi nhắc tới 02/11–08/11/2026, nhưng mình đang hiểu là tháng 11/2026 (…).
     Bạn muốn xem kỳ nào?" Both are offered as questions to tap; no number is shown."""
     asked = date_span(named.start, named.end)
-    shown = _lower(lookup.period.label())
+    shown = _mid(lookup.period.label())
     base = question_text(replace(form, period=None, date_from=None, date_to=None))
     out = _plain(
-        f"Câu hỏi nhắc tới {asked}, nhưng mình đang hiểu là {shown}. Bạn muốn xem kỳ nào?",
+        say(
+            f"Câu hỏi nhắc tới {asked}, nhưng mình đang hiểu là {shown}. Bạn muốn xem kỳ nào?",
+            f"The question mentions {asked}, but I read it as {shown}. "
+            "Which period would you like?",
+        ),
         suggestions=[f"{base} {asked}", f"{base} {shown}"],
     )
     out["understood"] = answer.get("understood")
@@ -472,12 +497,15 @@ def refusal(
     it can show (tappable), and where the information might be."""
     table = refusal_table()
     spec = table["kinds"][kind]
-    why = spec["why"]["vi"]
+    lang = wording.lang()
+    why = spec["why"][lang]
     offers: list[str] = []
     if have:  # the documents Ask does have
-        why += f" Tài liệu mình có: {', '.join(have)}."
+        listed = ", ".join(have)
+        why += say(f" Tài liệu mình có: {listed}.", f" The documents I have: {listed}.")
     if latest is not None:
-        why += f" Số mới nhất là {_lower(latest.label())}."
+        last = _mid(latest.label())
+        why += say(f" Số mới nhất là {last}.", f" The latest figure is {last}.")
         offers.append(question_text(form, period=f"{latest.start:%Y-%m}"))
     elif not_measured is not None:
         for member in not_measured.allowed:
@@ -487,16 +515,17 @@ def refusal(
     if not offers:
         if spec.get("offer_from") == "metric_labels":
             specs = metric_list()["metrics"]
-            offers = [specs[m]["label"]["vi"] for m in MAIN_METRICS]
+            offers = [name_of(specs[m]) for m in MAIN_METRICS]
         else:
-            offers = list(spec["offer"]["vi"])
+            offers = list(spec["offer"][lang])
     message = why
     look_in = spec.get("look_in")
     if look_in:
-        where = look_in["vi"]
+        where = look_in[lang]
         if look_in.get("is_example"):
-            where += " " + table["example_marker"]["vi"]
-        message += f" Thông tin này có thể có trong: {where}."  # until ADR 0007 adds `where`
+            where += " " + table["example_marker"][lang]
+        # In the message until ADR 0007 adds `where`.
+        message += say(f" Thông tin này có thể có trong: {where}.", f" This may be in: {where}.")
     return {
         "status": "refused",
         "understood": None,
@@ -518,11 +547,11 @@ def question_text(form: Form, period: str | None = None, filters: dict | None = 
     """A question the user can tap, e.g. "Doanh số Đông Nam Bộ tháng 10/2026"."""
     metric = form.metric[0] if isinstance(form.metric, list) else form.metric
     dims = metric_list()["dimensions"]
-    parts = [metric_list()["metrics"][metric]["label"]["vi"]]
+    parts = [name_of(metric_list()["metrics"][metric])]
     for dim, value in (filters if filters is not None else form.filters).items():
         for v in [value] if isinstance(value, str) else value:
             members = {**dims[dim]["members"], **dims[dim].get("groups", {})}
-            parts.append(members[v]["label"]["vi"])
+            parts.append(name_of(members[v]))
     when = period or form.period
     if when:
         parts.append(_period_words(when))
@@ -534,8 +563,12 @@ def question_text(form: Form, period: str | None = None, filters: dict | None = 
 def _unclear() -> dict:
     specs = metric_list()["metrics"]
     return _plain(
-        "Mình chưa hiểu rõ câu hỏi. Bạn nói rõ hơn giúp mình: số nào, ở đâu, kỳ nào?",
-        suggestions=[specs[m]["label"]["vi"] for m in MAIN_METRICS],
+        say(
+            "Mình chưa hiểu rõ câu hỏi. Bạn nói rõ hơn giúp mình: số nào, ở đâu, kỳ nào?",
+            "I did not quite understand the question. Could you say which number, where "
+            "and which period?",
+        ),
+        suggestions=[name_of(specs[m]) for m in MAIN_METRICS],
     )
 
 
@@ -614,11 +647,15 @@ def confirm_filter(form: Form, answer: dict, dim: str, code: str) -> dict:
     """ "Câu hỏi nhắc tới Kênh hiện đại, nhưng mình chưa lọc theo đó. Bạn muốn xem kênh
     nào?" No number is shown: the one found would not be the one asked for."""
     spec = metric_list()["dimensions"][dim]
-    label = {**spec["members"], **spec.get("groups", {})}[code]["label"]["vi"]
+    label = name_of({**spec["members"], **spec.get("groups", {})}[code])
     with_it = question_text(form, filters={**form.filters, dim: code})
+    which = _lower(name_of(spec))
     out = _plain(
-        f"Câu hỏi nhắc tới {label}, nhưng mình chưa lọc theo đó. "
-        f"Bạn muốn xem {_lower(spec['label']['vi'])} nào?",
+        say(
+            f"Câu hỏi nhắc tới {label}, nhưng mình chưa lọc theo đó. Bạn muốn xem {which} nào?",
+            f"The question mentions {label}, but I have not filtered on it. "
+            f"Which {which} would you like?",
+        ),
         suggestions=[with_it, question_text(form)],
     )
     out["understood"] = answer.get("understood")
@@ -627,6 +664,7 @@ def confirm_filter(form: Form, answer: dict, dim: str, code: str) -> dict:
 
 
 LATEST_DAY_SAID = "Mình lấy ngày mới nhất có số liệu. "
+LATEST_DAY_SAID_EN = "I used the latest day with data. "
 UNIT_NAMES = {"week": "tuần", "day": "ngày"}
 
 
@@ -638,7 +676,10 @@ def say_unit_breakdown_missing(text: str, answer: dict) -> dict:
         return answer
     out = dict(answer)
     out["text"] = (
-        f"Mình chưa tách được theo từng {UNIT_NAMES[unit]}, nên đây là số của cả kỳ. "
+        say(
+            f"Mình chưa tách được theo từng {UNIT_NAMES[unit]}, nên đây là số của cả kỳ. ",
+            f"I can't break this down by {unit} yet, so this is the figure for the whole period. ",
+        )
         + answer["text"]
     )
     return out
@@ -674,27 +715,39 @@ def _premise(form: Form, lookups: list) -> str:
     wrong = [(x, d) for x, d in moves if d != form.claimed]
     if not wrong:
         return ""
-    said = {"up": "tăng", "down": "giảm"}
+    said = {"up": say("tăng", "up"), "down": say("giảm", "down")}
     label = _lower(lookups[0].label)
+    claimed, found = said[form.claimed], said[wrong[0][1]]
     if len(wrong) == len(moves):
-        return f"Thực ra {label} {said[wrong[0][1]]}, không phải {said[form.claimed]}. "
+        return say(
+            f"Thực ra {label} {found}, không phải {claimed}. ",
+            f"Actually {label} went {found}, not {claimed}. ",
+        )
     right = next(x for x, d in moves if d == form.claimed)
-    return (
-        f"Còn tùy so với kỳ nào: {label} {said[form.claimed]} so với "
-        f"{_lower(_compare_name(right))}, nhưng {said[wrong[0][1]]} so với "
-        f"{_lower(_compare_name(wrong[0][0]))}. "
+    with_right, with_wrong = _lower(_compare_name(right)), _lower(_compare_name(wrong[0][0]))
+    return say(
+        f"Còn tùy so với kỳ nào: {label} {claimed} so với {with_right}, nhưng {found} so với "
+        f"{with_wrong}. ",
+        f"It depends on the comparison: {label} went {claimed} vs {with_right}, but {found} "
+        f"vs {with_wrong}. ",
     )
 
 
 def _compare_name(lookup) -> str:
-    return metric_list()["periods"]["compare"][lookup.compare]["label"]["vi"]
+    return name_of(metric_list()["periods"]["compare"][lookup.compare])
 
 
 def _why_note(metric: str) -> str:
     if metric_list()["metrics"][metric].get("drivers"):
         # Stand-in until explain_change exists (work item C2, ADR 0006).
-        return "Phần tách nguyên nhân (số điểm bán mua, sức bán, giá) chưa có trong bản này."
-    return "Dữ liệu không tách được nguyên nhân của số này, nên mình chỉ cho xem số liệu."
+        return say(
+            "Phần tách nguyên nhân (số điểm bán mua, sức bán, giá) chưa có trong bản này.",
+            "The cause split (buying outlets, rate of sale, price) is not in this version yet.",
+        )
+    return say(
+        "Dữ liệu không tách được nguyên nhân của số này, nên mình chỉ cho xem số liệu.",
+        "The data cannot split the cause of this number, so I only show the figures.",
+    )
 
 
 def _combine(answers: list[dict]) -> dict:
@@ -708,7 +761,7 @@ def _combine(answers: list[dict]) -> dict:
     out["chart"] = None
     columns = list(answers[0]["table"]["columns"])
     if len(columns) > 3:
-        columns[3] = "Thay đổi"
+        columns[3] = say("Thay đổi", "Change")
     out["table"] = {"columns": columns, "rows": [r for a in answers for r in a["table"]["rows"]]}
     out["sources"] = []
     for a in answers:
@@ -717,7 +770,7 @@ def _combine(answers: list[dict]) -> dict:
 
 
 def _speech(text: str) -> str:
-    return text.replace("%", " phần trăm").replace("  ", " ")
+    return text.replace("%", say(" phần trăm", " percent")).replace("  ", " ")
 
 
 def _period(p: str | None) -> Period | str | None:
@@ -743,10 +796,11 @@ def form_period(form: Form) -> Period | str | None:
 
 def _period_words(p: str) -> str:
     if p[:4].isdigit():
-        return _lower(_period(p).label())
+        return _mid(_period(p).label())
     if p.startswith("last_") and p.endswith("_months"):  # "last_3_months"
-        return f"{p.split('_')[1]} tháng gần nhất"
-    return metric_list()["periods"]["words"][p]["synonyms"][0]
+        return say(f"{p.split('_')[1]} tháng gần nhất", p.replace("_", " "))
+    # In English the word is its own key: "last_week" is "last week".
+    return say(metric_list()["periods"]["words"][p]["synonyms"][0], p.replace("_", " "))
 
 
 def _lower(s: str) -> str:
