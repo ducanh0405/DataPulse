@@ -589,3 +589,32 @@ def test_so_voi_thang_truoc_changes_the_comparison_not_the_period(bot):
     assert b["text"].startswith("Doanh số, Tháng 10/2026:")
     c = bot.ask("còn tháng 8?", a["conversation_id"], Form(follow_up=True, period="2026-08"))
     assert "Tháng 8/2026" in c["text"]  # a period on its own is still a new period
+
+
+def test_the_scorer_calls_a_miss_a_harness_gap_only_when_the_right_form_misses_too():
+    """The scorer replays every question with its expected form and no model. Only the
+    known bugs and the questions Ask cannot answer yet may miss on that replay, so a
+    "harness gap" in a report is a real one."""
+    from scripts.eval_ask import HARNESS_GAP, MODEL_MISREAD, cause, replay
+
+    replayed = replay(ITEMS)
+    missed = {k for k, v in replayed.items() if v}
+    allowed = set(KNOWN_BUGS) | {q["id"] for q in ITEMS if "unsupported" in q["expected"]}
+    assert missed <= allowed
+    assert set(KNOWN_BUGS) <= missed  # when a known bug is fixed, drop it from KNOWN_BUGS
+    e = {"kind": "answer"}
+    assert cause(e, [], []) == ""
+    assert cause(e, ["metric: ..."], []) == MODEL_MISREAD
+    assert cause(e, ["metric: ..."], ["metric: ..."]) == HARNESS_GAP
+
+
+def test_the_scorer_tells_a_wrong_number_from_a_safe_miss():
+    from scripts.eval_ask import SAFE_MISS, WRONG_SHOWN, effect
+
+    shown = {"result": {"lookups": [{}]}}
+    none = {"result": {"lookups": []}}
+    assert effect([], {"status": "answered"}, shown) == ""
+    assert effect(["period: ..."], {"status": "answered"}, shown) == WRONG_SHOWN
+    asked = {"status": "answered", "clarify": {"ask_for": ["period"]}}
+    assert effect(["status: ..."], asked, shown) == SAFE_MISS
+    assert effect(["refusal: ..."], {"status": "refused"}, none) == SAFE_MISS

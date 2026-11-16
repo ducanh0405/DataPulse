@@ -1,0 +1,47 @@
+# Plan: improve the harness, not the model
+
+16/11/2026. A plan only: each step waits for Bảo's OK. ALL DATA IS SYNTHETIC.
+
+## Why this direction
+
+Gemini (`gemini-3.1-flash-lite`) is only for the demo; the product is proposed on an Azure
+model, not chosen yet. So the work goes where it survives a model change:
+
+- **The harness and the lookups** (code): periods, comparisons, filters, the checks on the
+  question text, the answer sentences, the number checks. Same for every model.
+- **The model** fills a form. Its prompt is kept small and plain; we do not tune wording
+  to Gemini's habits.
+
+Two numbers tell them apart (`scripts/eval_ask.py`, since 16/11):
+
+| Number | What it rates | Depends on the model |
+|---|---|---|
+| Replay: every question with the right form, no model, no requests | Harness and lookups | No |
+| Live score: the real model reads the question | The whole chain | Yes |
+
+Each live miss is labelled **harness gap** (the replay misses too: our code) or **model
+misread** (the replay is right: the model filled the form wrong and no code check caught
+it). A model misread is still worth a code check on the question text when one can catch
+it, because that check works for any model. A live score is quoted with its model's name,
+never as the product's score.
+
+## Steps, in order
+
+| # | Step | Kind | Depends on the model |
+|---|---|---|---|
+| 1 | Honest score on h11–h20 with causes: done 16/11 on `gemini-3.5-flash-lite`, 5/10, 2 wrong numbers shown (both harness gaps). No 3.1 run now: the model comparison is made at the end (step 7), Bảo 16/11 | Measure | Score yes, causes no |
+| 2 | Fix known harness gaps: h16/h17 household quarter "so với quý trước" compared with August instead of Q2; h15 asks back a region the question named | Harness | No |
+| 3 | q06 rule: a level metric (stock, days of stock, distribution) with no time means the latest day, and the answer says so (approved) | Harness | No |
+| 4 | More code checks on the question text, like the period-word check: a metric, region, channel or product in the form must be said in the question (or carried from the previous turn); "A so vs B" between two metrics is two metrics, not a period comparison (h12) | Harness | No: catches misreads from any model |
+| 5 | Company documents (`kb/`) into Ask: the whole document in the prompt, the answer names it (q29, q32) | Harness + prompt | Little |
+| 6 | English E1–E3 (`plan-english.md`): language recognised by code, all wording in vi and en, English time patterns in the checks | Harness | E1, E2 no; E3 a little |
+| 7 | Show it fits Azure **without an Azure key** (we may never get one, Bảo 16/11): (a) the replay score, which needs no model; (b) at the end, once the harness is good: a fresh set no fix has seen (kept unseen until then) scored on two or more different models with no change between, showing the harness gaps are the same and the checks catch each model's misreads; (c) a short note that the model is only asked for one JSON form, which Azure's models can return. If a key comes, add one file next to `app/llm.py` and run every set once | Evidence | That is the point |
+
+Waiting on others, not in this plan: the "why" split (C2, ADR 0006, Đức Anh); a breakdown by
+week (h11, needs Bảo's OK); the brand plan and the region list (Bảo and Đức Anh).
+
+## Unknown
+
+Which Azure model, and whether Nestlé approves it for real data: unknown. Ask Đức Anh or
+Nestlé. Azure offers OpenAI models with structured output like the one we use, so the
+form should carry over; that is to be checked on the real model, not assumed.

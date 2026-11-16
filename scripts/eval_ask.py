@@ -5,9 +5,20 @@ harness, and compares what Ask understood with the question's `expected` part. A
 is sent in the same conversation as the question it follows. Writes a report to
 tests/eval/results/ and prints the score.
 
+Each miss gets a cause. Every question is also replayed with the form the model should
+have filled in (`expected`), with no model call. If that replay misses too, the miss is a
+"harness gap": our code gets it wrong whatever model reads the question. If the replay is
+right, it is a "model misread": the model filled the form wrong and no code check caught
+it. A question marked `unsupported` is a harness gap.
+
+Each miss also gets an effect: "wrong number shown" when Ask showed a number that is not the
+one asked for, "safe miss" when it asked back, confirmed or refused instead of answering.
+`--model` scores another model without changing config/demo.toml.
+
     uv run python scripts/eval_ask.py              # all questions
     uv run python scripts/eval_ask.py q01 q02      # some of them
     uv run python scripts/eval_ask.py --file tests/eval/holdout_questions.yaml
+    uv run python scripts/eval_ask.py --model gemini-3.5-flash-lite h11 h12
 
 ALL DATA IS SYNTHETIC. Uses the model in config/demo.toml and the key in .env.
 """
@@ -42,11 +53,19 @@ def main(args: list[str]) -> int:
         i = args.index("--file")
         path = ROOT / args[i + 1]
         args = args[:i] + args[i + 2 :]
+    if "--model" in args:
+        i = args.index("--model")
+        use_model(args[i + 1])
+        args = args[:i] + args[i + 2 :]
     only = args
     items = yaml.safe_load(path.read_text(encoding="utf-8"))
     if only:
         wanted = set(only) | {q["follows"] for q in items if q["id"] in only and q["follows"]}
         items = [q for q in items if q["id"] in wanted]
+    for q in items:
+        if "expected" not in q:
+            raise SystemExit(f"{q['id']} has no expected part: write it before scoring")
+    replayed = replay(items)
     log_dir = Path(tempfile.mkdtemp(prefix="eval_ask_"))
     bot = Assistant(log_dir=log_dir)
     conversation: dict[str, str] = {}  # question id -> conversation id
@@ -56,17 +75,90 @@ def main(args: list[str]) -> int:
         answer = bot.ask(q["text"], cid)
         conversation[q["id"]] = answer["conversation_id"]
         record = audit.read(log_dir)[-1]
-        if "expected" not in q:
-            raise SystemExit(f"{q['id']} has no expected part: write it before scoring")
         misses = score(q["expected"], answer, record, bot.store)
-        rows.append((q, answer, record, misses))
+        why = cause(q["expected"], misses, replayed[q["id"]])
+        rows.append((q, answer, record, misses, why, effect(misses, answer, record)))
         mark = "ok  " if not misses else "MISS"
-        print(f"{mark} {q['id']}  {q['text'][:60]}")
+        print(f"{mark} {q['id']}  {q['text'][:60]}" + (f"  [{why}]" if why else ""))
         time.sleep(PAUSE_SECONDS)
     path = report(rows, path)
     passed = sum(1 for r in rows if not r[3])
     print(f"\n{passed}/{len(rows)} right. Report: {path.relative_to(ROOT)}")
     return 0
+
+
+# -- cause of a miss -------------------------------------------------------------------
+
+HARNESS_GAP = "harness gap"
+MODEL_MISREAD = "model misread"
+
+
+def expected_form(e: dict) -> Form:
+    """The form the model should fill in for a question with expected part `e`."""
+    kind = {"ask_back": "answer"}.get(e["kind"], e["kind"])
+    # `compare` names the lookup that runs; with `also_compare` the question names no
+    # comparison, so the model leaves it empty and Ask runs both.
+    compare = None if e.get("also_compare") else e.get("compare")
+    filters = e.get("filters") or {}
+    return Form.from_dict({**e, "kind": kind, "compare": compare, "filters": filters})
+
+
+def replay(items: list[dict]) -> dict[str, list[str]]:
+    """Each question's misses when Ask gets the right form: no model call, no requests.
+    A follow-up is replayed in the same conversation as the question it follows."""
+    log_dir = Path(tempfile.mkdtemp(prefix="eval_replay_"))
+    bot = Assistant(log_dir=log_dir)
+    conversation: dict[str, str] = {}
+    out = {}
+    for q in items:
+        e = q["expected"]
+        cid = conversation.get(q["follows"]) if q["follows"] else None
+        try:
+            answer = bot.ask(q["text"], cid, form=expected_form(e))
+        except Exception as err:  # the harness itself fails on the right form
+            out[q["id"]] = [f"replay error: {type(err).__name__}: {err}"]
+            continue
+        conversation[q["id"]] = answer["conversation_id"]
+        out[q["id"]] = score(e, answer, audit.read(log_dir)[-1], bot.store)
+    return out
+
+
+def cause(e: dict, misses: list[str], replay_misses: list[str]) -> str:
+    """Why a question missed: our code (harness gap) or the model's reading of it."""
+    if not misses:
+        return ""
+    if "unsupported" in e or replay_misses:
+        return HARNESS_GAP
+    return MODEL_MISREAD
+
+
+WRONG_SHOWN = "wrong number shown"
+SAFE_MISS = "safe miss"
+
+
+def effect(misses: list[str], answer: dict, record: dict) -> str:
+    """What the user got from a miss: a number that is not the one asked for (the harmful
+    kind), or a question back, a confirmation or a refusal (annoying, not harmful)."""
+    if not misses:
+        return ""
+    shown = (
+        answer["status"] == "answered"
+        and not answer.get("clarify")
+        and bool(record["result"]["lookups"])
+    )
+    return WRONG_SHOWN if shown else SAFE_MISS
+
+
+def use_model(name: str) -> None:
+    """Score with model `name` instead of the one in config/demo.toml (the file is kept)."""
+    read = settings.config
+
+    def config() -> dict:
+        cfg = read()
+        cfg["llm"]["model"] = name
+        return cfg
+
+    settings.config = config
 
 
 # -- scoring ----------------------------------------------------------------------------
@@ -162,6 +254,10 @@ def report(rows: list, source: Path) -> Path:
     when = datetime.now(audit.TZ)
     path = RESULTS / f"{source.stem.split('_')[0]}-{when:%Y%m%d-%H%M%S}.md"
     passed = sum(1 for r in rows if not r[3])
+    gaps = sum(1 for r in rows if r[4] == HARNESS_GAP)
+    misreads = sum(1 for r in rows if r[4] == MODEL_MISREAD)
+    wrong = sum(1 for r in rows if r[5] == WRONG_SHOWN)
+    safe = sum(1 for r in rows if r[5] == SAFE_MISS)
     model = settings.config()["llm"]["model"]
     lines = [
         f"# Ask score, {when:%d/%m/%Y %H:%M}",
@@ -171,16 +267,27 @@ def report(rows: list, source: Path) -> Path:
         f"- Questions: `{source.relative_to(ROOT)}`",
         f"- Model: `{model}`",
         f"- Right: **{passed} of {len(rows)}**",
+        f"- Misses by cause: {gaps} {HARNESS_GAP}, {misreads} {MODEL_MISREAD}",
+        f"- Misses by effect: **{wrong} {WRONG_SHOWN}**, {safe} {SAFE_MISS}",
         "",
-        "| Id | Question | Result | What differs |",
-        "|---|---|---|---|",
+        f"Cause: each question is replayed with the right form and no model. **{HARNESS_GAP}**:"
+        " the replay misses too, so our code is wrong whatever the model; fix it in the code."
+        f" **{MODEL_MISREAD}**: the replay is right, so the model filled the form wrong and no"
+        " code check caught it; a new check on the question text may still catch it, which"
+        " also does not depend on the model.",
+        "",
+        f"Effect: **{WRONG_SHOWN}**: Ask showed a number that is not the one asked for."
+        f" **{SAFE_MISS}**: Ask asked back, confirmed the period or refused instead.",
+        "",
+        "| Id | Question | Result | Cause | Effect | What differs |",
+        "|---|---|---|---|---|---|",
     ]
-    for q, _answer, _, misses in rows:
+    for q, _answer, _, misses, why, hurt in rows:
         result = "ok" if not misses else "miss"
         diff = "<br>".join(m.replace("|", "\\|") for m in misses)
-        lines.append(f"| {q['id']} | {q['text']} | {result} | {diff} |")
+        lines.append(f"| {q['id']} | {q['text']} | {result} | {why} | {hurt} | {diff} |")
     lines += ["", "## Answers as shown", ""]
-    for q, answer, _, _ in rows:
+    for q, answer, *_ in rows:
         lines.append(f"- **{q['id']}** {q['text']}  \n  → {answer['text']}")
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return path
