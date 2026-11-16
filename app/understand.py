@@ -186,7 +186,7 @@ def schema(run_date: date) -> dict:
         "by": one_of(
             ["region", "channel", "segment", "sku", "brand", "area", "panel_segment", "month"]
         ),
-        "refusal": one_of(list(refusal_table()["kinds"])),
+        "refusal": one_of([k for k in refusal_table()["kinds"] if k != "no_document"]),
         "claimed": one_of(["up", "down", "either"]),
         "cutoff_on": one_of(["value", "rise", "fall"]),
         "cutoff_op": one_of(["below", "above"]),
@@ -312,7 +312,7 @@ def _dimension_lines(ml: dict) -> list[str]:
 def _refusal_lines() -> list[str]:
     out = []
     for kind, r in refusal_table()["kinds"].items():
-        if kind in ("weak_evidence", "service_unavailable"):
+        if kind in ("weak_evidence", "service_unavailable", "no_document"):
             continue  # decided by code, never by the model
         examples = "; ".join(r.get("examples", []))
         out.append(f"- {kind}: {r['why']['en']}" + (f" e.g. {examples}" if examples else ""))

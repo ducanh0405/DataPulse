@@ -424,7 +424,7 @@
   who: Trade Marketing
   note: "Answered from the promotion calendar, not from sales data."
   expected: {says: 'trả lời từ lịch khuyến mãi (tài liệu ví dụ), ghi tên tài liệu', kind: document, document: promotion
-      calendar, needs: 'C7, not built yet'}
+      calendar}
 
 - id: q30
   text: "ROS tuần rồi tăng hay giảm em"
@@ -459,4 +459,4 @@
   who: Sales Director
   note: "Answered from the metric definitions document."
   expected: {says: 'trả lời từ định nghĩa chỉ số: sức bán = sản lượng chia cho lượt điểm bán có mua, không
-      phải điểm bán hoạt động', kind: document, document: metric definitions, needs: 'C7, not built yet'}
+      phải điểm bán hoạt động', kind: document, document: metric definitions}

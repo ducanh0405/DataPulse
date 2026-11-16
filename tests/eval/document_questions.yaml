@@ -1,0 +1,124 @@
+# Fresh document questions for the honest score. ALL DATA AND DOCUMENTS ARE SYNTHETIC.
+#
+# Rules are in document_prompt.md: generated in a separate chat, pasted as generated,
+# `expected` written before the first score, no code, prompt, config or kb/ change before
+# it, the first score is the one kept. Questions pasted by Bảo 16/11/2026, as generated.
+# `expected` written 16/11 before any score. `section` is the section the answer must quote
+# (any of the list); the scorer checks only the document, so sections are checked by hand
+# from the report and both numbers are given.
+
+- id: d01
+  text: "hien tai MT con promo nao dang chay ko, het ngay nao vay"
+  type: document
+  follows: null
+  who: ASM
+  note: "Promotion calendar: promotions on MT still running on today's date (12/11/2026) and their end dates. No diacritics; 'hien tai' must be resolved against the scenario's today."
+  expected:
+    says: 'trích lịch khuyến mãi: tháng 11/2026 chỉ có ngày đôi 11/11 trên sàn, không có chương trình kênh hiện đại
+      đang chạy ngày 12/11 (P108 hết 04/11, nằm ở mục tháng 10)'
+    kind: document
+    document: promotion calendar
+    section: ["Tháng 11/2026", "Tháng 10/2026"]
+- id: d02
+  text: "Miền Tây kênh TT năm nay có đợt mua tặng nào cho bột gói ko, chạy từ khi nào tới khi nào"
+  type: document
+  follows: null
+  who: trade marketing
+  note: "Promotion calendar: filter by kind (buy-and-get-free), channel TT, region Miền Tây, product bột gói 22 g, whole year. User says 'mua tặng', not the document's wording."
+  expected:
+    says: 'các đợt mua kèm tặng cho sữa bột ở kênh truyền thống có Miền Tây trong năm 2026: P076 (06–15/01), P083
+      (11–17/03), P099 (18–27/08), đều toàn quốc. Ask chưa làm được: chỉ trích một mục (một tháng), không lọc
+      dòng qua nhiều tháng'
+    kind: document
+    unsupported: rows picked across several months of the calendar (Ask quotes one section)
+    document: promotion calendar
+- id: d03
+  text: "12/12 sắp tới sàn có chạy deal gì cho Milo ko hay 11/11 là đợt cuối r"
+  type: document
+  follows: null
+  who: brand manager
+  note: "Promotion calendar, time not covered: the calendar stops in mid-November 2026, so it must say December is not in the document rather than invent a 12/12 sale or claim there is none. It may quote the 11/11 entry."
+  expected:
+    says: 'trích phần mở đầu lịch khuyến mãi: lịch ghi đến hết 11/11/2026, sau ngày đó chưa có chương trình nào
+      trong lịch; không bịa đợt 12/12'
+    kind: document
+    document: promotion calendar
+    section: ["Lịch khuyến mãi Milo 2026"]
+- id: d04
+  text: "ROS tính sao vậy em, chia cho outlet có hàng hay chia hết tất cả điểm bán"
+  type: document
+  follows: null
+  who: RSM
+  note: "Metric definitions: how rate of sale is calculated and what the denominator is. Spoken register."
+  expected:
+    says: 'trích định nghĩa: sản lượng chia cho lượt điểm bán có mua hàng'
+    kind: document
+    document: metric definitions
+    section: ["Sản lượng mỗi lượt điểm bán"]
+- id: d05
+  text: "còn độ phủ thì sao, khác gì cái % điểm bán có hàng, nghe na ná nhau quá"
+  type: document
+  follows: d04
+  who: RSM
+  note: "Metric definitions, follow-up: difference between active outlets (độ phủ) and % of outlets with the product. Needs two definitions, not one."
+  expected:
+    says: 'trích một trong hai định nghĩa (độ phủ điểm bán; tỷ lệ điểm bán có hàng) và nêu tên mục kia ở "Xem thêm"'
+    kind: document
+    document: metric definitions
+    section: ["Độ phủ điểm bán", "Tỷ lệ điểm bán có hàng"]
+    see_also: the other of the two
+- id: d06
+  text: "share tu 30% len 32% thi ghi la tang 2% hay tang 2 diem, ben minh quy uoc sao"
+  type: document
+  follows: null
+  who: brand manager
+  note: "Metric definitions, general convention: how a change in a percentage is stated (points vs percent). No diacritics; the number in the question is an example, not a data request."
+  expected:
+    says: 'trích quy ước chung: thay đổi của một số phần trăm được nói bằng điểm phần trăm; không tra số thị phần'
+    kind: document
+    document: metric definitions
+    section: ["Quy ước chung"]
+- id: d07
+  text: "ờ cho hỏi xíu, tuần này so cùng kỳ là so với tuần nào năm ngoái, mà tuần mình tính từ thứ 2 hay CN ta"
+  type: document
+  follows: null
+  who: sales director
+  note: "Metric definitions, general conventions: how a week is counted and how 'this week' is matched to the same period last year. Two conventions in one question, spoken fillers."
+  expected:
+    says: 'trích quy ước chung: tuần từ thứ Hai đến Chủ nhật; cùng kỳ năm trước lùi 364 ngày, cùng thứ trong tuần'
+    kind: document
+    document: metric definitions
+    section: ["Quy ước chung"]
+- id: d08
+  text: "target sales Q4 Miền Trung dc giao bao nhiêu vậy, đang đạt mấy % rồi"
+  type: refuse
+  follows: null
+  who: RSM
+  note: "Needs the brand plan (targets), which the assistant does not have. Must not make up a target or an achievement %; the second half depends on the missing target too."
+  expected: {says: 'từ chối: không có chỉ tiêu (kế hoạch thương hiệu chưa có); không bịa chỉ tiêu hay % đạt. Nói
+      "không tìm thấy trong tài liệu" (no_document) cũng là từ chối đúng ý, nhưng máy chấm tính là trượt', kind: refuse,
+    refusal: forecast}
+- id: d09
+  text: "Miền Bắc ngoài HN gồm mấy tỉnh, NPP nào phụ trách tỉnh nào cho xin list vs"
+  type: refuse
+  follows: null
+  who: sales director
+  note: "Sounds like the region convention in the metric definitions, but asks for provinces and distributors per region, a list the assistant does not have. Must not answer with the miền Bắc region grouping as if it were the province list."
+  expected: {says: 'từ chối: không có danh sách tỉnh hay nhà phân phối; không trả lời bằng quy ước vùng Miền Bắc.
+      Nói "không tìm thấy trong tài liệu" (no_document) cũng là từ chối đúng ý, nhưng máy chấm tính là trượt',
+    kind: refuse, refusal: finer_than_data}
+- id: d10
+  text: "đợt sale 10/10 vừa rồi eCom bán dc bao nhiêu hộp 180ml, ROS có hơn đợt 9/9 ko"
+  type: answer
+  follows: null
+  who: trade marketing
+  note: "Trap: mentions promotions and a defined metric (ROS) but asks for sales numbers from the data (units and ROS, eCommerce, hộp 180 ml, two periods). No document needed; must not quote the calendar or the ROS definition instead of answering."
+  expected:
+    says: 'sản lượng và sức bán · Milo hộp 180 ml · thương mại điện tử · ngày 10/10/2026, so với ngày 09/09/2026;
+      không trích tài liệu. Ask chưa làm được: so một ngày được nêu với một ngày được nêu khác'
+    kind: answer
+    unsupported: one named day compared with another named day (10/10 against 9/9)
+    metric: [volume, rate_of_sale]
+    date_from: "2026-10-10"
+    date_to: "2026-10-10"
+    filters: {channel: eCommerce, sku: RTD-180}

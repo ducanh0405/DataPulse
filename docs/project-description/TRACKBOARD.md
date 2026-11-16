@@ -138,7 +138,7 @@ The rows below are what the morning check has to deliver, taken from the agreed 
 | C4 | Refusals with a reason: outside the project's data, unknown metric or filter, weak evidence | Steps "Refuse"; F12 | Bảo | 0.25 | Done for the demo: refusals in three parts from `config/refusals.yaml` (new kind `not_measured`), questions back with `clarify` (ADR 0007 item 7), the closest question offered first, `service_unavailable` when the model is down |
 | C5 | Chart rules written in code: line over time, bars by category, waterfall for causes, one big number | Step "Answer"; F8 | Bảo | 0.5 | In progress: `number` and `bar_h` in `app/charts.py`; `line` and `waterfall` not started |
 | C6 | Chat screen: what was understood, the answer, table, chart, source | Step "Answer"; F7 | Bảo | 0.5 | Not started |
-| C7 | Fictional company documents (brand plan, promotion calendar, region list, metric definitions) and questions about them, answered with the document name | F9; DataPulse `dac-ta-du-lieu-demo.md` §6 | Bảo | 0.5 | Not started |
+| C7 | Fictional company documents (brand plan, promotion calendar, region list, metric definitions) and questions about them, answered with the document name | F9; DataPulse `dac-ta-du-lieu-demo.md` §6 | Bảo | 0.5 | In progress (16 Nov): two documents in `kb/` (promotion calendar, metric definitions); search by section in plain code (`app/docs.py`), the best section quoted word for word with its name (`app/doc_answer.py`). Not written: brand plan, region list. Not scored yet on fresh document questions |
 | C8 | On-demand report, such as a weekly page for one region | F11 | Bảo | 0.5 | Optional; first to be cut |
 
 #### Bảo's plan for Ask (the order Part C is built in)
@@ -154,7 +154,7 @@ Agreed with Bảo, 15 Nov. One step at a time; each step is explained, then done
 | 4 | Harness: the model fills a form, code checks it, runs the lookup, answers, asks back or refuses; audit log | C3, C4, A4 | Done for the demo: `app/assistant.py`, `app/understand.py`, `app/llm.py`, `app/audit.py` |
 | 5 | Score and fix | — | 32 of 32 on the first set after fixes (flattering). Honest score on 10 fresh questions: **5 of 10** (15 Nov, `tests/eval/results/holdout-20261115-1952.md`); 2 of the 5 misses showed a wrong number. Fixes in `tests/eval/fix_plan_holdout.md`: 1 (time check), 2 (named dates), 3 (no guessing), 4 (keep the turn), 5 (several values named) 5b (wording of rows) all 10 done 15 Nov, plus 5b (wording of rows) and 5c (changes from the figures as shown). Next: 10 more fresh questions for a new honest score (D-c) |
 | 6 | Voice trial | D1, D2 | Not started |
-| 7 | Company documents | C7 | Not started |
+| 7 | Company documents | C7 | In progress: search and quoting built 16 Nov; fresh questions and a score next |
 
 Also needed for the demo, after step 5: the chat screen (C6) and the chart rules still missing (C5). C2 ("why" split) waits for Đức Anh's answer on ADR 0006; until then Ask shows the numbers and says the split is not built yet.
 

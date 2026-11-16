@@ -30,6 +30,7 @@ import yaml
 from app import audit, llm
 from app.answer import add_comparison, cutoff_sentence, shown_lookup, to_answer
 from app.answer import audit as lookup_audit
+from app.doc_answer import document_answer, document_titles
 from app.periods import (
     Period,
     _plain_text,
@@ -119,7 +120,7 @@ class Assistant:
         place = place_named(text)
         if place and form.kind != "refuse":  # h19: finer than the data, whatever the model read
             form = replace(form, kind="refuse", refusal="finer_than_data")
-        answer, lookups, error, keep = self._run(form)
+        answer, lookups, error, keep = self._run(form, text)
         if place:
             error = error or f"place check: the question names {place!r}"
         if lookups and answer["status"] == "answered":
@@ -165,6 +166,7 @@ class Assistant:
                     "status": answer["status"],
                     "text": answer["text"],
                     "lookups": [lookup_audit(x) for x in lookups],
+                    "sources": answer["sources"],
                     "error": error,
                 },
                 "passed_gate": answer["status"] == "answered",
@@ -180,7 +182,7 @@ class Assistant:
 
     # -- run ----------------------------------------------------------------------------
 
-    def _run(self, form: Form) -> tuple[dict, list, str | None, bool]:
+    def _run(self, form: Form, text: str = "") -> tuple[dict, list, str | None, bool]:
         """The answer, the lookups behind it, an error for the log, and whether the turn
         is kept as conversation state."""
         if form.kind == "refuse" and form.refusal in DATA_DECIDES and form.metric:
@@ -188,13 +190,11 @@ class Assistant:
         if form.kind == "refuse":
             return refusal(form.refusal or "outside_project", form), [], None, False
         if form.kind == "document":
-            # Company documents are work item C7.
-            return (
-                _plain("Phần trả lời từ tài liệu công ty chưa có trong bản này."),
-                [],
-                None,
-                False,
-            )
+            # Quoted from the documents by code (C7); nothing found is said, not guessed.
+            found = document_answer(text)
+            if found is None:
+                return refusal("no_document", form, have=document_titles()), [], None, False
+            return found, [], None, False
         # Something the question does not say is asked for, never guessed; the turn is
         # kept so the reply fills it in (fixes 3 and 4 after the honest score).
         if not form.metric:
@@ -460,6 +460,7 @@ def refusal(
     form: Form,
     latest: Period | None = None,
     not_measured: NotMeasured | None = None,
+    have: list[str] | None = None,
 ) -> dict:
     """A refusal in three parts, all from config/refusals.yaml: why not, the closest thing
     it can show (tappable), and where the information might be."""
@@ -467,6 +468,8 @@ def refusal(
     spec = table["kinds"][kind]
     why = spec["why"]["vi"]
     offers: list[str] = []
+    if have:  # the documents Ask does have
+        why += f" Tài liệu mình có: {', '.join(have)}."
     if latest is not None:
         why += f" Số mới nhất là {_lower(latest.label())}."
         offers.append(question_text(form, period=f"{latest.start:%Y-%m}"))

@@ -64,8 +64,8 @@ def test_every_eval_question_gets_the_right_kind_of_answer(bot, q):
         assert a["status"] == "refused"
         assert a["refusal"]["kind"] == e["refusal"]
         assert a["refusal"]["suggestions"]
-    else:
-        assert a["status"] == "answered" and "chưa có trong bản này" in a["text"]
+    else:  # a document question: quoted from kb/, with the document named
+        assert a["status"] == "answered" and a["sources"][0]["kind"] == "doc"
 
 
 def test_follow_up_changes_only_what_it_names(bot):

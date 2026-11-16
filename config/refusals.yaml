@@ -146,6 +146,17 @@ kinds:
     look_in: null
     note: "Always shown with every driver's share in percent (DataPulse ADR 0006)."
 
+  no_document:
+    reason: no_data
+    why:
+      vi: "Mình không tìm thấy nội dung này trong tài liệu công ty mình có."
+      en: "I could not find this in the company documents I have."
+    offer:
+      vi: ["Tháng này có khuyến mãi gì?", "Thị phần tính thế nào?"]
+      en: ["Which promotions run this month?", "How is market share calculated?"]
+    look_in: null
+    note: "Decided by code (app/docs.py finds no section), never picked by the model."
+
   service_unavailable:
     reason: service_unavailable
     why:

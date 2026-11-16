@@ -10,6 +10,8 @@ The evaluation set for Ask: questions with the answer each one should get. A cha
 | `holdout_questions.yaml` | Those 10 questions, with their `expected` part written before the first score |
 | `english_prompt.md` | Prompt and rules for 10 fresh English questions, scored once for the first honest English number |
 | `english_questions.yaml` | Those English questions (empty until pasted) |
+| `document_prompt.md` | Prompt and rules for 10 fresh questions about the company documents, scored once for an honest number |
+| `document_questions.yaml` | Those document questions (empty until pasted) |
 | `fix_plan_holdout.md` | Why each of the 10 fresh questions missed, and the fixes in order, waiting for Bảo's OK |
 | `results/` | Score reports from `scripts/eval_ask.py`, one per run, named by date and time (to the second) |
 

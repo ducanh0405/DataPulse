@@ -45,6 +45,11 @@ from app.tools import metric_list, query_metric  # noqa: E402
 
 QUESTIONS = ROOT / "tests" / "eval" / "ask_questions.yaml"
 RESULTS = ROOT / "tests" / "eval" / "results"
+# The file a document question must be answered from, by the name its `expected` gives.
+DOCUMENT_FILES = {
+    "promotion calendar": "lich-khuyen-mai-2026.md",
+    "metric definitions": "dinh-nghia-chi-so.md",
+}
 PAUSE_SECONDS = 4.5  # stays under the free tier's requests per minute
 
 
@@ -186,6 +191,8 @@ def score(e: dict, answer: dict, record: dict, store) -> list[str]:
         return misses
     if e["kind"] == "document":
         check("kind", "document", form["kind"])
+        quoted = [s["name"] for s in answer.get("sources") or [] if s.get("kind") == "doc"]
+        check("document", DOCUMENT_FILES.get(e.get("document")), quoted[0] if quoted else None)
         return misses
     if e["kind"] == "ask_back":
         check("metric", e["metric"], form["metric"])

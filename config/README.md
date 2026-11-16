@@ -4,8 +4,8 @@ Settings that change between environments (demo, pilot), so switching provider i
 
 | File | What |
 |---|---|
-| `demo.toml` | Demo settings. Now: the language model (`[llm]`). Still to add: run date, λ, deviation thresholds, speech provider and voice. `app/settings.py` is the only code that reads it |
-| `refusals.yaml` | How Ask says no: each refusal kind with why, the closest offer and where to look; under `finer_than_data`, the province and city names that code refuses directly |
+| `demo.toml` | Demo settings. Now: the language model (`[llm]`) and the search over the company documents (`[docs]`: folder, how many sections, how much of the question a section must match, filler words). Still to add: run date, λ, deviation thresholds, speech provider and voice. `app/settings.py` is the only code that reads it |
+| `refusals.yaml` | How Ask says no: each refusal kind with why, the closest offer and where to look; under `finer_than_data`, the province and city names that code refuses directly; `no_document` is said by code when no document section matches |
 | `data_config.toml`, `incidents.toml` | Settings and planted incidents for the synthetic data generator |
 
 Secrets stay in `.env`.
