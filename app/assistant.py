@@ -17,6 +17,7 @@ Conversation state lives in memory (ADR 0004). Every question is written to the 
 from __future__ import annotations
 
 import copy
+import re
 import uuid
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field, fields, replace
@@ -31,6 +32,7 @@ from app.answer import add_comparison, cutoff_sentence, shown_lookup, to_answer
 from app.answer import audit as lookup_audit
 from app.periods import (
     Period,
+    _plain_text,
     compare_periods,
     date_span,
     month,
@@ -39,6 +41,7 @@ from app.periods import (
     span,
     time_matches,
     times_in,
+    unit_breakdown_asked,
 )
 from app.store import Store
 from app.tools import NeedsFilter, NotMeasured, Refused, metric_list, query_metric
@@ -113,9 +116,21 @@ class Assistant:
         form = self._comparison_is_not_a_new_period(previous, form)
         form, changed = merge(previous, form)
         form = tidy(form)
+        place = place_named(text)
+        if place and form.kind != "refuse":  # h19: finer than the data, whatever the model read
+            form = replace(form, kind="refuse", refusal="finer_than_data")
         answer, lookups, error, keep = self._run(form)
+        if place:
+            error = error or f"place check: the question names {place!r}"
         if lookups and answer["status"] == "answered":
             answer, error = self._check_time(text, form, lookups, answer, error)
+        if lookups and answer["status"] == "answered" and not answer.get("clarify"):
+            missing = filters_said_missing(text, form, rows={x.by for x in lookups})
+            if missing:
+                error = error or f"filter check: the question names {missing[0]}, not filtered"
+                answer = confirm_filter(form, answer, *missing[0])
+        if lookups and answer["status"] == "answered" and not answer.get("clarify"):
+            answer = say_unit_breakdown_missing(text, answer)
         error = error or model_error
 
         if answer.get("understood"):
@@ -186,6 +201,11 @@ class Assistant:
             return ask_for_metric(form), [], None, True
         metrics = form.metric if isinstance(form.metric, list) else [form.metric]
         specs = metric_list()["metrics"]
+        # A number read on one day (stock, days of stock, distribution) asked with no time
+        # is the latest day, and the answer says so (q06 rule, Bảo 16/11).
+        latest_day = form_period(form) is None and all("at" in specs[m]["calc"] for m in metrics)
+        if latest_day:
+            form = replace(form, period="yesterday")
         if form_period(form) is None and any(specs[m]["cadence"] != "monthly" for m in metrics):
             return ask_for_period(form), [], None, True
         try:
@@ -209,6 +229,8 @@ class Assistant:
             answer = add_comparison(answer, lookups[0], second)
             lookups.append(second)
         answer["text"] = _premise(form, lookups) + answer["text"]
+        if latest_day:
+            answer["text"] = LATEST_DAY_SAID + answer["text"]
         if form.cutoff and len(answers) == 1:
             answer["text"] += " " + cutoff_sentence(lookups[0], form.cutoff)
         if form.kind == "why":
@@ -366,6 +388,12 @@ def ask_back(e: NeedsFilter) -> dict:
     dims = metric_list()["dimensions"]
     names = [_lower(dims[d]["label"]["vi"]) for d in e.dims]
     label = metric_list()["metrics"][e.metric]["label"]["vi"]
+    if e.among:  # several were named, and they cannot all be shown here: pick one of them
+        members = dims[e.dims[0]]["members"]
+        text = f"{label} ở đây chỉ xem được một {names[0]} mỗi lần. Bạn muốn xem {names[0]} nào?"
+        answer = _plain(text, suggestions=[members[c]["label"]["vi"] for c in e.among])
+        answer["clarify"] = {"ask_for": e.dims}
+        return answer
     text = (
         f"{label} cần chọn một {' và một '.join(names)}. "
         f"Bạn muốn xem {', '.join(n + ' nào' for n in names)}?"
@@ -500,6 +528,111 @@ def _unclear() -> dict:
         "Mình chưa hiểu rõ câu hỏi. Bạn nói rõ hơn giúp mình: số nào, ở đâu, kỳ nào?",
         suggestions=[specs[m]["label"]["vi"] for m in MAIN_METRICS],
     )
+
+
+def place_named(text: str) -> str | None:
+    """A province or city the question names (the data stops at regions), or None."""
+    plain = " ".join(_plain_text(text).split())
+    for place in refusal_table()["kinds"]["finer_than_data"]["places"]:
+        if re.search(rf"\b{re.escape(_plain_text(place))}\b", plain):
+            return place
+    return None
+
+
+# -- check: what the question names is filtered -----------------------------------------
+
+SAID_DIMS = ("region", "channel", "segment", "sku", "area", "brand")
+
+
+def members_said(text: str) -> dict[str, set[str]]:
+    """The regions, channels, products, areas and brands the question names, by their
+    labels and synonyms in the metric list, longest first. Typed with accents, matching
+    keeps them ("sản lượng" is not "sàn"); typed without, one-word synonyms with accents
+    are skipped ("gần day" is not "dây")."""
+    low = text.lower()
+    plain = _plain_text(low) == low.replace("đ", "d")
+    norm = _plain_text if plain else str.lower
+    s = " " + " ".join(norm(low).split()) + " "
+    words = []
+    for dim in SAID_DIMS:
+        spec = metric_list()["dimensions"][dim]
+        for code, m in {**spec["members"], **spec.get("groups", {})}.items():
+            for w in [m["label"]["vi"], *m.get("synonyms", [])]:
+                if plain and " " not in w.strip() and _plain_text(w) != w.lower():
+                    continue
+                words.append((norm(w), dim, code))
+    out: dict[str, set[str]] = {}
+    for w, dim, code in sorted(set(words), key=lambda x: -len(x[0])):
+        pattern = rf"(?<!\w){re.escape(w)}(?:(?<=\d)(?:g|ml))?(?!\w)"  # "lon 400g"
+        if re.search(pattern, s):
+            out.setdefault(dim, set()).add(code)
+            s = re.sub(pattern, " ", s)
+    return out
+
+
+def filters_said_missing(text: str, form: Form, rows=frozenset()) -> list[tuple[str, str]]:
+    """What the question names but the form does not filter on, as (dimension, code).
+    Not counted: the breakdown's dimension and any the lookup gave rows for (`rows`; its
+    members are the rows, h07), a dimension the
+    metric does not take, brand Milo (the default), and the product line when a product
+    is named (the product fixes it)."""
+    names = form.metric if isinstance(form.metric, list) else [form.metric]
+    specs = metric_list()["metrics"]
+    allowed = {d for n in names for d in specs[n]["filters"]}
+    dims = metric_list()["dimensions"]
+    said = members_said(text)
+    missing = []
+    for dim, codes in said.items():
+        if dim == form.by or dim in rows or dim not in allowed:
+            continue
+        if dim == "brand" and codes == {"Milo"}:
+            continue
+        if dim == "segment" and ("sku" in said or form.filters.get("sku")):
+            continue
+        value = form.filters.get(dim)
+        have = set([value] if isinstance(value, str) else value or [])
+        groups = dims[dim].get("groups", {})
+        for g in list(have):  # a group stands for its members
+            have |= set(groups.get(g, {}).get("members", []))
+        for code in sorted(codes):
+            inside = set(groups.get(code, {}).get("members", []))
+            if code not in have and not (inside and inside <= have):
+                missing.append((dim, code))
+    return missing
+
+
+def confirm_filter(form: Form, answer: dict, dim: str, code: str) -> dict:
+    """ "Câu hỏi nhắc tới Kênh hiện đại, nhưng mình chưa lọc theo đó. Bạn muốn xem kênh
+    nào?" No number is shown: the one found would not be the one asked for."""
+    spec = metric_list()["dimensions"][dim]
+    label = {**spec["members"], **spec.get("groups", {})}[code]["label"]["vi"]
+    with_it = question_text(form, filters={**form.filters, dim: code})
+    out = _plain(
+        f"Câu hỏi nhắc tới {label}, nhưng mình chưa lọc theo đó. "
+        f"Bạn muốn xem {_lower(spec['label']['vi'])} nào?",
+        suggestions=[with_it, question_text(form)],
+    )
+    out["understood"] = answer.get("understood")
+    out["clarify"] = {"ask_for": [dim]}
+    return out
+
+
+LATEST_DAY_SAID = "Mình lấy ngày mới nhất có số liệu. "
+UNIT_NAMES = {"week": "tuần", "day": "ngày"}
+
+
+def say_unit_breakdown_missing(text: str, answer: dict) -> dict:
+    """h11: a breakdown by week or by day is not built. Ask says so first, then gives the
+    number for the whole period, instead of quietly dropping what was asked."""
+    unit = unit_breakdown_asked(text)
+    if unit is None:
+        return answer
+    out = dict(answer)
+    out["text"] = (
+        f"Mình chưa tách được theo từng {UNIT_NAMES[unit]}, nên đây là số của cả kỳ. "
+        + answer["text"]
+    )
+    return out
 
 
 def _plain(text: str, suggestions: list[str] | None = None) -> dict:

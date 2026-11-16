@@ -10,10 +10,7 @@ from tests.test_tools import RAW
 
 # Found while writing h11-h20's expected parts (16/11), left unfixed until their honest
 # score has run. Remove an entry when its bug is fixed.
-KNOWN_BUGS = {
-    "h16": "a household quarter 'so với quý trước' is compared with August, not Q2",
-    "h17": "same as h16",
-}
+KNOWN_BUGS: dict[str, str] = {}  # h16, h17 fixed 16/11 (quarter against quarter)
 
 pytestmark = pytest.mark.skipif(
     not (RAW / "sales_daily.csv").exists(),
@@ -526,6 +523,18 @@ def test_quarters_for_daily_household_and_share_numbers(bot):
     assert c["chart"]["categories"] == ["Tháng 7/2026", "Tháng 8/2026", "Tháng 9/2026"]
 
 
+def test_a_household_quarter_is_compared_with_the_quarter_before(bot):
+    """h16/h17: "Q3 so Q2" on a 12-week figure is September against June, not August."""
+    from app.assistant import Form
+
+    form = Form(
+        metric="spend_per_buyer", period="2026-Q3", compare="previous", filters={"area": "Rural"}
+    )
+    a = bot.ask("chi tiêu / người mua nông thôn Q3 so Q2", form=form)
+    assert "Bạn muốn xem kỳ nào?" not in a["text"]  # the time check finds Q2
+    assert a["text"].endswith("Quý 2/2026 được so bằng 12 tuần 08/04–30/06/2026.")
+
+
 def test_a_cut_off_picks_the_rows_that_pass_it(bot):
     from app.assistant import Form
 
@@ -618,3 +627,102 @@ def test_the_scorer_tells_a_wrong_number_from_a_safe_miss():
     asked = {"status": "answered", "clarify": {"ask_for": ["period"]}}
     assert effect(["status: ..."], asked, shown) == SAFE_MISS
     assert effect(["refusal: ..."], {"status": "refused"}, none) == SAFE_MISS
+
+
+def test_a_breakdown_by_week_is_said_to_be_missing_not_dropped(bot):
+    """h11: "theo tuần" cannot be given yet; Ask says so before the whole-period number."""
+    from app.assistant import Form
+
+    form = Form(
+        metric="net_price",
+        date_from="2026-10-12",
+        date_to="2026-11-08",
+        filters={"channel": "MT", "sku": "PWD-BAG285"},
+    )
+    a = bot.ask("giá TB bột bịch 285 MT, tuần 12/10 tới 8/11, theo tuần nha", form=form)
+    assert a["text"].startswith("Mình chưa tách được theo từng tuần, nên đây là số của cả kỳ. ")
+    b = bot.ask("giá TB bột bịch 285 MT, tuần 12/10 tới 8/11", form=form)
+    assert "chưa tách được" not in b["text"]
+
+
+def test_a_number_read_on_one_day_with_no_time_is_the_latest_day(bot):
+    """q06 rule (Bảo, 16/11): stock, days of stock and distribution asked with no time are
+    the latest day, and the answer says so. Other numbers still ask which period."""
+    from app.assistant import Form
+
+    form = Form(metric="numeric_distribution", filters={"channel": "TT", "sku": "RTD-180LS"})
+    a = bot.ask("hộp 180 ít đường TT bây h có mặt ở bn % điểm bán", form=form)
+    assert a["text"].startswith("Mình lấy ngày mới nhất có số liệu. ")
+    assert "12/11/2026" in a["text"]
+    b = bot.ask("doanh số miền tây", form=Form(metric="sales", filters={"region": "Mekong"}))
+    assert b["text"].endswith("Bạn muốn xem kỳ nào?")
+
+
+def test_a_province_in_the_question_is_refused_whatever_the_model_read(bot):
+    """h19: the data stops at regions. A named province or city is refused by code, even
+    when the model filled in an answer form."""
+    from app.assistant import Form, place_named
+
+    form = Form(metric="sales", period="last_week", filters={"sku": "RTD-180"})
+    a = bot.ask("sales hop 180 o Can Tho tuan roi sao a, NPP ben do bao ban cham", form=form)
+    assert a["status"] == "refused" and a["refusal"]["kind"] == "finer_than_data"
+    assert place_named("doanh số Miền Tây tuần rồi") is None
+    assert place_named("share TT Hà Nội T9") is None  # Hà Nội is a region of the data
+    assert place_named("đà nẵng tháng 10") == "Đà Nẵng"
+
+
+def test_several_brands_are_one_row_each_never_added_up(bot):
+    """Found 16/11 on h15: "milo vs đối thủ B" showed Milo's and B's share added up."""
+    from app.assistant import Form
+
+    one = dict(metric="value_share", period="2026-09", filters={"channel": "TT", "region": "HCMC"})
+    milo = bot.ask("x", form=Form(**one))
+    both = Form(**{**one, "filters": {**one["filters"], "brand": ["Milo", "Competitor B"]}})
+    a = bot.ask("thị phần milo vs đối thủ B TT HCM T9", form=both)
+    assert a["table"]["rows"] and {r[0] for r in a["table"]["rows"]} == {"Milo", "Đối thủ B"}
+    milo_row = next(r for r in a["table"]["rows"] if r[0] == "Milo")
+    assert f"{milo_row[1]:.1f}".replace(".", ",") + "%" in milo["text"]
+
+
+def test_rows_needed_twice_ask_to_pick_one_of_the_named(bot):
+    """h15: a share for "miền Nam" over Q3 for two brands cannot be shown at once. Ask has
+    the user pick one of what the question named, never a dimension it did not name."""
+    from app.assistant import Form
+
+    form = Form(
+        metric="volume_share",
+        period="2026-Q3",
+        filters={"channel": "TT", "region": "South", "segment": "Powder", "brand": ["Milo"]},
+    )
+    a = bot.ask("vol share milo TT miền nam bột Q3", form=form)
+    assert a["clarify"] == {"ask_for": ["region"]}
+    assert sorted(a["suggestions"]) == ["Miền Tây", "TP.HCM", "Đông Nam Bộ"]
+    form.filters = {**form.filters, "region": "HCMC", "brand": ["Milo", "Competitor B"]}
+    b = bot.ask("vol share milo vs B TT HCM bột Q3", form=form)
+    assert b["clarify"] == {"ask_for": ["brand"]}
+    assert sorted(b["suggestions"]) == ["Milo", "Đối thủ B"]
+
+
+def test_a_region_channel_or_product_the_question_names_must_be_filtered(bot):
+    """If the model drops or changes what the question names, Ask confirms instead of
+    showing a number for something else."""
+    from app.assistant import Form, members_said
+
+    dropped = Form(metric="sales", period="last_week", filters={"region": "Mekong"})
+    a = bot.ask("doanh số Milo MT miền Tây tuần rồi", form=dropped)
+    assert a["clarify"] and a["text"].startswith("Câu hỏi nhắc tới Kênh hiện đại")
+    assert "Doanh số Miền Tây Kênh hiện đại" in a["suggestions"][0]
+    changed = Form(metric="sales", period="last_week", filters={"region": "Hanoi"})
+    b = bot.ask("doanh số miền tây tuần rồi", form=changed)
+    assert b["text"].startswith("Câu hỏi nhắc tới Miền Tây")
+    right = Form(metric="sales", period="last_week", filters={"region": "Mekong"})
+    assert not bot.ask("doanh số miền tây tuần rồi", form=right).get("clarify")
+    # No false alarms: accents kept, a typed-plain "day", sizes written with units.
+    assert members_said("sản lượng tháng 9 cho anh") == {}
+    assert members_said("OOH HN lon 240 ROS 3 thang gan day") == {
+        "channel": {"OOH"},
+        "region": {"Hanoi"},
+        "sku": {"RTD-CAN240"},
+    }
+    assert members_said("số ngày tồn kho bột lon 400g")["sku"] == {"PWD-TIN400"}
+    assert members_said("ROS bot goi 22g mien bac ngoai HN")["region"] == {"North"}

@@ -219,3 +219,14 @@ def test_a_period_word_must_be_said_outside_a_comparison():
     assert not period_word_said("độ phủ tuần này so tuần trước", last_week)  # a comparison
     assert not period_word_said("doanh số vs tuần trước", last_week)
     assert not period_word_said("còn MT thì s, cùng kỳ năm ngoái nữa", last_week)  # h06
+
+
+def test_a_breakdown_by_a_time_unit_is_found_but_not_a_date():
+    from app.periods import unit_breakdown_asked
+
+    assert unit_breakdown_asked("giá TB MT tuần 12/10 tới 8/11, theo tuần nha") == "week"
+    assert unit_breakdown_asked("doanh so tung ngay tuan roi") == "day"
+    assert unit_breakdown_asked("sales by week last month") == "week"
+    assert unit_breakdown_asked("tồn kho theo ngày 12/11") is None
+    assert unit_breakdown_asked("sales theo tuần 45") is None
+    assert unit_breakdown_asked("doanh số tuần trước") is None

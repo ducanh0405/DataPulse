@@ -199,3 +199,18 @@ def test_a_period_word_the_question_does_not_say_is_dropped():
     assert understand("doanh số MT tuần rồi", None, RUN, made_up).period == "last_week"
     latest = lambda *_: blank(metric="days_of_cover", period="yesterday")  # noqa: E731
     assert understand("tồn kho miền Trung", None, RUN, latest).period == "yesterday"  # not checked
+
+
+def test_so_vs_between_two_numbers_is_not_a_comparison_of_time():
+    """h12: in "sell-in … so vs sales", "so vs" joins the two numbers."""
+    from app.understand import understand
+
+    def model(**kw):
+        return lambda *_: blank(
+            metric="sell_in", metric_2="sales", period="2026-10", compare="previous", **kw
+        )
+
+    h12 = "ờ sell-in T10 bôt lon 400 Miền Tây so vs sales ra thị trường thì lệch nhiều ko"
+    assert understand(h12, None, RUN, model(compare_named=True)).compare is None
+    f = understand("sell in vs sales T10 so vs T9", None, RUN, model(compare_named=True))
+    assert f.compare == "previous"

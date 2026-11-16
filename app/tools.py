@@ -48,12 +48,15 @@ def metric_list() -> dict:
 
 
 class NeedsFilter(Exception):  # noqa: N818 - it is a question back, not an error
-    """The metric needs one member of each of `dims` before it can be answered."""
+    """The metric needs one member of each of `dims` before it can be answered.
+    `among`: the question named several members of the dimension, and the answer cannot
+    show them all here (rows are already used), so the user picks one of those."""
 
-    def __init__(self, metric: str, dims: list[str]) -> None:
+    def __init__(self, metric: str, dims: list[str], among: list[str] | None = None) -> None:
         super().__init__(f"{metric} needs one member of each of {dims}")
         self.metric = metric
         self.dims = dims
+        self.among = among
 
 
 class NotMeasured(ValueError):
@@ -132,6 +135,12 @@ def query_metric(
     asked = _resolved(period, store)
     if asked.kind == "quarter" and spec["cadence"] == "monthly":
         if spec.get("rolling_weeks"):  # a 12-week household figure: the quarter's last month
+            # Compared with the compared quarter's last month: "Q3 so với Q2" is September
+            # against June, not against August.
+            before = [
+                periods.month(p.end.year, p.end.month)
+                for p in periods.compare_periods(asked, compare, store.tet_dates())
+            ]
             lk = _one_period(
                 metric,
                 spec,
@@ -140,6 +149,7 @@ def query_metric(
                 filters,
                 by,
                 store,
+                before=before,
             )
             lk.notes.append(f"quarter_as_rolling:{asked.start:%Y-%m}")
             return lk
@@ -149,8 +159,9 @@ def query_metric(
     return _one_period(metric, spec, period, compare, filters, by, store)
 
 
-def _one_period(metric, spec, period, compare, filters, by, store) -> Lookup:
-    """The lookup for one period taken as a whole (several months added up included)."""
+def _one_period(metric, spec, period, compare, filters, by, store, before=None) -> Lookup:
+    """The lookup for one period taken as a whole (several months added up included).
+    `before`: the periods to compare with, when not the ones `compare` gives for `period`."""
     source = spec["source"]
     calc = spec["calc"]
 
@@ -160,11 +171,17 @@ def _one_period(metric, spec, period, compare, filters, by, store) -> Lookup:
         notes += note
     else:
         period = _period(period, store.latest(source))
-    before = periods.compare_periods(period, compare, store.tet_dates())
+    if before is None:
+        before = periods.compare_periods(period, compare, store.tet_dates())
 
     if by is not None and by not in spec["filters"]:
         raise ValueError(f"{metric} cannot be broken down by {by!r}")
     codes, labels = _filters(spec, filters or {}, by)
+    # Several brands ("milo vs đối thủ B") are one row each, never added into one share.
+    if len(codes.get("brand", [])) > 1 and by != "brand":
+        if by is not None:
+            raise NeedsFilter(metric, ["brand"], among=codes["brand"])
+        by = "brand"
 
     # A dimension the metric may not be added up across must be one member, or the
     # answer is given per member and has no total. Rows across two dimensions would be
@@ -174,8 +191,8 @@ def _one_period(metric, spec, period, compare, filters, by, store) -> Lookup:
     if len(missing) > 1 or (missing and by is not None):
         # Never ask for a dimension the question named: it named several members of it.
         unnamed = [d for d in missing if d not in codes]
-        if not unnamed:
-            raise ValueError(f"rows across {missing} and {by}: too many to read")
+        if not unnamed:  # a group named ("miền Nam"): pick one of its members
+            raise NeedsFilter(metric, [missing[0]], among=codes[missing[0]])
         raise NeedsFilter(metric, unnamed)
     if missing:
         by, total_allowed = missing[0], False
@@ -257,7 +274,8 @@ def _by_month(metric, spec, span: Period, compare, filters, store) -> Lookup:
         raise Refused("no_data_for_period", metric)
     for _, lk in months:
         if lk.total is None:  # the month itself needs rows: two breakdowns, too many
-            raise NeedsFilter(metric, [lk.by])
+            named = lk.filters.get(lk.by, [])
+            raise NeedsFilter(metric, [lk.by], among=named if len(named) > 1 else None)
     first = months[0][1]
     adds_up = spec["cadence"] != "monthly" and "at" not in spec["calc"]
     total_lk = None

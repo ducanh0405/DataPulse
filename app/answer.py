@@ -282,10 +282,16 @@ def _text(lookup: Lookup, spec: dict, head: str, when: str, compare_name: str) -
             )
             weeks, name = spec["rolling_weeks"], q.label().split(" (")[0]
             window = date_span(start, lookup.period.end)
-            parts.append(
+            said = (
                 f"Số này chỉ có theo {weeks} tuần, nên {name} được đọc bằng {weeks} tuần "
                 f"{window}{gap}."
             )
+            if lookup.compare_periods:  # the quarter compared with is read the same way
+                end = lookup.compare_periods[0].end
+                other = quarter(end.year, (end.month + 2) // 3).label().split(" (")[0]
+                then = date_span(end - timedelta(days=7 * weeks - 1), end)
+                said += f" {other} được so bằng {weeks} tuần {then}."
+            parts.append(said)
     if "no_total_across_month" in lookup.notes and lookup.period.kind == "quarter":
         parts.append(f"{lookup.label} không có số cho cả quý, nên mình cho từng tháng.")
     missing = [n.split(":")[1] for n in lookup.notes if n.startswith("not_published:")]

@@ -281,6 +281,38 @@ def compare_periods(period: Period, how: str, tet_dates: list[date] | None = Non
 # month without a year is in the latest day's year, as the model is told.
 
 
+# A breakdown by a time unit Ask cannot give yet (h11: "theo tuần nha"). "theo ngày 12/11"
+# is a date, not a breakdown.
+_UNIT_BREAKDOWN = {
+    "week": r"\b(?:theo|tung|chia theo)\s+tuan\b(?!\s*\d)|\b(?:by|per) week\b|\bweek by week\b",
+    "day": r"\b(?:theo|tung|chia theo)\s+ngay\b(?!\s*\d)|\b(?:by|per) day\b|\bday by day\b",
+}
+
+
+# A comparison of time: "so vs T9", "so với cùng kỳ", "vs tháng trước", "YoY". Not "so vs
+# sales": there the second thing is another number (h12).
+_TIME_COMPARISON = (
+    r"\b(?:so\s+voi|so\s+vs|vs|so)\s+(?:cung\s+ky|ky|tuan|thang|quy|nam|t\d|q\d|w\d|\d)"
+    r"|\b(?:yoy|mom|wow|qoq|ly|l4w)\b"
+)
+
+
+def time_comparison_said(text: str, synonyms: list[str]) -> bool:
+    """Whether the question names a comparison of time, in general or by one of
+    `synonyms` (the words for the comparison the form holds)."""
+    s = " ".join(_plain_text(text).split())
+    if re.search(_TIME_COMPARISON, s):
+        return True
+    return any(re.search(rf"\b{re.escape(_plain_text(w))}\b", s) for w in synonyms)
+
+
+def unit_breakdown_asked(text: str) -> str | None:
+    """ "week" or "day" when the question asks for rows by a time unit Ask cannot break
+    down by yet; None otherwise."""
+    s = " ".join(_plain_text(text).split())
+    return next((u for u, pattern in _UNIT_BREAKDOWN.items() if re.search(pattern, s)), None)
+
+
 def _plain_text(text: str) -> str:
     """Lower case, without Vietnamese diacritics, so "tháng" and "thang" read the same."""
     text = unicodedata.normalize("NFD", text.lower().replace("đ", "d"))

@@ -15,7 +15,7 @@ from dataclasses import replace
 from datetime import date
 
 from app.assistant import FORM_KINDS, Form, refusal_table
-from app.periods import COMPARES, WORDS, period_word_said, times_in
+from app.periods import COMPARES, WORDS, period_word_said, time_comparison_said, times_in
 from app.tools import metric_list
 
 # Filter fields of the form, in the order the instructions list them.
@@ -50,6 +50,12 @@ def understand(text: str, previous: Form | None, run_date: date, fill_form: Fill
     # model often adds its own dates too; they are dropped and the period word is kept,
     # so code, not the model, works out the dates.
     form = _said_period_word(form, text)
+    # Two numbers side by side ("sell-in so vs sales") with a comparison the question does
+    # not name: the "so vs" joins the two numbers, it is not a comparison of time (h12).
+    if isinstance(form.metric, list) and form.compare:
+        words = metric_list()["periods"]["compare"].get(form.compare, {}).get("synonyms", [])
+        if not time_comparison_said(text, words):
+            form = replace(form, compare=None)
     if times_in(text, run_date):
         return form
     word = data.get("period") if data.get("period_named", True) else None

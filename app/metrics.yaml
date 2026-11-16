@@ -38,7 +38,7 @@ dimensions:
         synonyms: ["hà nội", "hn", "ha noi"]
       North:
         label: {vi: "Miền Bắc (ngoài Hà Nội)", en: "North (excluding Hanoi)"}
-        synonyms: ["các tỉnh phía bắc", "bắc ngoài hà nội"]
+        synonyms: ["các tỉnh phía bắc", "bắc ngoài hà nội", "miền bắc ngoài hà nội", "miền bắc ngoài hn"]
     # A group is several members added together. The answer must say which members.
     groups:
       South:

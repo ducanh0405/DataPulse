@@ -25,6 +25,7 @@ ALL DATA IS SYNTHETIC. Uses the model in config/demo.toml and the key in .env.
 
 from __future__ import annotations
 
+import copy
 import sys
 import tempfile
 import time
@@ -154,7 +155,7 @@ def use_model(name: str) -> None:
     read = settings.config
 
     def config() -> dict:
-        cfg = read()
+        cfg = copy.deepcopy(read())  # the cached settings stay as they are
         cfg["llm"]["model"] = name
         return cfg
 
