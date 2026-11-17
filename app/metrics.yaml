@@ -168,7 +168,7 @@ periods:
     yesterday: {synonyms: ["hôm qua", "hiện giờ", "hiện tại", "bây giờ", "hiện nay", "yesterday", "today", "right now", "currently"], means: "latest loaded day"}
     this_week: {synonyms: ["tuần này", "tuần hiện tại", "wtd", "this week", "week to date"], means: "current ISO week to date", partial: true,
                 status: ASSUMPTION,
-                note: "Differs from the API contract v1, which reads 'this week' as the latest complete week; change proposed to Đức Anh on 15/11."}
+                note: "Matches the API contract since 17/11: in Ask, 'this week' is the week to date; Watch uses the latest complete week. Still to confirm with Nestlé."}
     last_week: {synonyms: ["tuần rồi", "tuần qua", "tuần trước", "tuần trc", "tuần vừa rồi", "tuần vừa qua", "last week", "past week", "previous week"], means: "latest complete ISO week"}
     this_month: {synonyms: ["tháng này", "tháng hiện tại", "từ đầu tháng", "mtd", "this month", "month to date"], means: "month to date", partial: true}
     last_month: {synonyms: ["tháng trước", "tháng rồi", "tháng trc", "tháng qua", "tháng vừa rồi", "tháng vừa qua", "last month", "past month", "previous month"], means: "previous complete month"}

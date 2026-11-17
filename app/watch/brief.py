@@ -13,16 +13,28 @@ from datetime import date, timedelta
 
 from app.gate import load_promotions, promo_expected, promo_overlaps
 from app.share.wording import day, number, say, use
-from app.watch.baseline import NAMES, WATCHED, is_tet_week, run_series, scope_weeks
+from app.watch.baseline import (
+    L4W_WEEKS,
+    L4W_WINDOW,
+    MIN_L4W,
+    NAMES,
+    WATCHED,
+    is_tet_week,
+    run_series,
+    scope_weeks,
+)
 from app.watch.cause import _ACTIONS, CauseSplit, explain_change
 
 MAX_INCIDENTS = 3
 YEARS_BACK = 2 * 52  # the seasonal baseline looks up to two years back
 MAX_OPEN_WEEKS = 12  # how far back "open since" looks
-PHRASE = {"outlets": "số điểm bán có mua", "per_outlet": "doanh số mỗi điểm bán"}
+PHRASE = {
+    "outlets": "số điểm bán có mua",
+    "per_outlet": "sản lượng mỗi điểm bán",
+    "price": "giá bán thuần mỗi đơn vị",
+}
+NOT_CLEAR = "Nguyên nhân chưa đủ chắc để kết luận"
 TET_LINE = "Tuần Tết: không so sánh doanh số tuần này."
-# tu-dien-chi-so.md section 4, the row for a price move: no cause split, so no new action text
-PRICE_ACTION = _ACTIONS["per_outlet"]
 
 
 @dataclass(frozen=True)
@@ -37,7 +49,7 @@ class Incident:
     change_pct: float  # actual / baseline - 1
     gap_vnd: float  # sum over the SKUs of abs(actual - baseline): the week's money at stake
     agreed: tuple[str, ...]  # names of the baselines that agreed for at least one SKU
-    cause: CauseSplit | None  # None for price, or when the 4 weeks before are missing
+    cause: CauseSplit | None  # None for price, or when there are too few clean weeks or a zero
     skus: tuple[str, ...]
     start_week: date  # Monday of the first week of the run of flagged weeks ending at week_start
     text: str  # the Vietnamese sentence
@@ -68,29 +80,37 @@ class _Hit:
     baseline: float
     agreed: tuple[str, ...]
     start_week: date
-    main: str | None  # the cause of this series alone, only to decide what is grouped
+    clean: frozenset[date]  # Mondays of the series that are not dirty (usable as history)
 
 
 def _span(start: date) -> str:
     return f"{day(start, False)}–{day(start + timedelta(days=6), False)}"
 
 
-def _cause(weeks: dict, week_start: date, clear_share: float) -> tuple[CauseSplit, bool] | None:
-    """The cause split against the mean of the 4 weeks before, and whether sales rose."""
-    prior = [weeks.get(week_start - timedelta(weeks=i)) for i in range(1, 5)]
-    if None in prior or week_start not in weeks:
+def _cause(
+    weeks: dict, week_start: date, clean: frozenset[date], clear_share: float
+) -> tuple[CauseSplit, bool] | None:
+    """The cause split against the mean of the last L4W_WEEKS clean weeks among the L4W_WINDOW
+    before `week_start` (the l4w rule of baseline.py), and whether sales rose. None when fewer
+    than MIN_L4W such weeks exist, the week is missing, or the split is not computable."""
+    back = (week_start - timedelta(weeks=i) for i in range(1, L4W_WINDOW + 1))
+    recent = [w for w in back if w in clean and w in weeks][:L4W_WEEKS]  # newest first
+    if len(recent) < MIN_L4W or week_start not in weeks:
         return None
-    # shortcut: the split uses the l4w level; upgrade when ADR 0006 is decided
-    base = {k: statistics.fmean(p[k] for p in prior) for k in ("net_value_vnd", "buying_outlets")}
+    # shortcut: the split uses the clean l4w level, not the agreed baselines of the headline;
+    # upgrade when ADR 0006 is accepted
+    base = {
+        k: statistics.fmean(weeks[w][k] for w in recent)
+        for k in ("net_value_vnd", "buying_outlets", "units")
+    }
     now = {k: weeks[week_start][k] for k in base}
-    try:
-        split = explain_change("net_value_vnd", now, base, clear_share=clear_share)
-    except ValueError:  # a zero or negative value: no cause line rather than a crash
+    split = explain_change("net_value_vnd", now, base, clear_share=clear_share)
+    if split is None:
         return None
     return split, now["net_value_vnd"] > base["net_value_vnd"]
 
 
-def _hit(key: tuple, metric: str, weeks: dict, evals: dict, week_start: date, cfg: dict):
+def _hit(key: tuple, metric: str, weeks: dict, evals: dict, week_start: date):
     """The series' hit on `metric` in `week_start`, or None when it did not pass the gate."""
     this = evals[week_start].metrics[metric]
     if this.direction == 0:
@@ -107,15 +127,13 @@ def _hit(key: tuple, metric: str, weeks: dict, evals: dict, week_start: date, cf
             break
         start = week_start - timedelta(weeks=i)
     actual, baseline = this.actual, statistics.fmean(f.baseline for f in agreed)
-    main = None
     if metric == "price":  # a price in VND, times the week's units, is money
         units = weeks[week_start]["units"]
         actual, baseline = actual * units, baseline * units
-    elif found := _cause(weeks, week_start, cfg["clear_share"]):
-        main = found[0].main
     return _Hit(
         *key, metric, weeks, this.direction, actual, baseline,
-        tuple(f.name for f in agreed), start, main,
+        tuple(f.name for f in agreed), start,
+        frozenset(w for w, e in evals.items() if not e.dirty),
     )  # fmt: skip
 
 
@@ -129,14 +147,14 @@ def _sentence(region, channel, skus, week_start, start_week, direction, change_p
     if found is not None and found[0].clear:
         text += f", chủ yếu do {PHRASE[found[0].main]} {word(found[1])}"
     text += f", đang mở từ tuần {day(start_week, False)}"
-    if found is None:
-        return text + "."
+    if found is None or not found[0].clear:  # None: too few clean weeks before, or a zero value
+        return f"{text}. {NOT_CLEAR}."
     return f"{text}. Việc gợi ý: {found[0].action} (gửi {found[0].recipient})."
 
 
 def _price_sentence(region, channel, skus, week_start, start_week, direction, change_pct) -> str:
     which = f"{len(skus)} SKU" if len(skus) > 1 else skus[0]
-    action, recipient = PRICE_ACTION
+    action, recipient = _ACTIONS["price"]
     return (
         f"Giá bán thuần {region} {channel} ({which}) tuần {_span(week_start)} "
         f"{'tăng' if direction > 0 else 'giảm'} {number(abs(change_pct) * 100, 1)}% so với mức "
@@ -197,7 +215,7 @@ def _hits(series: dict, week_start: date, tet, promos, cfg: dict) -> list[_Hit]:
             lam=cfg["lam"],
         )  # fmt: skip
         for metric in evals[week_start].metrics:
-            if hit := _hit(key, metric, weeks, evals, week_start, cfg):
+            if hit := _hit(key, metric, weeks, evals, week_start):
                 out.append(hit)
     return out
 
@@ -220,10 +238,11 @@ def build_brief(store, run_date: date, cfg: dict) -> Brief:
                 promos, hit.metric, hit.direction, hit.region, hit.channel, hit.sku,
                 week_start, week_end,
             )  # fmt: skip
-            into = expected_groups if excused else groups
-            into.setdefault(
-                (hit.region, hit.channel, hit.metric, hit.direction, hit.start_week, hit.main), []
-            ).append(hit)
+            key = (hit.region, hit.channel, hit.metric, hit.direction)
+            if excused:  # the recorded line shows no start week: one line per key
+                expected_groups.setdefault(key, []).append(hit)
+            else:
+                groups.setdefault((*key, hit.start_week), []).append(hit)
 
     incidents, expected = [], []
     with use("vi"):
@@ -234,20 +253,21 @@ def build_brief(store, run_date: date, cfg: dict) -> Brief:
                 f"{region} {channel} tuần {_span(week_start)}: {what} "
                 f"{number(abs(change_pct) * 100, 1)}% khớp với khuyến mãi đang chạy, chỉ ghi nhận."
             )
-        for (region, channel, metric, direction, start_week, _), hits in groups.items():
+        for (region, channel, metric, direction, start_week), hits in groups.items():
             actual = sum(h.actual for h in hits)
             baseline = sum(h.baseline for h in hits)
             change_pct = actual / baseline - 1
             skus = tuple(sorted(h.sku for h in hits))
             found = None
             if metric == "value":
-                needed = [week_start - timedelta(weeks=i) for i in range(5)]
+                needed = [week_start - timedelta(weeks=i) for i in range(L4W_WINDOW + 1)]
                 summed = {  # the group's weeks: a week every SKU has, summed
                     w: {k: sum(h.weeks[w][k] for h in hits) for k in hits[0].weeks[w]}
                     for w in needed
                     if all(w in h.weeks for h in hits)
                 }
-                found = _cause(summed, week_start, cfg["clear_share"])
+                clean = frozenset.intersection(*(h.clean for h in hits))  # clean for every SKU
+                found = _cause(summed, week_start, clean, cfg["clear_share"])
                 text = _sentence(
                     region, channel, skus, week_start, start_week, direction, change_pct, found
                 )

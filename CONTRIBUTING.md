@@ -43,6 +43,10 @@ These are proposed defaults; change them by pull request.
 ## Done means
 
 - The checks above pass on your machine.
+- Commit and push only after all three CI checks pass locally: `uv run pytest` with 0 failed, `uv run ruff check .` and `uv run ruff format --check .`.
+- A test that skips because data is missing does not count as passed. CI has no `data/raw` and skips those tests, so run `uv run python scripts/gendata.py` first and run the suite on that data.
+- A failing test, or one skipped for the wrong reason, is never a reason to push. Fix the cause. Do not delete or weaken a test to make the suite green.
+- If CI turns red after a push, fixing it comes before new work.
 - The feature meets its "Xong khi" condition in [dac-ta-san-pham.md](docs/project-description/dac-ta-san-pham.md).
 - A change to a prompt, a threshold or `metrics.yaml` re-runs the evaluation set (the planted-anomaly answer key and the sample questions), and the pull request states the scores before and after.
 - Docs that describe the changed behaviour are updated in the same change.

@@ -106,7 +106,7 @@ Sau đó đào theo vùng, kênh, SKU, NPP.
 
 ### 3.4 Gom thành sự cố
 
-Gom các cảnh báo cùng vùng, kênh, ngày bắt đầu và nguyên nhân thành một sự cố, trước khi xếp hạng. Ví dụ: I17 chạm 3 SKU là một sự cố.
+Gom các cảnh báo cùng (vùng, kênh, chỉ số, hướng, tuần bắt đầu) thành một sự cố, trước khi xếp hạng; khóa gom không có nguyên nhân (đổi 17/11). Ví dụ: I17 chạm 3 SKU là một sự cố. Nguyên nhân tính một lần ở cấp nhóm, trên số cộng của các SKU trong nhóm; nếu chưa rõ hoặc thiếu tuần nền thì in "Nguyên nhân chưa đủ chắc để kết luận." và không in việc gợi ý (đổi 17/11). Các dòng "Đã ghi nhận, không cảnh báo" (khớp khuyến mãi) gom theo (vùng, kênh, chỉ số, hướng).
 
 ### 3.5 Xếp hạng
 

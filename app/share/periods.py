@@ -22,6 +22,7 @@ from datetime import date, timedelta
 
 from app.share import wording
 
+# The "cửa sổ Tết" of Ask and data, not Watch's "tuần Tết" (baseline.is_tet_week).
 # Days around Tết that behave differently, matching dim_date.tet_window in the data.
 TET_WINDOW = (-28, 10)
 

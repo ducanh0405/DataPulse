@@ -69,7 +69,7 @@ Mỗi tỉnh 1 NPP, riêng TP.HCM và Hà Nội 2 NPP. Mã dạng `NPP-<tỉnh>-
 
 Quy tắc nhất quán:
 
-- Doanh số GT = số điểm bán có mua hàng × doanh số mỗi điểm bán. Sinh độ phủ trước, rồi sinh doanh số từ đó, để phân rã ở F4 có ý nghĩa.
+- Doanh số GT = số điểm bán có mua hàng × sản lượng mỗi điểm bán × giá thuần. Sinh độ phủ trước, rồi sinh doanh số từ đó, để phân rã ở F4 có ý nghĩa.
 - Thị phần mỗi tháng, mỗi vùng, mỗi kênh cộng lại bằng 100%.
 - Lịch khuyến mãi trong `promotions.csv` và tài liệu `kb/lich-khuyen-mai-2026.md` sinh từ cùng một nguồn, không được lệch nhau.
 
@@ -93,7 +93,7 @@ Ghi trong `anomalies_truth.csv` để chấm F3 và F4.
 | Mã | Chuyện gì xảy ra | Chỉ số | Phạm vi và thời gian | Hệ thống phải |
 |---|---|---|---|---|
 | A1 | NPP hết hàng | Độ phủ −35%, kéo doanh số giảm | Cần Thơ, `NPP-CT-01`, UHT180-4, GT; từ 20/10/2026, 3 tuần | Gắn cờ; chỉ ra số điểm bán giảm ở NPP này; gợi ý RSM kiểm tra tồn kho NPP |
-| A2 | Đối thủ khuyến mãi | Doanh số mỗi điểm bán −18%, số điểm bán giữ nguyên; thị phần tháng 10 giảm khoảng 2 điểm | TP.HCM, MT, các SKU sữa nước; từ 27/10/2026, 2 tuần | Gắn cờ; chỉ ra sức bán giảm chứ không phải mất điểm bán; gợi ý kiểm tra khuyến mãi đối thủ |
+| A2 | Đối thủ khuyến mãi | Sản lượng mỗi điểm bán −18%, giá thuần và số điểm bán gần như giữ nguyên; thị phần tháng 10 giảm khoảng 2 điểm | TP.HCM, MT, các SKU sữa nước; từ 27/10/2026, 2 tuần | Gắn cờ; chỉ ra sức bán giảm chứ không phải mất điểm bán; gợi ý kiểm tra khuyến mãi đối thủ |
 | A3 | Ngày sale 10.10 | Doanh số eCom +60% | Hà Nội, eCom; 09–11/10/2026; có trong lịch khuyến mãi | **Không** gắn cờ; ghi là đúng kỳ vọng |
 | A4 | Tết lệch ngày giữa hai năm | Tuần cùng số năm trước không phải tuần Tết | Toàn quốc; tháng 1–2/2026 | **Không** gắn cờ khi so YoY |
 | A5 | Tỷ lệ hộ mua giảm chậm | Penetration −3 điểm trong 3 tháng | Miền Bắc, nông thôn; tháng 8–10/2026 | Gắn cờ; nói rõ dữ liệu không đủ để chỉ ra nguyên nhân |

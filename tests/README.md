@@ -23,4 +23,4 @@ Automated checks. Run them with `uv run pytest`.
 | `test_language.py` | Which language a question is in: every Vietnamese test question, English, jargon alone, a request to switch; Ask keeps it with the conversation and logs it | Exists |
 | `test_wording.py` | Answers in two languages: every Vietnamese answer to the 62 test questions stays identical to `golden/answers_vi.json`; the English answer writes the same figures; English number and date formats | Exists |
 | `golden/` | The saved Vietnamese answers the test above compares with. Rewritten on purpose with `DATAPULSE_WRITE_GOLDEN=1` | Exists |
-| `test_charts.py` | Chart type rules (`number` and `bar_h` are checked in `test_answer.py` for now) | Planned |
+| `test_charts.py` | Chart type rules: `waterfall` (`number`, `bar_h` and `line` are still checked in `test_answer.py`) | Exists |

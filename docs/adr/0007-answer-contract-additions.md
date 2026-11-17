@@ -48,7 +48,7 @@ Only examples, but the interface may be built from them:
 | metric `share` | `value_share` |
 | channel `GT` | `TT` (Nestlé Vietnam's own names: TT, MT, eCommerce, OOH) |
 | province `Cần Thơ`, distributor `NPP-CT-01` | not in the data: it stops at region; a province question gets the `finer_than_data` refusal |
-| `this week` = latest complete week | `this_week` = current week to date (partial, dates shown); `last_week` = latest complete week (see the note on `this_week` in `metrics.yaml`) |
+| `this week` = latest complete week (contract line changed 17/11: in Ask it is the week to date) | `this_week` = current week to date (partial, dates shown); `last_week` = latest complete week (see the note on `this_week` in `metrics.yaml`) |
 
 ### 7. A question back: `clarify` (optional object)
 

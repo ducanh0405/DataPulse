@@ -46,9 +46,10 @@ Cập nhật 12/11/2026. Định nghĩa dưới đây là cách hiểu thông d�
 | Mức nền (baseline) | Mức "bình thường" để so: cùng kỳ năm trước, trung bình 4 tuần gần nhất, hoặc mức theo mùa vụ |
 | YoY | So với cùng kỳ năm trước |
 | L4W | Trung bình 4 tuần gần nhất (last 4 weeks) |
-| Tuần | Tính từ thứ Hai đến Chủ nhật (tuần ISO). "Tuần này" là tuần đầy đủ gần nhất, để không so một tuần chưa hết với một tuần trọn. Quy ước nháp, chốt lại với Nestlé ở pilot. |
+| Tuần | Tính từ thứ Hai đến Chủ nhật (tuần ISO). Với Ask, "tuần này" là tuần đến nay (từ thứ Hai đến ngày hiện tại), so với cùng số ngày, cùng thứ ở kỳ so sánh; Watch so tuần trọn vẹn gần nhất trước ngày chạy. Quy ước nháp, chốt lại với Nestlé ở pilot. |
 | Bất thường | Chỉ số lệch khỏi mức nền nhiều hơn mức dao động thường thấy |
 | Cổng tin cậy | Luật quyết định gửi hay không gửi cảnh báo, trả lời hay từ chối (xem [datapulse.md](datapulse.md)) |
+| Tuần Tết và cửa sổ Tết | Hai tên cho hai việc. **Tuần Tết** (Watch): tuần chạm ngày Tết hoặc 6 ngày sau đó; bị loại khỏi lịch sử và không cảnh báo. **Cửa sổ Tết** (Ask và dữ liệu): từ 28 ngày trước đến 10 ngày sau ngày Tết |
 | λ | Chi phí của một cảnh báo giả so với lợi ích của một cảnh báo đúng. λ = 2 nghĩa là một cảnh báo giả hại gấp đôi một cảnh báo đúng có lợi; khi đó chỉ gửi khi xác suất đúng từ 2/3 trở lên |
 
 ## 2. Từ điển chỉ số
@@ -73,10 +74,10 @@ Có hai kiểu, cần hỏi Nestlé dùng kiểu nào.
 | Công thức | Số cửa hàng có bán SKU / tổng số cửa hàng trong phạm vi × 100 | Doanh số ngành của các cửa hàng có bán SKU / doanh số ngành của tất cả cửa hàng × 100 |
 | Ý nghĩa | Bao nhiêu phần trăm cửa hàng có hàng | Có hàng ở những cửa hàng bán nhiều hay bán ít |
 | Ví dụ | 6.000 / 10.000 tạp hóa có Milo hộp 180ml → ND 60% | 6.000 tạp hóa đó chiếm 80% doanh số ngành → WD 80% |
-| Nguồn | Retail audit; hoặc nội bộ là số điểm bán có mua hàng trong kỳ (active outlets) từ DMS |
+| Nguồn | Retail audit; hoặc nội bộ là số điểm bán có mua hàng trong 28 ngày tính đến ngày cuối kỳ (`active_outlets_28d`) từ DMS |
 | Tần suất | Retail audit: hằng tháng hoặc hai tháng; DMS: hằng tuần |
 
-Cho demo: dùng **số điểm bán có mua hàng trong tuần** từ DMS giả lập, vì đây là thứ có được hằng tuần.
+Cho demo: dùng **số điểm bán có mua hàng trong 28 ngày tính đến ngày cuối kỳ** (`active_outlets_28d`) từ DMS giả lập, vì đây là thứ có được hằng tuần.
 
 ### 2.3 Tỷ lệ hộ mua (penetration)
 
@@ -101,12 +102,12 @@ Cho demo: dùng **số điểm bán có mua hàng trong tuần** từ DMS giả 
 
 | Chỉ số | Công thức | Dùng để |
 |---|---|---|
-| Doanh số mỗi điểm bán (rate of sale) | Doanh số / số điểm bán có mua hàng | Tách doanh số giảm do mất điểm bán hay do mỗi điểm bán bán ít đi |
+| Sản lượng mỗi điểm bán (rate of sale) | Sản lượng (`units`) / số lượt điểm bán có mua (`buying_outlets`, outlet-days) | Tách doanh số giảm do mất điểm bán hay do mỗi điểm bán bán ít đi |
 | Giá bình quân | Doanh số / sản lượng | Phát hiện doanh số đổi do giá hay do lượng |
 
 Hai cách phân rã chính:
 
-- **Từ dữ liệu bán hàng:** doanh số = số điểm bán có mua hàng × doanh số mỗi điểm bán. Nếu doanh số giảm 10% mà số điểm bán giảm 9% thì nguyên nhân chủ yếu là mất điểm bán (độ phủ), không phải sức mua.
+- **Từ dữ liệu bán hàng:** doanh số = số điểm bán × sản lượng mỗi điểm bán × giá thuần, trong đó số điểm bán là lượt điểm bán có mua (`buying_outlets`), sản lượng mỗi điểm bán = `units` / `buying_outlets` (theo sản lượng, không theo giá trị) và giá thuần = doanh số / `units`. Nếu doanh số giảm 10% mà số điểm bán giảm 9% thì nguyên nhân chủ yếu là mất điểm bán, không phải sức mua. Khi gộp nhiều SKU, số điểm bán là tổng lượt điểm bán có mua theo SKU (`buying_outlets` cộng qua SKU, tức "điểm bán × SKU"), không phải số điểm bán duy nhất, vì dữ liệu chỉ có số điểm bán mỗi ngày theo SKU; phân rã vẫn cộng khớp tổng. Độ phủ ở mục trên dùng `active_outlets_28d`, không dùng `buying_outlets`.
 - **Từ dữ liệu hộ gia đình:** doanh số = số hộ × tỷ lệ hộ mua × tần suất mua × lượng mỗi lần × giá. Dùng khi có dữ liệu panel.
 
 ## 3. Mức nền và luật gắn cờ (bản nháp)
@@ -117,7 +118,7 @@ Hai cách phân rã chính:
 | L4W | Trung bình 4 tuần trước | Thay đổi đột ngột |
 | Mùa vụ | Mức kỳ vọng theo mùa (Tết, tựu trường, khuyến mãi trong lịch) | Lệch dù đã tính mùa vụ |
 
-Luật nháp: gắn cờ khi ít nhất 2 trong 3 mức nền cùng cho thấy chỉ số lệch quá ngưỡng, cùng chiều. Ngưỡng và λ chốt khi có dữ liệu demo và chỉnh lại với Nestlé ở pilot.
+Luật nháp: gắn cờ khi ít nhất 2 trong 3 mức nền cùng cho thấy chỉ số lệch quá ngưỡng, cùng chiều. Ngưỡng và λ là đề xuất của nhóm, Nestlé chưa công bố; hiệu chỉnh khi có số của Nestlé.
 
 ## 4. Từ nguyên nhân đến việc nên làm (bản nháp)
 
@@ -126,7 +127,8 @@ Luật nháp: gắn cờ khi ít nhất 2 trong 3 mức nền cùng cho thấy c
 | Nguyên nhân phát hiện được | Việc gợi ý | Gửi ai |
 |---|---|---|
 | Số điểm bán giảm ở một NPP | Kiểm tra tồn kho và giao hàng của NPP đó | RSM/ASM vùng |
-| Doanh số mỗi điểm bán giảm, số điểm bán giữ nguyên | Kiểm tra khuyến mãi đối thủ, giá bán tại điểm bán | ASM, brand team |
+| Sản lượng mỗi điểm bán giảm, số điểm bán giữ nguyên | Kiểm tra khuyến mãi đối thủ, giá bán tại điểm bán | ASM, brand team |
+| Giá thuần đổi | Kiểm tra giá niêm yết, mức chiết khấu và khuyến mãi đang chạy | ASM, brand team |
 | Thị phần giảm ở kênh MT | Rà chương trình trưng bày và khuyến mãi tại chuỗi | CDT, brand team |
 | Tỷ lệ hộ mua giảm | Rà truyền thông và chương trình dùng thử | Brand team |
 | Tăng đột biến khớp lịch khuyến mãi | Không cảnh báo; ghi là đúng kỳ vọng | Không gửi |

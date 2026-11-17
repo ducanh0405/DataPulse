@@ -291,7 +291,10 @@ class Store:
         if days and time:
             test.append(f"{time} IN ({', '.join('?' * len(days))})")
             params += days
-        # shortcut: an entry with no series and no days (a dim table loaded twice) takes out nothing
+        # shortcut: an entry with no series and no days (a dim table loaded twice)
+        # takes out nothing;
+        # upgrade when a pilot source can load a dimension table twice (drop the duplicate rows
+        # on load then)
         return (f"({' AND '.join(test)})", params) if test else None
 
     def _drop(self, table: str, span: list, read: _Read) -> tuple[str, list] | None:
@@ -509,6 +512,8 @@ class Store:
             for f in findings:
                 # shortcut: the narrowest reading of every rule: only the bad days of the series
                 # (region, channel, distributor) named by the finding are excluded, never more.
+                # Widen a rule when pilot data shows a fault spreading past the flagged days
+                # or series.
                 keep = SERIES_COLUMNS + EXTRA_SERIES.get(f.rule, ())
                 by_series: dict[tuple, list] = {}
                 for scope in f.scopes or [{}]:

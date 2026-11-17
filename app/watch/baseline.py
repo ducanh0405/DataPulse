@@ -98,9 +98,14 @@ def matches(series: dict[str, str], row: dict) -> bool:
     return all(row.get(k) == v for k, v in series.items())
 
 
+# "Tuần Tết" of Watch (tu-dien-chi-so.md), not the "cửa sổ Tết" of periods.TET_WINDOW
+TET_WEEK_DAYS_AFTER = 6
+
+
 def is_tet_week(week: date, tet_dates) -> bool:
     """Whether the week starting `week` overlaps a Tết day or the 6 days after it."""
-    return any(t <= week + timedelta(days=6) and week <= t + timedelta(days=6) for t in tet_dates)
+    after = timedelta(days=TET_WEEK_DAYS_AFTER)
+    return any(t <= week + timedelta(days=6) and week <= t + after for t in tet_dates)
 
 
 @cache

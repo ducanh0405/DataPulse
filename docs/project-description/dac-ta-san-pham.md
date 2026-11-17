@@ -60,7 +60,7 @@ Mức ưu tiên cho demo: **Phải có** (thiếu thì không nộp), **Nên có
 
 ### F4. Giải thích nguyên nhân
 
-- **Ra:** phân rã doanh số thành số điểm bán × doanh số mỗi điểm bán, rồi theo vùng, kênh, SKU, NPP; chỉ ra phần đóng góp lớn nhất.
+- **Ra:** phân rã doanh số thành số điểm bán × sản lượng mỗi điểm bán × giá thuần, rồi theo vùng, kênh, SKU, NPP; chỉ ra phần đóng góp lớn nhất.
 - **Xong khi:** với mỗi bất thường cài sẵn, phần đóng góp lớn nhất trùng với nguyên nhân ghi trong file đáp án.
 
 ### F5. Gợi ý việc nên làm

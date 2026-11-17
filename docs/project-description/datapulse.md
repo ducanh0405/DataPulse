@@ -49,7 +49,7 @@ Luồng chạy hằng ngày có sáu bước:
 2. Kiểm tra chất lượng: thiếu ngày, trùng dòng, số vô lý. Nguồn không đạt bị loại và báo thành một dòng; nguồn sạch vẫn chạy tiếp.
 3. Tính chỉ số và so với các mức nền độc lập: cùng kỳ năm trước, trung bình 4 tuần, mùa vụ. Dải dự báo phân vị Q02–Q98 lấy từ datastorm là phương án để sau, không nằm trong bản demo.
 4. Gắn cờ khi các mức nền cùng thấy lệch.
-5. Giải thích: doanh số bằng số điểm bán có hàng nhân doanh số trung bình mỗi điểm bán, rồi khoan sâu theo vùng, kênh và SKU. Cách phân rã này là thông lệ ngành, đề không ghi sẵn.
+5. Giải thích: doanh số bằng số điểm bán (lượt điểm bán có mua) nhân sản lượng mỗi điểm bán nhân giá thuần, rồi khoan sâu theo vùng, kênh và SKU. Cách phân rã này là thông lệ ngành, đề không ghi sẵn.
 6. Gửi bản tin ngắn. Người dùng hỏi thêm bằng ngôn ngữ thường.
 
 Kiến trúc: một lõi (hồ sơ dữ liệu, kiểm tra chất lượng, từ điển chỉ số, liên kết thực thể) nuôi hai chế độ là Theo dõi và Hỏi. Cả hai đi qua cổng tin cậy trước khi ra kết quả.

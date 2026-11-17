@@ -9,7 +9,8 @@ import pytest
 
 from app.share.settings import config
 from app.share.store import RAW, TABLES, Store
-from app.watch.brief import build_brief
+from app.watch.brief import _cause, build_brief
+from app.watch.cause import _ACTIONS, explain_change
 
 CFG = {
     "run_date": date(2026, 11, 16),
@@ -41,14 +42,18 @@ def make_store(
     skus=("RTD-180",),
     down_weeks=1,
     price=None,
+    sku_factors=None,
     last_week=LAST_WEEK,
     until=RUN,
+    sku_weeks=None,
 ) -> Store:
     """Real dim tables, flat daily sales per scope and SKU since 2024-01-01, one real row for the
     rest. The factors hold from `down_weeks` weeks before `last_week`, to the day before `until`;
     units follow the value factor, so the net price stays flat unless `price` ({scope: factor})
-    changes it. `dup_day` loads Central MT twice that day; `drop_day` leaves NPP-HCMC-01 out;
-    `gap_day` leaves Central MT out."""
+    changes it. `sku_factors` ({sku: (value factor, outlet factor)}) overrides the scope's
+    factors for one SKU. `dup_day` loads Central MT twice that day; `drop_day` leaves
+    NPP-HCMC-01 out; `gap_day` leaves Central MT out; `sku_weeks` ({sku: down_weeks}) sets
+    `down_weeks` for one SKU."""
     for table in TABLES:
         src = RAW / f"{table}.csv"
         if table.startswith("dim_"):
@@ -68,13 +73,15 @@ def make_store(
                 npp = ""
                 if day == gap_day and (region, channel) == ("Central", "MT"):
                     continue
-            last = day >= last_week - timedelta(weeks=down_weeks - 1)
-            p_factor = (price or {}).get((region, channel), 1.0) if last else 1.0
-            units = 10 * (v_factor if last else 1) / p_factor
             for sku in skus:
+                weeks = (sku_weeks or {}).get(sku, down_weeks)
+                last = day >= last_week - timedelta(weeks=weeks - 1)
+                p_factor = (price or {}).get((region, channel), 1.0) if last else 1.0
+                v_f, o_f = (sku_factors or {}).get(sku, (v_factor, o_factor))
+                units = 10 * (v_f if last else 1) / p_factor
                 row = (
-                    f"{day},{region},{channel},{sku},150,{100 * (o_factor if last else 1):.0f},"
-                    f"{units:.4f},{value * (v_factor if last else 1):.0f},7000,,{npp}"
+                    f"{day},{region},{channel},{sku},150,{100 * (o_f if last else 1):.0f},"
+                    f"{units:.4f},{value * (v_f if last else 1):.0f},7000,,{npp}"
                 )
                 twice = (day, region, channel) == (dup_day, "Central", "MT")
                 rows += [row, row] if twice else [row]
@@ -140,16 +147,28 @@ def test_rise_during_a_promotion_is_expected_not_an_incident(tmp_path):
 
 
 def test_main_cause_is_named_only_when_clear(tmp_path):
-    # Sales halve, outlets fall to 70%: log(0.7) / log(0.5) = 0.51, neither factor leads.
+    # Sales halve, outlets fall to 70%, units follow sales: log(0.7) / log(0.5) = 0.51, neither
+    # outlets nor units per outlet leads.
     unclear = make_store(tmp_path, {("Central", "MT"): (1_000_000, 0.5, 0.7)})
     (inc,) = build_brief(unclear, RUN, CFG).incidents
-    assert not inc.cause.clear
-    assert "chủ yếu do" not in inc.text and "Việc gợi ý:" in inc.text
-    # Sales halve, outlets unchanged: all of it is sales per outlet.
+    assert not inc.cause.clear and inc.cause.main is None
+    assert "chủ yếu do" not in inc.text and "Việc gợi ý" not in inc.text
+    assert inc.text.endswith("Nguyên nhân chưa đủ chắc để kết luận.")
+    assert "Việc gợi ý" not in build_brief(unclear, RUN, CFG).text
+    # Sales halve, outlets unchanged: all of it is units per outlet.
     (tmp_path / "b").mkdir()
     clear = make_store(tmp_path / "b", {("Central", "MT"): (1_000_000, 0.5, 1.0)})
     (inc,) = build_brief(clear, RUN, CFG).incidents
-    assert inc.cause.clear and "doanh số mỗi điểm bán giảm" in inc.text
+    assert inc.cause.clear and "sản lượng mỗi điểm bán giảm" in inc.text
+    assert "Việc gợi ý:" in inc.text
+
+
+def test_factors_moving_against_each_other_give_no_cause(tmp_path):
+    # Sales +40% while outlets -20%: units per outlet rise by 75%, outlets pull the other way.
+    store = make_store(tmp_path, {("Central", "MT"): (1_000_000, 1.4, 0.8)})
+    (inc,) = build_brief(store, RUN, CFG).incidents
+    assert inc.direction == 1 and not inc.cause.clear and inc.cause.main is None
+    assert "Việc gợi ý" not in inc.text and "Nguyên nhân chưa đủ chắc" in inc.text
 
 
 def test_data_problem_is_one_line_and_clean_scopes_still_run(tmp_path):
@@ -199,6 +218,120 @@ def test_skus_of_one_scope_are_one_incident(tmp_path):
     assert inc.change_pct == pytest.approx(-0.5)
 
 
+# Two SKUs of one scope, both down 50%: A through outlets alone, B through units per outlet alone.
+SPLIT = {"RTD-180": (0.5, 0.5), "RTD-110": (0.5, 1.0)}
+
+
+def test_skus_with_different_causes_are_still_one_incident(tmp_path):
+    store = make_store(tmp_path, {("Central", "MT"): FLAT}, skus=tuple(SPLIT), sku_factors=SPLIT)
+    (inc,) = build_brief(store, RUN, CFG).incidents
+    assert inc.skus == ("RTD-110", "RTD-180") and "Central MT (2 SKU)" in inc.text
+
+
+def test_the_cause_is_the_groups_not_one_skus(tmp_path):
+    store = make_store(tmp_path, {("Central", "MT"): FLAT}, skus=tuple(SPLIT), sku_factors=SPLIT)
+    (inc,) = build_brief(store, RUN, CFG).incidents
+    # per week, summed over both SKUs: value 14M -> 7M, outlet-days 1400 -> 1050, units 140 -> 70
+    group = explain_change(
+        "net_value_vnd",
+        {"net_value_vnd": 7e6, "buying_outlets": 1050, "units": 70},
+        {"net_value_vnd": 14e6, "buying_outlets": 1400, "units": 140},
+        clear_share=CFG["clear_share"],
+    )
+    assert not group.clear  # outlets 41%, units per outlet 59%: neither leads
+    assert inc.cause == group
+    assert inc.text.endswith("Nguyên nhân chưa đủ chắc để kết luận.")
+    assert "Việc gợi ý" not in inc.text and "chủ yếu do" not in inc.text
+
+
+def test_too_few_weeks_with_every_sku_says_the_cause_is_not_clear(tmp_path):
+    # RTD-110 has no sales in the 11 weeks before last week: only one week of the 12 before has
+    # both SKUs, fewer than the l4w baseline needs, so the group has no cause split. The figures
+    # of the incident do not depend on it.
+    skus = ("RTD-180", "RTD-110")
+    make_store(tmp_path, {("Central", "MT"): (1_000_000, 0.5, 0.5)}, skus=skus)
+    sales = tmp_path / "sales_daily.csv"
+    gone = tuple(str(LAST_WEEK - timedelta(days=d)) + "," for d in range(8, 8 + 7 * 11))
+    kept = [
+        line
+        for line in sales.read_text(encoding="utf-8").splitlines(keepends=True)
+        if not (",RTD-110," in line and line.startswith(gone))
+    ]
+    sales.write_text("".join(kept), encoding="utf-8")
+    (inc,) = build_brief(Store(raw_dir=tmp_path), RUN, CFG).incidents  # read the edited file
+    assert inc.skus == tuple(sorted(skus)) and inc.cause is None
+    assert inc.actual == pytest.approx(2 * 3_500_000)
+    assert inc.baseline == pytest.approx(2 * 7_000_000)
+    assert inc.gap_vnd == pytest.approx(2 * 3_500_000)
+    assert "Nguyên nhân chưa đủ chắc" in inc.text
+    assert "Việc gợi ý" not in inc.text and "chủ yếu do" not in inc.text
+
+
+def test_a_price_led_drop_names_the_price(tmp_path):
+    # Value falls to 70%, units and outlets stay flat: all of the drop is the net price per unit.
+    store = make_store(
+        tmp_path, {("Central", "MT"): (1_000_000, 0.7, 1.0)}, price={("Central", "MT"): 0.7}
+    )
+    value = next(i for i in build_brief(store, RUN, CFG).incidents if i.metric == "value")
+    assert value.cause.main == "price" and value.cause.clear
+    assert "chủ yếu do giá bán thuần mỗi đơn vị giảm" in value.text
+    action, recipient = _ACTIONS["price"]
+    assert f"Việc gợi ý: {action} (gửi {recipient})." in value.text
+
+
+def test_an_unclear_sku_and_a_clear_sku_give_one_cause_line(tmp_path):
+    # RTD-180 alone: outlets 70%, no cause. RTD-110 alone: units per outlet. Together: per outlet.
+    mixed = {"RTD-180": (0.5, 0.7), "RTD-110": (0.5, 1.0)}
+    store = make_store(tmp_path, {("Central", "MT"): FLAT}, skus=tuple(mixed), sku_factors=mixed)
+    (inc,) = build_brief(store, RUN, CFG).incidents
+    assert inc.cause.main == "per_outlet" and inc.cause.clear
+    assert inc.text.count("Việc gợi ý") == 1 and inc.text.count("chủ yếu do") == 1
+    assert "chưa đủ chắc" not in inc.text
+
+
+def _week(outlets, units, value):
+    return {"net_value_vnd": value, "buying_outlets": outlets, "units": units}
+
+
+def test_the_cause_is_split_against_clean_weeks_not_the_dirty_ones_just_before():
+    now = date(2026, 11, 9)
+    ago = lambda i: now - timedelta(weeks=i)  # noqa: E731
+    normal, hurt = _week(100, 1000, 100_000), _week(50, 500, 50_000)  # outlets halve
+    # an incident open for 4 weeks: the weeks before are as low as this one
+    weeks = {ago(i): hurt if i <= 4 else normal for i in range(0, 13)}
+    clean = frozenset(ago(i) for i in range(5, 13))
+    split, rose = _cause(weeks, now, clean, 0.6)
+    assert split.main == "outlets" and split.clear and not rose
+    assert split.outlets_share == pytest.approx(1.0)
+
+
+def test_the_cause_needs_two_clean_weeks_in_the_twelve_before():
+    now = date(2026, 11, 9)
+    weeks = {now - timedelta(weeks=i): _week(100, 1000, 100_000) for i in range(0, 13)}
+    one = frozenset({now - timedelta(weeks=12)})
+    two = frozenset({now - timedelta(weeks=12), now - timedelta(weeks=1)})
+    assert _cause(weeks, now, one, 0.6) is None
+    assert _cause(weeks, now, two, 0.6) is not None
+    assert _cause({k: v for k, v in weeks.items() if k != now}, now, two, 0.6) is None
+
+
+def test_a_zero_week_is_not_computable_so_there_is_no_cause():
+    now = date(2026, 11, 9)
+    weeks = {now - timedelta(weeks=i): _week(100, 1000, 100_000) for i in range(1, 13)}
+    weeks[now] = _week(0, 0, 0)  # nothing sold this week
+    assert _cause(weeks, now, frozenset(weeks), 0.6) is None
+
+
+def test_two_regions_are_two_incidents(tmp_path):
+    scopes = {("Central", "MT"): FLAT, ("Hanoi", "MT"): FLAT}
+    store = make_store(tmp_path, scopes, skus=tuple(SPLIT), sku_factors=SPLIT)
+    brief = build_brief(store, RUN, CFG)
+    assert sorted((i.region, i.skus) for i in brief.incidents) == [
+        ("Central", ("RTD-110", "RTD-180")),
+        ("Hanoi", ("RTD-110", "RTD-180")),
+    ]
+
+
 def test_incident_says_which_week_it_has_been_open_since(tmp_path):
     store = make_store(tmp_path, {("Central", "MT"): (1_000_000, 0.5, 0.5)}, down_weeks=3)
     (inc,) = build_brief(store, RUN, CFG).incidents
@@ -221,8 +354,8 @@ def test_net_price_drop_is_a_price_incident_ranked_by_money(tmp_path):
     assert inc.cause is None
     assert inc.text == (
         "Giá bán thuần Central MT (RTD-180) tuần 09/11–15/11 giảm 30,0% so với mức nền, "
-        "ngoài lịch khuyến mãi, đang mở từ tuần 09/11. Việc gợi ý: Kiểm tra khuyến mãi đối thủ, "
-        "giá bán tại điểm bán (gửi ASM, brand team)."
+        "ngoài lịch khuyến mãi, đang mở từ tuần 09/11. Việc gợi ý: Kiểm tra giá niêm yết, mức "
+        "chiết khấu và khuyến mãi đang chạy (gửi ASM, brand team)."
     )
 
 
@@ -236,6 +369,21 @@ def test_price_drop_during_a_promotion_is_expected_not_an_incident(tmp_path):
     assert [(i.region, i.metric) for i in brief.incidents] == [("Hanoi", "price")]
     (line,) = brief.expected
     assert "Central MT" in line and "giá bán thuần giảm 30,0%" in line and "khuyến mãi" in line
+
+
+def test_promotion_matches_with_different_open_weeks_are_one_recorded_line(tmp_path):
+    # Both SKUs rise through the promotion, RTD-180 for two weeks and RTD-110 for one: two groups
+    # that differ only by start week. The printed line has no start week, so it must be one line.
+    promo = "P1,2026-10-26,2026-11-12,MT,Central,RTD-180|RTD-110,buy_x_get_y,13,nestle\n"
+    store = make_store(
+        tmp_path, {("Central", "MT"): FLAT}, promo, skus=("RTD-180", "RTD-110"),
+        sku_factors={"RTD-180": (1.5, 1.0), "RTD-110": (2.0, 1.0)},
+        sku_weeks={"RTD-180": 2, "RTD-110": 1},
+    )  # fmt: skip
+    brief = build_brief(store, RUN, CFG)
+    assert brief.incidents == ()
+    (line,) = brief.expected
+    assert "Central MT" in line and "doanh số tăng 75,0%" in line  # (10.5M + 14M) / 14M - 1
 
 
 def test_a_promotion_for_another_sku_does_not_excuse_the_series(tmp_path):

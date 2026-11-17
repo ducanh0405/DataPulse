@@ -10,7 +10,7 @@ Status: accepted, 14/11/2026. This file is the design until `app/schemas.py` exi
 - Every response carries `log_id`, which finds the record in the audit log.
 - Dates are `YYYY-MM-DD`. Timestamps are ISO 8601 with offset `+07:00`. Numbers are raw; the interface formats them. `deviation_pct` is in percent units, for example `-35.0`.
 - Text meant for the user is Vietnamese and comes ready to display.
-- A week is Monday to Sunday (ISO). `this week` in a question means the latest complete week.
+- A week is Monday to Sunday (ISO). `this week` means a different thing in each mode: in Ask it is the week to date (Monday to today), compared with the same number of days, same weekdays, in the comparison period; Watch compares the latest complete week before the run date.
 - A refusal is a normal answer, HTTP 200 with a `status`. HTTP errors are for broken requests and broken services only.
 - No authentication in the demo, which runs on one machine. The pilot adds company sign-in and scope by region.
 
@@ -79,7 +79,7 @@ All examples use the demo scenario: run date 2026-11-11, with the two planted al
       "scope": {"region": "TP.HCM", "province": null, "channel": "MT", "sku": null},
       "deviation_pct": -18.0,
       "baselines": {"agree": 2, "total": 3},
-      "cause": "Doanh số mỗi điểm bán giảm, số điểm bán giữ nguyên",
+      "cause": "Sản lượng mỗi điểm bán giảm, số điểm bán giữ nguyên",
       "action": {"text": "Kiểm tra khuyến mãi đối thủ và giá bán tại điểm bán", "recipient": "ASM, brand team"}
     }
   ],
