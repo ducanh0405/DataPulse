@@ -3,8 +3,8 @@ rule and the interface only draws it (API contract, "Chart").
 
 - A single figure gives `number`.
 - One category axis (one row per member) gives `bar_h`, largest first.
-- A time axis (one row per month) gives `line`, oldest first.
-- A cause split gives `waterfall`: not built yet.
+- A time axis (one row per period: month or week) gives `line`, oldest first.
+- A cause split gives `waterfall` (start, steps, end = start + steps).
 """
 
 from __future__ import annotations
@@ -56,4 +56,29 @@ def line(
         "unit": unit,
         "categories": [p[0] for p in points],
         "series": out,
+    }
+
+
+def waterfall(
+    title: str,
+    unit: str,
+    start_label: str,
+    start,
+    steps: list[tuple[str, object]],
+    end_label: str,
+    total: str,
+    delta: str,
+) -> dict:
+    """`steps` are (label, change), kept as given. The end bar is start + the changes."""
+    changes = [c for _, c in steps]
+    gap = [None] * len(steps)
+    return {
+        "type": "waterfall",
+        "title": title,
+        "unit": unit,
+        "categories": [start_label, *[label for label, _ in steps], end_label],
+        "series": [
+            series(total, [start, *gap, start + sum(changes)], "total"),
+            series(delta, [None, *changes, None], "delta"),
+        ],
     }

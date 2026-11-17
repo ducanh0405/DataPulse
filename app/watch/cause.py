@@ -1,6 +1,6 @@
-"""Cause split for a change in sales: lost outlets or lower sales per buying outlet.
+"""Cause split for a change in sales: buying outlets, units per buying outlet or net price.
 
-Sales = buying outlets x sales per buying outlet (tu-dien-chi-so.md, 2.5).
+Sales = buying outlets x units per buying outlet x net value per unit (tu-dien-chi-so.md, 2.5).
 Signature follows docs/adr/0006-shared-cause-split.md so Ask can share it later.
 """
 
@@ -11,17 +11,25 @@ from math import log
 _ACTIONS = {
     "outlets": ("Kiểm tra tồn kho và giao hàng của NPP đó", "RSM/ASM vùng"),
     "per_outlet": ("Kiểm tra khuyến mãi đối thủ, giá bán tại điểm bán", "ASM, brand team"),
+    "price": ("Kiểm tra giá niêm yết, mức chiết khấu và khuyến mãi đang chạy", "ASM, brand team"),
 }
+
+_SHARE_EPS = 1e-9  # a factor that is exactly 1 in theory can show a share of -1e-17 from rounding
 
 
 @dataclass(frozen=True)
 class CauseSplit:
-    outlets_share: float  # outlets_share + per_outlet_share == 1
-    per_outlet_share: float
-    main: str  # "outlets" | "per_outlet"
-    clear: bool  # main factor's share >= clear_share
-    action: str
-    recipient: str
+    outlets_share: float  # the three shares sum to 1, or are all 0 when sales did not change
+    per_outlet_share: float  # units per buying outlet
+    main: str | None  # "outlets" | "per_outlet" | "price"; None when not clear
+    clear: bool  # no share is negative and the largest is >= clear_share
+    action: str | None
+    recipient: str | None
+    price_share: float = 0.0  # net value per unit
+
+
+def _unclear(shares: tuple[float, float, float]) -> CauseSplit:
+    return CauseSplit(*shares[:2], None, False, None, None, shares[2])
 
 
 def explain_change(
@@ -32,22 +40,23 @@ def explain_change(
     by: str | None = None,
     *,
     clear_share: float = 0.6,
-) -> CauseSplit:
+) -> CauseSplit | None:
     if metric != "net_value_vnd":
         raise ValueError(f"unsupported metric: {metric!r}")
-    v1, o1 = current["net_value_vnd"], current["buying_outlets"]
-    v0, o0 = baseline["net_value_vnd"], baseline["buying_outlets"]
-    if min(v1, o1, v0, o0) <= 0:
-        raise ValueError("net_value_vnd and buying_outlets must be > 0")
-
+    # LMDI: share_i = L x ln(x1_i / x0_i) / (V1 - V0) with L = (V1 - V0) / ln(V1 / V0), so L
+    # cancels and share_i = ln(x1_i / x0_i) / ln(V1 / V0); the three shares sum to 1.
+    v1, o1, u1 = current["net_value_vnd"], current["buying_outlets"], current["units"]
+    v0, o0, u0 = baseline["net_value_vnd"], baseline["buying_outlets"], baseline["units"]
+    if min(v1, o1, u1, v0, o0, u0) <= 0:
+        return None  # ADR 0006: a zero or negative value has no log, the split is not computable
     total = log(v1 / v0)
     if abs(total) < 1e-9:
-        outlets_share = 0.5
-        main, clear = "per_outlet", False
-    else:
-        outlets_share = log(o1 / o0) / total
-        # Shares sum to 1, so the larger one is at least 0.5; a tie goes to per_outlet.
-        main = "outlets" if outlets_share > 0.5 else "per_outlet"
-        clear = max(outlets_share, 1 - outlets_share) >= clear_share
-    action, recipient = _ACTIONS[main]
-    return CauseSplit(outlets_share, 1 - outlets_share, main, clear, action, recipient)
+        # shortcut: no change in sales has no split; upgrade if a flat total must show its factors
+        return _unclear((0.0, 0.0, 0.0))
+    shares = tuple(log(a) / total for a in (o1 / o0, (u1 / o1) / (u0 / o0), (v1 / u1) / (v0 / u0)))
+    names = ("outlets", "per_outlet", "price")
+    lead = max(range(3), key=lambda i: shares[i])
+    if min(shares) < -_SHARE_EPS or shares[lead] < clear_share:
+        return _unclear(shares)
+    action, recipient = _ACTIONS[names[lead]]
+    return CauseSplit(*shares[:2], names[lead], True, action, recipient, shares[2])
