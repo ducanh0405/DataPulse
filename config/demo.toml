@@ -27,3 +27,13 @@ filler_words = [
 # The answer language when a question is too short to tell ("Q3?", "MT?") and the
 # conversation has none yet: the country's language. Vietnam: "vi". Other value: "en".
 default = "vi"
+
+[watch]
+# Morning brief (app/watch). The demo is run by hand for this fixed date.
+run_date = 2026-11-16
+lam = 2             # ADR 0002: at least this many of the 3 baselines must agree
+# Placeholders, to be confirmed by Đức Anh:
+min_pct = 0.10      # smallest change worth flagging, as a share of the baseline
+k_sigma = 2.0       # threshold = max(min_pct, k_sigma x the baseline's usual error)
+sigma_weeks = 52    # how many past weeks measure that usual error
+clear_share = 0.6
