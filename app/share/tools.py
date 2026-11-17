@@ -28,7 +28,7 @@ import yaml
 
 from app.share import periods, wording
 from app.share.periods import Period
-from app.share.store import Store
+from app.share.store import Excluded, Store
 
 METRICS_FILE = Path(__file__).resolve().parent.parent / "metrics.yaml"
 
@@ -112,6 +112,8 @@ class Lookup:
     rows: list[Row] = field(default_factory=list)
     queries: list[dict] = field(default_factory=list)  # exact calls, for the audit log
     notes: list[str] = field(default_factory=list)
+    # The faulty sources the Store left out of the numbers (shown to the user, never silent).
+    dropped: list[Excluded] = field(default_factory=list)
     # For a level: the day it is read on, and the same day in each compared period.
     at: date | None = None
     compare_at: list[date] = field(default_factory=list)
@@ -204,19 +206,24 @@ def _one_period(metric, spec, period, compare, filters, by, store, before=None) 
     columns = _columns(calc)
     queries: list[dict] = []
 
-    def sums(p: Period) -> dict[str | None, dict]:
-        if "." in calc.get("denominator", ""):  # denominator from a reference table
-            return _sums_with_universe(store, source, calc, p, codes, by, queries)
-        if source in MONTH_COLUMN:
-            return _month_sums(store, source, calc, p, codes, by, queries)
-        if calc["kind"] == "cover":
-            return _cover_sums(store, source, calc, p, codes, by, queries)
-        return _sums(store, source, columns, p, codes, by, queries)
-
     # A level is the value on the last day: the period is narrowed to that one day.
     level = "at" in calc
     read_now = Period(period.end, period.end, "day") if level else period
     read_before = [Period(p.end, p.end, "day") for p in before] if level else before
+    # Every period of this answer is read with the same span (the periods, not the gap between
+    # them), so a distributor that is faulty in one of them is left out of all of them (like for
+    # like). A cover also reads the sales of the days before each day.
+    lead = timedelta(days=calc["sold_days"]) if calc["kind"] == "cover" else timedelta(0)
+    span = [(p.start - lead, p.end) for p in [read_now, *read_before]]
+
+    def sums(p: Period) -> dict[str | None, dict]:
+        if "." in calc.get("denominator", ""):  # denominator from a reference table
+            return _sums_with_universe(store, source, calc, p, codes, by, queries, span)
+        if source in MONTH_COLUMN:
+            return _month_sums(store, source, calc, p, codes, by, queries)
+        if calc["kind"] == "cover":
+            return _cover_sums(store, source, calc, p, codes, by, queries, span)
+        return _sums(store, source, columns, p, codes, by, queries, span)
 
     now = sums(read_now)
     then = [sums(p) for p in read_before]
@@ -239,6 +246,7 @@ def _one_period(metric, spec, period, compare, filters, by, store, before=None) 
         rows=rows,
         queries=queries,
         notes=notes,
+        dropped=_dropped(store, queries),
         at=period.end if level else None,
         compare_at=[p.end for p in before] if level else [],
     )
@@ -321,7 +329,20 @@ def _by_month(metric, spec, span: Period, compare, filters, store) -> Lookup:
         rows=rows,
         queries=queries,
         notes=notes,
+        dropped=_dropped(store, queries),
     )
+
+
+def _dropped(store, queries: list[dict]) -> list[Excluded]:
+    """The faulty sources the Store left out of the reads in `queries`, each once."""
+    found: list[Excluded] = []
+    for x in queries:
+        if any(not v for v in x.get("filters", {}).values()):  # e.g. no product in that segment
+            continue
+        args = (x["table"], x.get("start"), x.get("end"), x.get("filters"))
+        got = store.exclusions(*args, x.get("date_column", "date"), span=x.get("span"))
+        found += [e for e in got if e not in found]
+    return found
 
 
 # -- inputs -----------------------------------------------------------------------------
@@ -432,7 +453,7 @@ def _skus_of(segments: list[str]) -> list[str]:
     return sorted(k for k, v in skus.items() if v["segment"] in segments)
 
 
-def _sums(store, source, columns, p, codes, by, queries) -> dict[str | None, dict]:
+def _sums(store, source, columns, p, codes, by, queries, span=None) -> dict[str | None, dict]:
     """Sums per member of `by` (key None holds the total), from one call to Store."""
     table_filters = dict(codes)
     group = by
@@ -451,8 +472,9 @@ def _sums(store, source, columns, p, codes, by, queries) -> dict[str | None, dic
         "end": p.end,
         "filters": table_filters,
         "group_by": [group] if group else [],
+        "span": span,
     }
-    queries.append({**args, "start": p.start.isoformat(), "end": p.end.isoformat()})
+    queries.append(_logged(args))
     if any(not v for v in table_filters.values()):  # e.g. segment RTD and a powder product
         return {None: {**dict.fromkeys(columns, None), "rows": 0}}
     result = store.aggregate(**args)
@@ -499,7 +521,9 @@ def _month_sums(store, source, calc, p, codes, by, queries) -> dict[str | None, 
     return out or {None: _zero(columns)}
 
 
-def _sums_with_universe(store, source, calc, p, codes, by, queries) -> dict[str | None, dict]:
+def _sums_with_universe(
+    store, source, calc, p, codes, by, queries, span=None
+) -> dict[str | None, dict]:
     """Numerator from `source`, denominator from a reference table, e.g. active outlets
     over all outlets in each region and channel (numeric distribution).
 
@@ -524,9 +548,10 @@ def _sums_with_universe(store, source, calc, p, codes, by, queries) -> dict[str 
         "end": p.end,
         "filters": codes,
         "group_by": [*pair, "sku"],
+        "span": span,
     }
     queries.append(ref_args)
-    queries.append({**args, "start": p.start.isoformat(), "end": p.end.isoformat()})
+    queries.append(_logged(args))
     universe = {(r["region"], r["channel"]): r[den_column] for r in store.aggregate(**ref_args)}
 
     out: dict[str | None, dict] = {}
@@ -538,19 +563,63 @@ def _sums_with_universe(store, source, calc, p, codes, by, queries) -> dict[str 
     return out or {None: _zero(columns)}
 
 
-def _cover_sums(store, source, calc, p, codes, by, queries) -> dict[str | None, dict]:
+def _cover_sums(store, source, calc, p, codes, by, queries, span) -> dict[str | None, dict]:
     """Stock on day `p` (added up over distributors) and units sold in the traditional
-    channel in the `sold_days` days before it, per member of `by`."""
-    stock = _sums(store, source, [calc["column"]], p, codes, by, queries)
+    channel in the `sold_days` days before it, per member of `by`.
+
+    A distributor (or product of one) left out of one side is left out of the other too, over
+    the same span: stock without its sales, or sales without its stock, would skew the ratio.
+    Both sides are read per distributor and product so those rows can be dropped here."""
     days = calc["sold_days"]
     before = Period(p.start - timedelta(days=days), p.start - timedelta(days=1), "range")
     sold_codes = {**codes, "channel": ["TT"]}  # distributor stock is traditional trade only
-    sold = _sums(store, calc["sold_source"], [calc["sold_column"]], before, sold_codes, by, queries)
-    out = {}
-    for key, s in stock.items():
-        units = (sold.get(key) or {}).get(calc["sold_column"])
-        out[key] = {calc["column"]: s[calc["column"]], SOLD: units, "rows": s["rows"]}
-    return out
+    sides = [
+        (source, calc["column"], p, codes),
+        (calc["sold_source"], calc["sold_column"], before, sold_codes),
+    ]
+    first, last = min(a for a, _ in span), max(b for _, b in span)
+    lost = [
+        e.series
+        for table, _, _, filters in sides
+        for e in store.exclusions(table, first, last, filters, span=span)
+        if "npp_id" in e.series
+    ]
+    group = list(dict.fromkeys([*([by] if by else []), "npp_id", "sku"]))
+    totals = []
+    for table, column, period, filters in sides:
+        args = {
+            "table": table,
+            "sums": [column],
+            "start": period.start,
+            "end": period.end,
+            "filters": filters,
+            "group_by": group,
+            "span": span,
+        }
+        queries.append(_logged(args))
+        out: dict[str | None, dict] = {}
+        for r in store.aggregate(**args):
+            if any(all(r[k] == v for k, v in e.items() if k in group) for e in lost):
+                continue
+            for key in [None, r[by]] if by else [None]:
+                _add(out.setdefault(key, _zero([column])), r, [column])
+        totals.append(out)
+    stock, sold = totals
+    return {
+        key: {
+            calc["column"]: s[calc["column"]],
+            SOLD: (sold.get(key) or {}).get(calc["sold_column"]),
+            "rows": s["rows"],
+        }
+        for key, s in stock.items()
+    }
+
+
+def _logged(args: dict) -> dict:
+    """A call to Store as it is kept in the audit log: dates as text."""
+    day = lambda d: d.isoformat() if isinstance(d, date) else d  # noqa: E731
+    span = [[day(d) for d in r] for r in args["span"]] if args.get("span") else None
+    return {**args, "start": day(args["start"]), "end": day(args["end"]), "span": span}
 
 
 def _zero(columns: list[str]) -> dict:

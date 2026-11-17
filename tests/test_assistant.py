@@ -729,3 +729,37 @@ def test_a_region_channel_or_product_the_question_names_must_be_filtered(bot):
     }
     assert members_said("số ngày tồn kho bột lon 400g")["sku"] == {"PWD-TIN400"}
     assert members_said("ROS bot goi 22g mien bac ngoai HN")["region"] == {"North"}
+
+
+def test_ask_still_answers_when_rows_were_left_out_and_says_so(bot):
+    from app.ask.assistant import Form
+
+    form = Form(metric="sales", period="last_week", filters={"region": "HCMC"})
+    a = bot.ask("doanh số HCMC tuần trước", form=form)
+    assert a["status"] == "answered"
+    assert "Số liệu đã loại NPP-HCMC-01 do thiếu dữ liệu ngày 14–15/11/2026." in a["text"]
+    b = bot.ask("how much did HCMC sell last week", form=form)
+    assert b["lang"] == "en" and b["status"] == "answered"
+    assert "because data is missing on 14–15 Nov 2026." in b["text"]
+
+
+def test_two_metrics_say_what_was_left_out_once(bot):
+    from app.ask.assistant import Form
+
+    form = Form(metric=["sales", "volume"], period="last_week", filters={"region": "HCMC"})
+    a = bot.ask("doanh số và sản lượng HCMC tuần trước", form=form)
+    assert a["text"].count("Số liệu đã loại NPP-HCMC-01") == 1
+
+
+def test_the_second_comparison_says_what_it_left_out_once(bot):
+    from app.ask.assistant import Form
+
+    # 17-23 Aug: NPP-Hanoi-02 sent no sales 20/07-15/08 (Q5), so only the week before holds
+    # bad days. Whichever comparison reads it leaves the distributor out, and the answer says so.
+    form = Form(
+        kind="why", metric="sales", date_from="2026-08-17", date_to="2026-08-23",
+        filters={"region": "Hanoi"}, claimed="down",
+    )  # fmt: skip
+    a = bot.ask("sao sales Hà Nội tuần 17-23/8 tụt", form=form)
+    assert a["status"] == "answered" and len(a["table"]["columns"]) == 8
+    assert a["text"].count("Số liệu đã loại NPP-Hanoi-02") == 1

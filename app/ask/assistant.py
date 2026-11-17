@@ -241,7 +241,11 @@ class Assistant:
             return _unclear(), [], str(e), False
 
         second = self._second_comparison(form, lookups)
-        answers = [to_answer(x) for x in lookups]
+        seen: list = []  # two metrics read the same rows: a left-out source is said once
+        answers = []
+        for x in lookups:
+            answers.append(to_answer(replace(x, dropped=[e for e in x.dropped if e not in seen])))
+            seen += x.dropped
         answer = answers[0] if len(answers) == 1 else _combine(answers)
         if second is not None:
             answer = add_comparison(answer, lookups[0], second)

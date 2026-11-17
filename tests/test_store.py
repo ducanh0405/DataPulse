@@ -30,7 +30,9 @@ def csv_sum(column, **match):
 
 
 def test_one_day_total_matches_the_file(store):
-    [row] = store.aggregate("sales_daily", ["net_value_vnd"], "2026-11-12", "2026-11-12")
+    [row] = store.aggregate(
+        "sales_daily", ["net_value_vnd"], "2026-11-12", "2026-11-12", clean=False
+    )  # the file as it is: the faulty distributors are still in it
     assert row["net_value_vnd"] == csv_sum("net_value_vnd", date="2026-11-12")
     with (RAW / "sales_daily.csv").open(encoding="utf-8") as f:
         assert row["rows"] == sum(1 for r in csv.DictReader(f) if r["date"] == "2026-11-12")
@@ -44,6 +46,7 @@ def test_filters_and_groups(store):
         date(2026, 11, 8),
         filters={"region": ["Mekong"], "channel": ["TT", "MT"]},
         group_by=["channel"],
+        clean=False,
     )
     assert [r["channel"] for r in rows] == ["MT", "TT"]
     for r in rows:
@@ -77,3 +80,37 @@ def test_latest_dates_and_tet(store):
     assert store.latest("sales_daily") == date(2026, 11, 15)
     assert store.latest_published("share_monthly", date(2026, 11, 13)) == "2026-09"
     assert store.tet_dates() == [date(2024, 2, 10), date(2025, 1, 29), date(2026, 2, 17)]
+
+
+# -- a faulty distributor goes out only of reads that hold its bad days --
+
+
+def test_a_period_without_bad_days_keeps_every_distributor(store):
+    # October 2026: NPP-Mekong-02 (bad 18/05-07/06) and NPP-Hanoi-02 (bad 20/07-15/08) are fine
+    args = ("sales_daily", ["net_value_vnd"], "2026-10-01", "2026-10-31")
+    assert store.aggregate(*args) == store.aggregate(*args, clean=False)
+    assert store.exclusions("sales_daily", "2026-10-01", "2026-10-31") == []
+
+
+def test_a_period_with_bad_days_loses_the_distributor_and_so_does_its_comparison(store):
+    june = ("2026-06-01", "2026-06-14")  # bad days 1-7 June
+    kept = store.aggregate("sales_daily", ["units"], *june, {"npp_id": ["NPP-Mekong-02"]})
+    assert kept == [{"units": None, "rows": 0}]  # gone over the whole fortnight, not the bad week
+    later = ("2026-06-08", "2026-06-14")
+    assert store.aggregate("sales_daily", ["units"], *later, {"npp_id": ["NPP-Mekong-02"]})[0][
+        "rows"
+    ]  # a week with no bad day keeps it
+    span = [("2026-06-01", "2026-06-07"), later]
+    assert store.aggregate("sales_daily", ["units"], *later, {"npp_id": ["NPP-Mekong-02"]},
+                           span=span)[0]["rows"] == 0  # fmt: skip
+    assert [e.series["npp_id"] for e in store.exclusions("sales_daily", *later, span=span)] == [
+        "NPP-Mekong-02"
+    ]
+
+
+def test_the_gap_between_two_compared_periods_does_not_count(store):
+    # October against October a year back: the months between hold bad days, the two do not
+    now, before = ("2026-10-01", "2026-10-31"), ("2025-10-01", "2025-10-31")
+    args = ("sales_daily", ["net_value_vnd"], *now)
+    assert store.aggregate(*args, span=[before, now]) == store.aggregate(*args, clean=False)
+    assert store.exclusions("sales_daily", *now, span=[before, now]) == []

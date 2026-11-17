@@ -184,3 +184,37 @@ def test_a_time_axis_gives_a_line_in_time_order():
     c = charts.line("x", "%", [("T8", 3, 2), ("T9", 1, 2)], "Thực tế", "Cùng kỳ")
     assert c["type"] == "line" and c["categories"] == ["T8", "T9"]
     assert c["series"][0]["values"] == [3, 1] and c["series"][1]["role"] == "baseline"
+
+
+# -- what the gate left out, said in the answer (case Q1) --
+
+
+def test_the_answer_says_which_distributor_was_left_out_and_why(store):
+    from app.share import wording
+
+    _, a = ask(store, "sales", "last_week", filters={"region": "HCMC"})
+    assert a["text"].endswith("Số liệu đã loại NPP-HCMC-01 do thiếu dữ liệu ngày 14–15/11/2026.")
+    with wording.use("en"):
+        _, a = ask(store, "sales", "last_week", filters={"region": "HCMC"})
+    assert a["text"].endswith(
+        "The figures leave out NPP-HCMC-01 because data is missing on 14–15 Nov 2026."
+    )
+
+
+def test_a_clean_answer_has_no_such_sentence(store):
+    _, a = ask(store, "sales", "last_week", filters={"region": "Central"})
+    assert "loại" not in a["text"]
+
+
+def test_one_sentence_per_problem_not_per_product(store):
+    from app.share.periods import Period
+
+    # Q3: seven products of one distributor, one problem
+    _, a = ask(store, "sales", Period(date(2026, 3, 1), date(2026, 3, 31), "month"),
+               filters={"region": "Southeast"})  # fmt: skip
+    assert (
+        a["text"].count(
+            "NPP-Southeast-02 do đơn giá nhảy bất thường (nghi ghi theo thùng) ngày 02–15/03/2026"
+        )
+        == 1
+    )

@@ -7,6 +7,7 @@ from datetime import date, timedelta
 
 import pytest
 
+from app.share import wording
 from app.share.store import RAW, ROOT, Store
 
 INCIDENTS_CSV = ROOT / "data" / "answer_key" / "incidents.csv"
@@ -30,9 +31,17 @@ TABLE_ROWS = {
     "promotions": [{"promo_id": "P001", "start_date": "2026-01-01", "skus": "RTD-180"}],
     "price_changes": [{"effective_date": "2026-01-01", "scope": "RTD", "change_pct": 4.0}],
     "share_monthly": [
-        {"period": "2026-01", "region": "HCMC", "channel": "TT", "segment": "RTD",
-         "category_basis": "narrow", "brand": "Milo", "value_share_pct": 60.0,
-         "volume_share_pct": 58.0, "category_value_vnd": 1000}
+        {
+            "period": "2026-01",
+            "region": "HCMC",
+            "channel": "TT",
+            "segment": "RTD",
+            "category_basis": "narrow",
+            "brand": "Milo",
+            "value_share_pct": 60.0,
+            "volume_share_pct": 58.0,
+            "category_value_vnd": 1000,
+        }
     ],  # fmt: skip
     "penetration_monthly": [
         {"period": "Q1", "area": "Urban", "segment": "RTD", "penetration_pct": 30.0}
@@ -76,6 +85,13 @@ def make_store(tmp_path, edit=None) -> Store:
     for name, rows in tables.items():
         _write(tmp_path / f"{name}.csv", rows)
     return Store(raw_dir=tmp_path)
+
+
+@pytest.fixture(autouse=True)
+def english():
+    """The gate's sentences follow the language being written; these tests read English."""
+    with wording.use("en"):
+        yield
 
 
 def fired(findings) -> set[tuple[str, str]]:
@@ -208,10 +224,11 @@ def _incidents() -> list[dict]:
 CANNOT_SEE = {
     "late_load": "I04 late load: the late day arrives as a row of zeros, and zero units also "
     "happens legitimately (Tet, OOH); only a comparison with the next day's double would show it",
-    "unit_mismatch": "Q3 cases-for-units: every value is a valid positive number; it only shows "
-    "as a 24x jump in unit price against history, which is not a row-level rule",
 }
-CHECKED = {"duplicate_load", "missing_load", "unknown_sku", "territory_overlap", "weekly_feed"}
+CHECKED = {
+    "duplicate_load", "missing_load", "unknown_sku", "territory_overlap", "weekly_feed",
+    "unit_mismatch",
+}  # fmt: skip
 PLANTED = [i for i in _incidents() if i["type"] in CHECKED | set(CANNOT_SEE)]
 
 
@@ -229,9 +246,7 @@ def _days(inc) -> list[date]:
 
 
 def _find(findings, source, rule, detail_part=""):
-    return [
-        f for f in findings if (f.source, f.rule) == (source, rule) and detail_part in f.detail
-    ]
+    return [f for f in findings if (f.source, f.rule) == (source, rule) and detail_part in f.detail]
 
 
 @pytest.mark.parametrize("inc", PLANTED, ids=lambda i: f"{i['incident_id']}-{i['type']}")
@@ -246,7 +261,7 @@ def test_planted_incident_is_found(inc, raw_findings):
         (f,) = _find(findings, "sales_daily", "loaded_twice")
         stored = store.aggregate(
             "sales_daily", ["units"], start, end,
-            filters={"region": [inc["regions"]], "channel": [inc["channels"]]},
+            filters={"region": [inc["regions"]], "channel": [inc["channels"]]}, clean=False,
         )[0]["rows"]  # fmt: skip
         assert f.rows == stored // 2  # every key of that day appears exactly twice
         assert all(
@@ -256,7 +271,7 @@ def test_planted_incident_is_found(inc, raw_findings):
     elif inc["type"] in ("missing_load", "weekly_feed"):
         for source in inc["table"].split("|"):
             (f,) = _find(findings, source, "missing_days", npp)
-            rows = store.aggregate(source, [], start, end, {"npp_id": [npp]}, ["date"])
+            rows = store.aggregate(source, [], start, end, {"npp_id": [npp]}, ["date"], clean=False)
             present = len(rows)
             assert present < len(days)
             assert f.rows == len(days) - present
@@ -266,6 +281,11 @@ def test_planted_incident_is_found(inc, raw_findings):
         (f,) = _find(findings, "sales_daily", "unknown_code", "sku")
         assert f.rows == len(days)  # one row a day, for one distributor and one product
         assert all(ex[0] in days and ex[-1] == npp for ex in f.examples)
+
+    elif inc["type"] == "unit_mismatch":  # cartons for units: only that distributor, every day
+        (f,) = _find(findings, "sales_daily", "unit_mismatch")
+        assert {s["npp_id"] for s in f.scopes} == {npp}
+        assert {s["date"] for s in f.scopes} == set(days)
 
     elif inc["type"] == "territory_overlap":
         hits = _find(findings, "sales_daily", "impossible_value", "universe")
@@ -303,7 +323,7 @@ def test_gate_excludes_only_the_distributor_series_with_a_missing_day(tmp_path):
     assert (e.source, e.rule, e.days) == ("sales_daily", "missing_days", [date(2026, 1, 2)])
     assert e.series == {"region": "HCMC", "channel": "TT", "npp_id": NPPS[0]}
     (line,) = report.lines
-    assert NPPS[0] in line and "02/01/2026" in line
+    assert NPPS[0] in line and "2 Jan 2026" in line
 
 
 def test_gate_line_for_a_missing_distributor_says_data_is_missing_not_a_fall(tmp_path):
@@ -319,7 +339,7 @@ def test_gate_line_for_a_missing_distributor_says_data_is_missing_not_a_fall(tmp
     assert len(report.lines) == 2
     for line in report.lines:
         assert NPPS[0] in line and "Distributor data is missing" in line
-        assert "03/01/2026" in line and "04/01/2026" in line
+        assert "3 Jan 2026" in line and "4 Jan 2026" in line
         assert not {"fell", "fall", "drop", "decline"} & set(line.lower().replace(",", " ").split())
 
 
@@ -342,7 +362,7 @@ def test_gate_excludes_only_the_bad_day_of_a_series_with_an_impossible_value(tmp
     (e,) = excluded_for(report, "impossible_value")
     assert e.series == {"region": "HCMC", "channel": "TT", "npp_id": NPPS[0]}
     assert e.days == [DAYS[0]]
-    assert "impossible" in report.lines[0] and "01/01/2026" in report.lines[0]
+    assert "impossible" in report.lines[0] and "1 Jan 2026" in report.lines[0]
 
 
 def test_gate_excludes_the_region_channel_when_outlets_exceed_the_universe(tmp_path):
@@ -390,7 +410,8 @@ def test_gate_lists_every_bad_day_of_a_series(tmp_path):
 
 @pytest.fixture(scope="module")
 def raw_report(raw_findings):
-    return raw_findings[0].quality_gate()
+    with wording.use("en"):  # a module fixture is built outside the autouse one
+        return raw_findings[0].quality_gate()
 
 
 def _planted(kind):
@@ -403,7 +424,7 @@ def test_gate_on_real_data_excludes_the_duplicated_day(inc, raw_report):
     assert [(e.series, e.days) for e in got] == [
         ({"region": inc["regions"], "channel": inc["channels"]}, _days(inc))
     ]
-    assert any("loaded twice" in line and "14/07/2026" in line for line in raw_report.lines)
+    assert any("loaded twice" in line and "14 Jul 2026" in line for line in raw_report.lines)
 
 
 @pytest.mark.parametrize("inc", _planted("missing_load"), ids=lambda i: i["incident_id"])
@@ -445,4 +466,144 @@ def test_gate_on_real_data_reports_the_weekly_feed_distributor(inc, raw_report):
     assert e.days and set(e.days) <= set(_days(inc))
     assert any(
         inc["npp_id"] in ln and "Distributor data is missing" in ln for ln in raw_report.lines
+    )
+
+
+# ---- unit_mismatch: a distributor writes cartons for units (case Q3) ----
+
+
+def _cartons(t, npp=NPPS[0], sku="RTD-180", day="2026-01-02", units=4):
+    for r in t["sales_daily"]:
+        if r["date"] == day and r["npp_id"] == npp and r["sku"] == sku:
+            r["units"] = units  # value unchanged, so the unit price jumps 25x
+
+
+def test_units_in_cartons_make_the_unit_price_jump_and_are_reported(tmp_path):
+    findings = make_store(tmp_path, _cartons).check_quality()
+    assert fired(findings) == {("sales_daily", "unit_mismatch")}
+    assert findings[0].rows == 1
+
+
+def test_units_far_too_many_are_reported_too(tmp_path):
+    findings = make_store(tmp_path, lambda t: _cartons(t, units=2400)).check_quality()
+    assert fired(findings) == {("sales_daily", "unit_mismatch")}
+
+
+def test_a_normal_price_move_is_not_a_unit_mismatch(tmp_path):
+    assert make_store(tmp_path, lambda t: _cartons(t, units=50)).check_quality() == []  # 2x
+
+
+def test_gate_excludes_the_distributor_and_sku_with_the_unit_mismatch(tmp_path):
+    (e,) = excluded_for(make_store(tmp_path, _cartons).quality_gate(), "unit_mismatch")
+    assert e.series == {"region": "HCMC", "channel": "TT", "npp_id": NPPS[0], "sku": "RTD-180"}
+    assert e.days == [date(2026, 1, 2)]
+
+
+# ---- the store drops what the gate excludes, once, for every reader ----
+
+
+def _units(store, **kwargs):
+    return store.aggregate("sales_daily", ["units"], filters={"region": ["HCMC"]}, **kwargs)[0][
+        "units"
+    ]
+
+
+def _lost_last_two_days(t):  # Q1 style
+    t["sales_daily"] = [
+        r for r in t["sales_daily"] if not (r["date"] >= "2026-01-03" and r["npp_id"] == NPPS[0])
+    ]
+
+
+def test_aggregate_leaves_out_a_faulty_distributor_over_the_span_that_holds_its_bad_days(tmp_path):
+    store = make_store(tmp_path, _lost_last_two_days)
+    first_two, bad = (date(2026, 1, 1), date(2026, 1, 2)), (date(2026, 1, 3), date(2026, 1, 4))
+    assert _units(store, clean=False) == 2000  # 24 rows of 100, minus 4 that never arrived
+    # the read holds the bad days: NPPS[0] is out on every day, so days compare like for like
+    assert _units(store) == 1600
+    # a read of days with no bad day keeps it: the problem is not in that period
+    assert _units(store, start=first_two[0], end=first_two[1]) == 1200
+    # read together with a period that does hold them (a comparison), it goes out of both
+    assert _units(store, start=first_two[0], end=first_two[1], span=[first_two, bad]) == 800
+
+
+def test_aggregate_leaves_out_only_the_bad_days_of_a_region_channel(tmp_path):
+    def edit(t):
+        for r in t["sales_daily"]:
+            if r["date"] == "2026-01-03" and r["npp_id"] == NPPS[1]:
+                r["active_outlets_28d"] = 700
+
+    store = make_store(tmp_path, edit)
+    TT = {"channel": ["TT"]}
+    full = store.aggregate("sales_daily", ["units"], filters=TT, clean=False)[0]["units"]
+    assert store.aggregate("sales_daily", ["units"], filters=TT)[0]["units"] == full - 400
+    assert store.aggregate("sales_daily", ["units"], filters={"channel": ["MT"]})[0]["units"] == 800
+
+
+def test_aggregate_leaves_out_one_sku_of_a_distributor_only(tmp_path):
+    store = make_store(tmp_path, _cartons)
+    rows = store.aggregate(
+        "sales_daily", ["units"], filters={"npp_id": [NPPS[0]]}, group_by=["sku"]
+    )
+    assert {r["sku"]: r["units"] for r in rows} == {"PWD-TIN400": 400}
+
+
+def test_clean_data_reads_the_same_with_or_without_the_gate(tmp_path):
+    store = make_store(tmp_path)
+    assert _units(store) == _units(store, clean=False)
+
+
+def test_exclusions_name_what_a_query_lost(tmp_path):
+    store = make_store(tmp_path, _lost_last_two_days)
+    (e,) = store.exclusions("sales_daily", date(2026, 1, 1), date(2026, 1, 4), {"region": ["HCMC"]})
+    assert e.rule == "missing_days" and e.series["npp_id"] == NPPS[0]
+    assert (
+        store.exclusions("sales_daily", date(2026, 1, 1), date(2026, 1, 4), {"region": ["Hanoi"]})
+        == []
+    )
+    assert store.exclusions("sales_daily", date(2026, 2, 1), date(2026, 2, 4)) == []  # no rows read
+    # no bad day in this read, so nothing is lost; unless it is read with a span that has them
+    assert store.exclusions("sales_daily", date(2026, 1, 1), date(2026, 1, 2)) == []
+    span = [(date(2026, 1, 1), date(2026, 1, 2)), (date(2026, 1, 4), date(2026, 1, 4))]
+    assert store.exclusions("sales_daily", date(2026, 1, 1), date(2026, 1, 2), span=span) == [e]
+    assert store.exclusions("sellin_daily") == []
+
+
+def test_exclusion_of_a_bad_day_is_named_only_by_queries_that_read_that_day(tmp_path):
+    def edit(t):
+        t["sales_daily"][0]["units"] = -5  # day 1, TT, distributor 0: distributor-level
+
+        for r in t["sales_daily"]:
+            if r["date"] == "2026-01-03" and r["npp_id"] == NPPS[1]:
+                r["active_outlets_28d"] = 700  # region-level, day 3
+
+    store = make_store(tmp_path, edit)
+    day = lambda d: store.exclusions("sales_daily", d, d, {"channel": ["TT"]})  # noqa: E731
+    assert [e.series.get("npp_id") for e in day(date(2026, 1, 1))] == [NPPS[0]]  # its bad day
+    assert [e.series.get("npp_id") for e in day(date(2026, 1, 3))] == [None]  # the region's day
+    assert day(date(2026, 1, 4)) == []  # a day with neither: the distributor is fine there
+
+
+def test_the_gate_is_worked_out_once_per_store(tmp_path):
+    store = make_store(tmp_path, _lost_last_two_days)
+    first = store.quality_gate()
+    store.con.execute("DELETE FROM sales_daily")  # if the gate ran again, nothing would be found
+    assert store.quality_gate().excluded == first.excluded
+
+
+# ---- the sentences, in the language being written ----
+
+
+def test_gate_line_in_vietnamese_and_in_english_from_the_same_store(tmp_path):
+    store = make_store(tmp_path, _lost_last_two_days)
+    with wording.use("vi"):
+        (line,) = [ln for ln in store.quality_gate().lines if "sales_daily" in ln]
+    assert line == (
+        f"Thiếu dữ liệu {NPPS[0]} (HCMC, TT) trong sales_daily ngày 03/01/2026, 04/01/2026; "
+        "đã loại khỏi phép tính."
+    )
+    with wording.use("en"):
+        (line,) = [ln for ln in store.quality_gate().lines if "sales_daily" in ln]
+    assert line == (
+        f"Distributor data is missing: {NPPS[0]} (HCMC, TT) sent no rows to sales_daily for "
+        "3 Jan 2026, 4 Jan 2026; left out."
     )

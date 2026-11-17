@@ -26,14 +26,26 @@ def read(table):
         return list(csv.DictReader(f))
 
 
+def without(rows, npp):
+    return [r for r in rows if r["npp_id"] != npp]
+
+
+# Last week (9-15 Nov) holds the bad days of NPP-HCMC-01 (Q1: no rows 14-15 Nov, in both
+# tables), so it is out of every read of that week and of what it is compared with. The month
+# of May holds the bad days of NPP-Mekong-02 (Q2), so it is out of May's reads and their yoy.
 @pytest.fixture(scope="module")
 def sales():
-    return read("sales_daily")
+    return without(read("sales_daily"), "NPP-HCMC-01")
 
 
 @pytest.fixture(scope="module")
 def sellin():
-    return read("sellin_daily")
+    return without(read("sellin_daily"), "NPP-HCMC-01")
+
+
+@pytest.fixture(scope="module")
+def may_sales():
+    return without(read("sales_daily"), "NPP-Mekong-02")
 
 
 @pytest.fixture(scope="module")
@@ -146,21 +158,20 @@ def may_breakdown(store, by):
 
 
 @pytest.mark.parametrize("by", ["sku", "segment"])
-def test_unknown_product_code_shows_under_its_own_code(store, sales, by):
+def test_unknown_product_code_is_left_out_with_its_distributor(store, may_sales, by):
+    # The code was once shown under its own line; now the gate leaves its distributor out (Q2).
     r = may_breakdown(store, by)
-    row = next(x for x in r.rows if x.member == UNKNOWN_SKU)
-    assert row.label == UNKNOWN_SKU
-    # Checked by DuckDB: sum(net_value_vnd) for sku='MILO180-X', May 2026 = 6086000494.
-    assert row.value_now == total(sales, "net_value_vnd", *MAY, sku={UNKNOWN_SKU}) == 6086000494
+    assert UNKNOWN_SKU not in [x.member for x in r.rows]
     assert sum(x.value_now for x in r.rows) == r.total.value_now
-    assert r.total.value_now == total(sales, "net_value_vnd", *MAY)
+    assert r.total.value_now == total(may_sales, "net_value_vnd", *MAY)
+    assert [e.series["npp_id"] for e in r.dropped if e.rule == "unknown_code"] == ["NPP-Mekong-02"]
 
 
-def test_filtering_on_a_known_product_leaves_the_unknown_code_out(store, sales):
+def test_filtering_on_a_known_product_leaves_the_unknown_code_out(store, may_sales):
     from app.share.periods import Period
 
     r = q(store, "sales", Period(*MAY, "month"), filters={"segment": "RTD"})
-    assert r.total.value_now == total(sales, "net_value_vnd", *MAY, sku=RTD)
+    assert r.total.value_now == total(may_sales, "net_value_vnd", *MAY, sku=RTD)
 
 
 def test_four_week_average(store, sales):
@@ -180,7 +191,7 @@ def test_four_week_average(store, sales):
     assert r.total.value_before == pytest.approx(value / units)
 
 
-def test_partial_week_is_compared_like_for_like(store, sales):
+def test_partial_week_is_compared_like_for_like(store):
     r = q(store, "sales", midweek())
     assert (r.period.start, r.period.end, r.period.partial) == (
         date(2026, 11, 9),
@@ -189,7 +200,11 @@ def test_partial_week_is_compared_like_for_like(store, sales):
     )
     [before] = r.compare_periods
     assert (before.start, before.end) == (date(2025, 11, 10), date(2025, 11, 13))
-    assert r.total.value_before == total(sales, "net_value_vnd", before.start, before.end)
+    # 9-12 Nov holds none of NPP-HCMC-01's bad days (14-15 Nov): it stays in
+    assert r.total.value_before == total(
+        read("sales_daily"), "net_value_vnd", before.start, before.end
+    )
+    assert r.dropped == []
 
 
 def test_product_not_sold_in_a_channel_has_no_value(store):
@@ -565,14 +580,21 @@ def test_days_of_cover_is_the_same_when_a_region_has_two_distributors(tmp_path, 
         shutil.copy(f, tmp_path / f.name)
     duckdb.sql(
         f"""COPY (
-            SELECT * EXCLUDE (distributor_stock_units), round(distributor_stock_units * 0.6)
-                AS distributor_stock_units, 'NPP-01' AS npp_id
+            SELECT * EXCLUDE (distributor_stock_units, npp_id), round(distributor_stock_units * 0.6)
+                AS distributor_stock_units, npp_id || '-A' AS npp_id
                 FROM read_csv('{RAW}/sellin_daily.csv')
             UNION ALL
-            SELECT * EXCLUDE (distributor_stock_units), distributor_stock_units
-                - round(distributor_stock_units * 0.6) AS distributor_stock_units, 'NPP-02'
-                FROM read_csv('{RAW}/sellin_daily.csv')
+            SELECT * EXCLUDE (distributor_stock_units, npp_id), distributor_stock_units
+                - round(distributor_stock_units * 0.6) AS distributor_stock_units,
+                npp_id || '-B' FROM read_csv('{RAW}/sellin_daily.csv')
         ) TO '{tmp_path}/sellin_daily.csv' (HEADER)"""
+    )
+    dim = f"read_csv('{RAW}/dim_distributor.csv')"
+    duckdb.sql(  # the new codes are known (and so are the old ones), or the gate drops them
+        f"""COPY (SELECT * FROM {dim}
+            UNION ALL SELECT npp_id || '-A', * EXCLUDE (npp_id) FROM {dim}
+            UNION ALL SELECT npp_id || '-B', * EXCLUDE (npp_id) FROM {dim})
+            TO '{tmp_path}/dim_distributor.csv' (HEADER)"""
     )
     split = Store(raw_dir=tmp_path)
     for region, sku in (("Hanoi", "RTD-180"), ("Southeast", "RTD-110"), ("Mekong", "PWD-SACH22")):
@@ -581,3 +603,73 @@ def test_days_of_cover_is_the_same_when_a_region_has_two_distributors(tmp_path, 
         one, two = q(store, *args, **kw), q(split, *args, **kw)
         assert two.total.value_now == pytest.approx(one.total.value_now)
         assert two.total.value_before == pytest.approx(one.total.value_before)
+
+
+# -- what the gate left out of a lookup (cases Q1 and Q3) --
+
+
+def test_region_sales_leave_out_the_distributor_that_sent_no_rows_and_say_so(store, sales):
+    r = q(store, "sales", "last_week", filters={"region": "HCMC"})
+    assert r.total.value_now == total(sales, "net_value_vnd", *WEEK46, region={"HCMC"})
+    assert [(e.rule, e.series["npp_id"]) for e in r.dropped] == [("missing_days", "NPP-HCMC-01")]
+    assert r.dropped[0].days == [date(2026, 11, 14), date(2026, 11, 15)]
+
+
+def test_a_region_with_no_faulty_distributor_drops_nothing(store):
+    assert q(store, "sales", "last_week", filters={"region": "Central"}).dropped == []
+
+
+def test_months_one_by_one_say_what_was_left_out_too(store):
+    from app.share.periods import Period
+
+    r = q(store, "sales", Period(date(2026, 3, 1), date(2026, 4, 30), "months"),
+          filters={"region": "Southeast"})  # fmt: skip
+    assert r.by == "month"
+    assert {e.rule for e in r.dropped} == {"unit_mismatch"}
+    assert {e.series["npp_id"] for e in r.dropped} == {"NPP-Southeast-02"}
+
+
+# -- a faulty distributor goes out of the reads that hold its bad days, and of their comparison --
+
+WEEK45 = (date(2026, 11, 2), date(2026, 11, 8))
+
+
+def test_two_weeks_compared_both_leave_out_the_distributor_bad_in_one(store):
+    r = q(store, "sales", "last_week", compare="previous", filters={"region": "HCMC"})
+    kept = [x for x in read("sales_daily") if x["npp_id"] != "NPP-HCMC-01"]  # Q1, 14-15 Nov
+    assert r.total.value_now == total(kept, "net_value_vnd", *WEEK46, region={"HCMC"})
+    assert r.total.value_before == total(kept, "net_value_vnd", *WEEK45, region={"HCMC"})
+    assert [e.series["npp_id"] for e in r.dropped] == ["NPP-HCMC-01"]
+
+
+def test_a_month_with_no_bad_days_keeps_every_distributor_and_says_nothing(store):
+    from app.share.periods import month
+
+    r = q(store, "sales", month(2026, 10))
+    raw = read("sales_daily")
+    assert r.total.value_now == total(raw, "net_value_vnd", date(2026, 10, 1), date(2026, 10, 31))
+    assert r.total.value_before == total(
+        raw, "net_value_vnd", date(2025, 10, 1), date(2025, 10, 31)
+    )
+    assert r.dropped == []
+
+
+def test_days_of_cover_leaves_a_distributor_out_of_stock_when_it_is_out_of_sales(store):
+    from app.share.periods import Period
+
+    # NPP-Hanoi-02 sent no sales 20/07-15/08 (Q5) but its stock was sent: out of both sides.
+    day = date(2026, 8, 5)
+    r = q(store, "days_of_cover", Period(day, day, "day"), compare="none",
+          filters={"region": "Hanoi", "sku": "RTD-180"})  # fmt: skip
+    stock = sum(
+        int(x["distributor_stock_units"])
+        for x in read("sellin_daily")
+        if x["date"] == day.isoformat() and x["sku"] == "RTD-180" and x["npp_id"] == "NPP-Hanoi-01"
+    )
+    sold = total(
+        [x for x in read("sales_daily") if x["npp_id"] == "NPP-Hanoi-01"],
+        "units", day - timedelta(days=14), day - timedelta(days=1),
+        region={"Hanoi"}, sku={"RTD-180"}, channel={"TT"},
+    )  # fmt: skip
+    assert r.total.value_now == pytest.approx(stock / (sold / 14))
+    assert {e.series["npp_id"] for e in r.dropped} == {"NPP-Hanoi-02"}

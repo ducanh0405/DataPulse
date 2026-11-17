@@ -364,7 +364,7 @@
  },
  "h03": {
   "chart": {
-   "deviation_pct": -61.608045,
+   "deviation_pct": -2.201339,
    "title": "Độ phủ điểm bán TP.HCM, Kênh truyền thống, Milo bột gói 22 g, Tháng 11/2026 (01/11–15/11/2026, 15 ngày)",
    "type": "number",
    "unit": "điểm bán",
@@ -379,7 +379,7 @@
     "name": "sales_daily"
    }
   ],
-  "speech_text": "Độ phủ điểm bán TP.HCM, Kênh truyền thống, Milo bột gói 22 g, Tháng 11/2026 (01/11–15/11/2026, 15 ngày), tại ngày 15/11/2026: 7.597 điểm bán. Giảm 61,6 phần trăm so với kỳ trước (19.788 điểm bán).",
+  "speech_text": "Độ phủ điểm bán TP.HCM, Kênh truyền thống, Milo bột gói 22 g, Tháng 11/2026 (01/11–15/11/2026, 15 ngày), tại ngày 15/11/2026: 7.597 điểm bán. Giảm 2,2 phần trăm so với kỳ trước (7.768 điểm bán). Số liệu đã loại NPP-HCMC-01 do thiếu dữ liệu ngày 14–15/11/2026.",
   "status": "answered",
   "suggestions": [],
   "table": {
@@ -394,13 +394,13 @@
     [
      "Độ phủ điểm bán",
      7597.0,
-     19788.0,
-     -12191.0,
-     -61.608045
+     7768.0,
+     -171.0,
+     -2.201339
     ]
    ]
   },
-  "text": "Độ phủ điểm bán TP.HCM, Kênh truyền thống, Milo bột gói 22 g, Tháng 11/2026 (01/11–15/11/2026, 15 ngày), tại ngày 15/11/2026: 7.597 điểm bán. Giảm 61,6% so với kỳ trước (19.788 điểm bán).",
+  "text": "Độ phủ điểm bán TP.HCM, Kênh truyền thống, Milo bột gói 22 g, Tháng 11/2026 (01/11–15/11/2026, 15 ngày), tại ngày 15/11/2026: 7.597 điểm bán. Giảm 2,2% so với kỳ trước (7.768 điểm bán). Số liệu đã loại NPP-HCMC-01 do thiếu dữ liệu ngày 14–15/11/2026.",
   "understood": {
    "changed": [],
    "compare": "Kỳ trước: Tháng 10/2026 (01/10–15/10/2026, 15 ngày)",
@@ -912,7 +912,7 @@
       22.5,
       18.6,
       21.3,
-      23.2
+      9.3
      ]
     }
    ],
@@ -934,7 +934,7 @@
     "name": "dim_region_channel"
    }
   ],
-  "speech_text": "Tỷ lệ điểm bán có hàng Kênh truyền thống, Milo hộp 180 ml ít đường, 15/11/2026: 20,7 phần trăm. Giảm 1,6 điểm phần trăm so với cùng kỳ năm trước (22,3 phần trăm). Cao nhất là Hà Nội (24,3 phần trăm), thấp nhất là TP.HCM (9,6 phần trăm). So với cùng kỳ năm trước: tăng ở 4, giảm ở 2 trong 6 vùng.",
+  "speech_text": "Tỷ lệ điểm bán có hàng Kênh truyền thống, Milo hộp 180 ml ít đường, 15/11/2026: 20,7 phần trăm. Tăng 0,6 điểm phần trăm so với cùng kỳ năm trước (20,1 phần trăm). Cao nhất là Hà Nội (24,3 phần trăm), thấp nhất là TP.HCM (9,6 phần trăm). So với cùng kỳ năm trước: tăng ở 5, giảm ở 1 trong 6 vùng. Số liệu đã loại NPP-HCMC-01 do thiếu dữ liệu ngày 14–15/11/2026.",
   "status": "answered",
   "suggestions": [],
   "table": {
@@ -956,9 +956,9 @@
     [
      "TP.HCM",
      9.6,
-     23.2,
-     -13.6,
-     -58.62069
+     9.3,
+     0.3,
+     3.225806
     ],
     [
      "Hà Nội",
@@ -991,13 +991,13 @@
     [
      "Tổng",
      20.7,
-     22.3,
-     -1.6,
-     -7.174888
+     20.1,
+     0.6,
+     2.985075
     ]
    ]
   },
-  "text": "Tỷ lệ điểm bán có hàng Kênh truyền thống, Milo hộp 180 ml ít đường, 15/11/2026: 20,7%. Giảm 1,6 điểm phần trăm so với cùng kỳ năm trước (22,3%). Cao nhất là Hà Nội (24,3%), thấp nhất là TP.HCM (9,6%). So với cùng kỳ năm trước: tăng ở 4, giảm ở 2 trong 6 vùng.",
+  "text": "Tỷ lệ điểm bán có hàng Kênh truyền thống, Milo hộp 180 ml ít đường, 15/11/2026: 20,7%. Tăng 0,6 điểm phần trăm so với cùng kỳ năm trước (20,1%). Cao nhất là Hà Nội (24,3%), thấp nhất là TP.HCM (9,6%). So với cùng kỳ năm trước: tăng ở 5, giảm ở 1 trong 6 vùng. Số liệu đã loại NPP-HCMC-01 do thiếu dữ liệu ngày 14–15/11/2026.",
   "understood": {
    "changed": [],
    "compare": "Cùng kỳ năm trước: 16/11/2025",
@@ -1503,11 +1503,11 @@
  },
  "q04": {
   "chart": {
-   "deviation_pct": -13.402408,
+   "deviation_pct": -2.393986,
    "title": "Lượt điểm bán có mua hàng TP.HCM, Kênh truyền thống, Tuần 46/2026 (09/11–15/11/2026)",
    "type": "number",
    "unit": "lượt điểm bán",
-   "value": 59257.0
+   "value": 26746.0
   },
   "lang": "vi",
   "refusal": null,
@@ -1518,7 +1518,7 @@
     "name": "sales_daily"
    }
   ],
-  "speech_text": "Lượt điểm bán có mua hàng TP.HCM, Kênh truyền thống, Tuần 46/2026 (09/11–15/11/2026): 59.257 lượt điểm bán. Giảm 13,4 phần trăm so với trung bình 4 tuần gần nhất (68.428 lượt điểm bán).",
+  "speech_text": "Lượt điểm bán có mua hàng TP.HCM, Kênh truyền thống, Tuần 46/2026 (09/11–15/11/2026): 26.746 lượt điểm bán. Giảm 2,4 phần trăm so với trung bình 4 tuần gần nhất (27.402 lượt điểm bán). Số liệu đã loại NPP-HCMC-01 do thiếu dữ liệu ngày 14–15/11/2026.",
   "status": "answered",
   "suggestions": [],
   "table": {
@@ -1532,14 +1532,14 @@
    "rows": [
     [
      "Lượt điểm bán có mua hàng",
-     59257.0,
-     68428.0,
-     -9171.0,
-     -13.402408
+     26746.0,
+     27402.0,
+     -656.0,
+     -2.393986
     ]
    ]
   },
-  "text": "Lượt điểm bán có mua hàng TP.HCM, Kênh truyền thống, Tuần 46/2026 (09/11–15/11/2026): 59.257 lượt điểm bán. Giảm 13,4% so với trung bình 4 tuần gần nhất (68.428 lượt điểm bán).",
+  "text": "Lượt điểm bán có mua hàng TP.HCM, Kênh truyền thống, Tuần 46/2026 (09/11–15/11/2026): 26.746 lượt điểm bán. Giảm 2,4% so với trung bình 4 tuần gần nhất (27.402 lượt điểm bán). Số liệu đã loại NPP-HCMC-01 do thiếu dữ liệu ngày 14–15/11/2026.",
   "understood": {
    "changed": [],
    "compare": "Trung bình 4 tuần gần nhất: 12/10–08/11/2026",
@@ -1799,7 +1799,7 @@
     "name": "sales_daily"
    }
   ],
-  "speech_text": "Giá bán bình quân Thương mại điện tử, Milo bột bịch 285 g, Năm 2026 (01/01–15/11/2026, 319 ngày): 49.409 đồng / đơn vị. Tăng 3,2 phần trăm so với cùng kỳ năm trước (47.861 đồng / đơn vị).",
+  "speech_text": "Giá bán bình quân Thương mại điện tử, Milo bột bịch 285 g, Năm 2026 (01/01–15/11/2026, 319 ngày): 49.409 đồng / đơn vị. Tăng 3,2 phần trăm so với cùng kỳ năm trước (47.861 đồng / đơn vị). Số liệu đã loại Southeast, eCommerce do dữ liệu nạp hai lần ngày 14/07/2026.",
   "status": "answered",
   "suggestions": [
    "Giá bán bình quân Thương mại điện tử, Milo bột bịch 285 g theo vùng"
@@ -1822,7 +1822,7 @@
     ]
    ]
   },
-  "text": "Giá bán bình quân Thương mại điện tử, Milo bột bịch 285 g, Năm 2026 (01/01–15/11/2026, 319 ngày): 49.409 đồng / đơn vị. Tăng 3,2% so với cùng kỳ năm trước (47.861 đồng / đơn vị).",
+  "text": "Giá bán bình quân Thương mại điện tử, Milo bột bịch 285 g, Năm 2026 (01/01–15/11/2026, 319 ngày): 49.409 đồng / đơn vị. Tăng 3,2% so với cùng kỳ năm trước (47.861 đồng / đơn vị). Số liệu đã loại Southeast, eCommerce do dữ liệu nạp hai lần ngày 14/07/2026.",
   "understood": {
    "changed": [],
    "compare": "Cùng kỳ năm trước: Năm 2025 (01/01–15/11/2025, 319 ngày)",
@@ -2539,7 +2539,7 @@
      "values": [
       219200000000.0,
       195290000000.0,
-      174290000000.0,
+      151900000000.0,
       152260000000.0,
       159260000000.0,
       141440000000.0
@@ -2559,7 +2559,7 @@
     "name": "sales_daily"
    }
   ],
-  "speech_text": "Doanh số, Tháng 10/2026: 1.062,03 tỷ đồng. Tăng 1,9 phần trăm so với kỳ trước (1.041,73 tỷ đồng). Cao nhất là TP.HCM (226,40 tỷ đồng), thấp nhất là Đông Nam Bộ (144,29 tỷ đồng). So với kỳ trước: tăng ở 4, giảm ở 2 trong 6 vùng.",
+  "speech_text": "Doanh số, Tháng 10/2026: 1.062,03 tỷ đồng. Tăng 4,2 phần trăm so với kỳ trước (1.019,35 tỷ đồng). Cao nhất là TP.HCM (226,40 tỷ đồng), thấp nhất là Đông Nam Bộ (144,29 tỷ đồng). So với kỳ trước: tăng ở 5, giảm ở 1 trong 6 vùng. Số liệu đã loại Central, TT do có giá trị không hợp lệ ngày 17/08–06/09/2026.",
   "status": "answered",
   "suggestions": [
    "Vì sao doanh số tăng?"
@@ -2576,9 +2576,9 @@
     [
      "Miền Trung",
      174050000000.0,
-     174290000000.0,
-     -240000000.0,
-     -0.137702
+     151900000000.0,
+     22150000000.0,
+     14.581962
     ],
     [
      "TP.HCM",
@@ -2618,13 +2618,13 @@
     [
      "Tổng",
      1062030000000.0,
-     1041730000000.0,
-     20300000000.0,
-     1.948682
+     1019350000000.0,
+     42680000000.0,
+     4.186982
     ]
    ]
   },
-  "text": "Doanh số, Tháng 10/2026: 1.062,03 tỷ đồng. Tăng 1,9% so với kỳ trước (1.041,73 tỷ đồng). Cao nhất là TP.HCM (226,40 tỷ đồng), thấp nhất là Đông Nam Bộ (144,29 tỷ đồng). So với kỳ trước: tăng ở 4, giảm ở 2 trong 6 vùng.",
+  "text": "Doanh số, Tháng 10/2026: 1.062,03 tỷ đồng. Tăng 4,2% so với kỳ trước (1.019,35 tỷ đồng). Cao nhất là TP.HCM (226,40 tỷ đồng), thấp nhất là Đông Nam Bộ (144,29 tỷ đồng). So với kỳ trước: tăng ở 5, giảm ở 1 trong 6 vùng. Số liệu đã loại Central, TT do có giá trị không hợp lệ ngày 17/08–06/09/2026.",
   "understood": {
    "changed": [],
    "compare": "Kỳ trước: Tháng 9/2026",
@@ -3028,11 +3028,11 @@
  },
  "q30": {
   "chart": {
-   "deviation_pct": -2.568807,
+   "deviation_pct": -3.417266,
    "title": "Sản lượng mỗi lượt điểm bán, Tuần 46/2026 (09/11–15/11/2026)",
    "type": "number",
    "unit": "đơn vị / lượt điểm bán",
-   "value": 53.1
+   "value": 53.7
   },
   "lang": "vi",
   "refusal": null,
@@ -3043,7 +3043,7 @@
     "name": "sales_daily"
    }
   ],
-  "speech_text": "Sản lượng mỗi lượt điểm bán, Tuần 46/2026 (09/11–15/11/2026): 53,1 đơn vị / lượt điểm bán. Giảm 2,6 phần trăm so với cùng kỳ năm trước (54,5 đơn vị / lượt điểm bán). Tăng 2,9 phần trăm so với kỳ trước (51,6 đơn vị / lượt điểm bán).",
+  "speech_text": "Sản lượng mỗi lượt điểm bán, Tuần 46/2026 (09/11–15/11/2026): 53,7 đơn vị / lượt điểm bán. Giảm 3,4 phần trăm so với cùng kỳ năm trước (55,6 đơn vị / lượt điểm bán). Tăng 2,5 phần trăm so với kỳ trước (52,4 đơn vị / lượt điểm bán). Số liệu đã loại NPP-HCMC-01 do thiếu dữ liệu ngày 14–15/11/2026.",
   "status": "answered",
   "suggestions": [
    "Sản lượng mỗi lượt điểm bán theo vùng",
@@ -3063,17 +3063,17 @@
    "rows": [
     [
      "Sản lượng mỗi lượt điểm bán",
-     53.1,
-     54.5,
-     -1.4,
-     -2.568807,
-     51.6,
-     1.5,
-     2.906977
+     53.7,
+     55.6,
+     -1.9,
+     -3.417266,
+     52.4,
+     1.3,
+     2.480916
     ]
    ]
   },
-  "text": "Sản lượng mỗi lượt điểm bán, Tuần 46/2026 (09/11–15/11/2026): 53,1 đơn vị / lượt điểm bán. Giảm 2,6% so với cùng kỳ năm trước (54,5 đơn vị / lượt điểm bán). Tăng 2,9% so với kỳ trước (51,6 đơn vị / lượt điểm bán).",
+  "text": "Sản lượng mỗi lượt điểm bán, Tuần 46/2026 (09/11–15/11/2026): 53,7 đơn vị / lượt điểm bán. Giảm 3,4% so với cùng kỳ năm trước (55,6 đơn vị / lượt điểm bán). Tăng 2,5% so với kỳ trước (52,4 đơn vị / lượt điểm bán). Số liệu đã loại NPP-HCMC-01 do thiếu dữ liệu ngày 14–15/11/2026.",
   "understood": {
    "changed": [],
    "compare": "Cùng kỳ năm trước: Tuần 46/2025 (10/11–16/11/2025); Kỳ trước: Tuần 45/2026 (02/11–08/11/2026)",

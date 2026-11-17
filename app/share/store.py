@@ -1,9 +1,10 @@
 """Load the data files into DuckDB and read them. The only module that runs SQL (ADR 0004).
 
 It loads and reads. `check_quality` detects missing days, days loaded twice, impossible
-values and unknown codes; `quality_gate` reports them as the faulty sources to leave out, one
-plain sentence each. Neither raises, drops rows or stops the run: the caller decides what to
-do with `excluded`.
+values, unknown codes and units written as cartons; `quality_gate` reports them as the faulty
+sources to leave out, one plain sentence each, in the language being written (wording.use).
+Neither raises or stops the run. `aggregate` leaves the faulty sources out by default, so Ask
+and Watch read the same clean numbers; `exclusions` names what a given read lost.
 
 Table and column names are checked against the loaded tables before they go into SQL;
 filter values are always passed as parameters.
@@ -16,6 +17,8 @@ from datetime import date
 from pathlib import Path
 
 import duckdb
+
+from app.share import wording
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 RAW = ROOT / "data" / "raw"
@@ -74,6 +77,10 @@ CODES = {
 # key columns name the series, and the time column gives the days.
 TIME_COLUMNS = ("date", "period", "effective_date")
 SERIES_COLUMNS = ("region", "area", "channel", "npp_id")
+EXTRA_SERIES = {"unit_mismatch": ("sku",)}  # a cartons error belongs to one product of one NPP
+# A unit price above 5x or below 1/5 of its series' median is a unit error: a x24 cartons jump is
+# far outside any real price move.
+UNIT_PRICE_JUMP = 5
 
 
 @dataclass(frozen=True)
@@ -81,7 +88,7 @@ class Finding:
     """One data problem. `rows` counts what is affected; `examples` holds up to five keys."""
 
     source: str  # table name
-    rule: str  # missing_days | loaded_twice | impossible_value | unknown_code
+    rule: str  # missing_days | loaded_twice | impossible_value | unknown_code | unit_mismatch
     detail: str  # which distributor, test or column
     rows: int
     examples: list[tuple]
@@ -103,35 +110,69 @@ class Excluded:
 class QualityReport:
     findings: list[Finding]
     excluded: list[Excluded]
-    lines: list[str]  # one plain sentence per excluded source, in the same order
+    lines: list[str]  # one plain sentence per excluded source, same order, current language
     ok: bool  # True when nothing was found
 
 
 def _when(days: list) -> str:
-    text = [d.strftime("%d/%m/%Y") if isinstance(d, date) else str(d) for d in days]
-    return ", ".join(text) if len(text) <= 5 else f"{len(text)} days ({text[0]} to {text[-1]})"
+    text = [wording.day(d) if isinstance(d, date) else str(d) for d in days]
+    if len(text) <= 5:
+        return ", ".join(text)
+    return wording.say(
+        f"từ {text[0]} đến {text[-1]} ({len(text)} ngày)",
+        f"{len(text)} days ({text[0]} to {text[-1]})",
+    )
 
 
 def _line(source: str, rule: str, detail: str, series: dict[str, str], days: list) -> str:
-    who = ", ".join(series.values()) or "whole table"
+    say = wording.say
+    who = ", ".join(series.values()) or say("toàn bộ bảng", "whole table")
     if npp := series.get("npp_id"):
         who = f"{npp} ({', '.join(v for k, v in series.items() if k != 'npp_id')})"
-    when = f" on {_when(days)}" if days else ""
+    when = say(f" ngày {_when(days)}", f" on {_when(days)}") if days else ""
     if rule == "missing_days":
         kind = "Distributor data" if npp else "Data"
-        return f"{kind} is missing: {who} sent no rows to {source} for {_when(days)}; left out."
+        return say(
+            f"Thiếu dữ liệu {who} trong {source}{when}; đã loại khỏi phép tính.",
+            f"{kind} is missing: {who} sent no rows to {source} for {_when(days)}; left out.",
+        )
     what = {
-        "loaded_twice": "was loaded twice",
-        "impossible_value": f"has impossible values ({detail})",
-        "unknown_code": f"has an unknown {detail} code",
+        "loaded_twice": say("bị nạp hai lần", "was loaded twice"),
+        "impossible_value": say(
+            f"có giá trị không hợp lệ ({detail})", f"has impossible values ({detail})"
+        ),
+        "unknown_code": say(
+            f"có mã {detail} không có trong danh mục", f"has an unknown {detail} code"
+        ),
+        "unit_mismatch": say(
+            "có đơn giá nhảy bất thường (nghi ghi theo thùng, không phải đơn vị)",
+            "has a unit price far outside its usual range (units may be written in cartons)",
+        ),
     }[rule]
-    return f"{source} for {who}{when} {what}; left out."
+    return say(
+        f"{source} của {who}{when} {what}; đã loại khỏi phép tính.",
+        f"{source} for {who}{when} {what}; left out.",
+    )
+
+
+def _holds_a_day(days: list, span: list) -> bool:
+    """Whether one of the bad `days` falls inside one of the (start, end) ranges of `span`
+    (an open end allows any day). An entry with no day to compare says nothing about when, so
+    it counts as holding one."""
+    ranges = [tuple(date.fromisoformat(x) if isinstance(x, str) else x for x in r) for r in span]
+    dated = [d for d in days if isinstance(d, date)]
+    return not dated or any(
+        (low is None or d >= low) and (high is None or d <= high)
+        for d in dated
+        for low, high in ranges
+    )
 
 
 class Store:
     def __init__(self, raw_dir: Path = RAW, db_path: str = ":memory:") -> None:
         self.con = duckdb.connect(db_path)
         self._columns: dict[str, set[str]] = {}
+        self._gate: tuple[list[Finding], list[Excluded]] | None = None  # never text: language
         for table in TABLES:
             path = raw_dir / f"{table}.csv"
             if not path.exists():
@@ -163,8 +204,18 @@ class Store:
         group_by: list[str] | None = None,
         date_column: str = "date",
         products: list[tuple[str, str]] | None = None,
+        clean: bool = True,
+        span: list[tuple[date | str | None, date | str | None]] | None = None,
     ) -> list[dict]:
         """Sum `sums` over rows between `start` and `end` (inclusive) that match `filters`.
+
+        Rows of a faulty source (see `quality_gate`) are left out unless `clean=False`, which
+        only the quality code and its tests use. A faulty distributor is left out of the whole
+        read when its bad days fall in `span`, and not at all otherwise. `span` is the
+        (start, end) of this read unless the caller reads several periods together (a
+        comparison) and lists all of them, so every period uses the same distributors; the
+        gaps between the periods do not count. A faulty region or channel loses only its bad
+        days.
 
         `filters` maps a column to the values allowed in it. Each pair (a, b) in
         `products` adds SUM(a * b) as `a_x_b`, e.g. a share weighted by category value.
@@ -178,6 +229,24 @@ class Store:
         used += list(filters) + group_by + ([date_column] if start or end else [])
         self._check(table, used)
 
+        where, params = self._where(start, end, filters, date_column)
+        if clean and (drop := self._drop(table, span or [(start, end)])):
+            where.append(f"NOT COALESCE({drop[0]}, FALSE)")
+            params += drop[1]
+
+        select = group_by + [f"SUM({c}) AS {c}" for c in sums]
+        select += [f"SUM({a} * {b}) AS {a}_x_{b}" for a, b in products] + ["COUNT(*) AS rows"]
+        sql = f"SELECT {', '.join(select)} FROM {table}"
+        if where:
+            sql += " WHERE " + " AND ".join(where)
+        if group_by:
+            sql += f" GROUP BY {', '.join(group_by)} ORDER BY {', '.join(group_by)}"
+        cur = self.con.execute(sql, params)
+        names = [d[0] for d in cur.description]
+        return [dict(zip(names, row, strict=True)) for row in cur.fetchall()]
+
+    @staticmethod
+    def _where(start, end, filters: dict[str, list[str]], date_column: str) -> tuple[list, list]:
         where, params = [], []
         if start is not None:
             where.append(f"{date_column} >= ?")
@@ -190,17 +259,56 @@ class Store:
                 raise ValueError(f"filter on {column} has no values")
             where.append(f"{column} IN ({', '.join('?' * len(values))})")
             params.extend(values)
+        return where, params
 
-        select = group_by + [f"SUM({c}) AS {c}" for c in sums]
-        select += [f"SUM({a} * {b}) AS {a}_x_{b}" for a, b in products] + ["COUNT(*) AS rows"]
-        sql = f"SELECT {', '.join(select)} FROM {table}"
-        if where:
-            sql += " WHERE " + " AND ".join(where)
-        if group_by:
-            sql += f" GROUP BY {', '.join(group_by)} ORDER BY {', '.join(group_by)}"
-        cur = self.con.execute(sql, params)
-        names = [d[0] for d in cur.description]
-        return [dict(zip(names, row, strict=True)) for row in cur.fetchall()]
+    def _takes_out(self, table: str, e: Excluded, span: list) -> tuple[str, list] | None:
+        """SQL test, and its parameters, true for the rows of `table` that `e` takes out of a
+        read over `span`; None when it takes out none."""
+        series, days = dict(e.series), e.days
+        if "npp_id" in series:  # the faulty distributor (and product) goes out of the whole span
+            if not _holds_a_day(days, span):
+                return None
+            series = {k: v for k, v in series.items() if k in ("npp_id", "sku")}
+            days = []
+        test = [f"{k} = ?" for k in series]
+        params = list(series.values())
+        time = next((c for c in KEYS[table] if c in TIME_COLUMNS), None)
+        if days and time:
+            test.append(f"{time} IN ({', '.join('?' * len(days))})")
+            params += days
+        # shortcut: an entry with no series and no days (a dim table loaded twice) takes out nothing
+        return (f"({' AND '.join(test)})", params) if test else None
+
+    def _drop(self, table: str, span: list) -> tuple[str, list] | None:
+        """One SQL test, true for the rows of `table` that any excluded source takes out."""
+        taken = [
+            t for e in self._findings_and_excluded()[1] if e.source == table
+            if (t := self._takes_out(table, e, span))
+        ]  # fmt: skip
+        if not taken:
+            return None
+        return "(" + " OR ".join(t for t, _ in taken) + ")", [p for _, ps in taken for p in ps]
+
+    def exclusions(
+        self,
+        table: str,
+        start: date | str | None = None,
+        end: date | str | None = None,
+        filters: dict[str, list[str]] | None = None,
+        date_column: str = "date",
+        span: list[tuple[date | str | None, date | str | None]] | None = None,
+    ) -> list[Excluded]:
+        """The excluded sources that took out rows the same call of `aggregate` would read."""
+        filters = filters or {}
+        self._check(table, list(filters) + ([date_column] if start or end else []))
+        where, params = self._where(start, end, filters, date_column)
+        found = []
+        for e in self._findings_and_excluded()[1]:
+            if e.source == table and (taken := self._takes_out(table, e, span or [(start, end)])):
+                sql = f"SELECT 1 FROM {table} WHERE {' AND '.join([*where, taken[0]])} LIMIT 1"
+                if self.con.execute(sql, params + taken[1]).fetchone():
+                    found.append(e)
+        return found
 
     def latest(self, table: str, date_column: str = "date") -> date | str:
         """The latest value of `date_column` loaded in `table`."""
@@ -224,8 +332,8 @@ class Store:
         found: list[Finding] = []
         for table in TABLES:
             cols, keys = self._columns[table], KEYS[table]
-            if not set(keys) <= cols:
-                continue
+            if not set(keys) <= cols or not self.con.execute(f"SELECT 1 FROM {table}").fetchone():
+                continue  # no such columns, or no rows (header-only files are all text)
             key_list = ", ".join(keys)
 
             series = DAILY.get(table)
@@ -233,17 +341,27 @@ class Store:
                 text = ", ".join(f"COALESCE(CAST({c} AS VARCHAR), '') AS {c}" for c in series)
                 group = ", ".join(series)
                 label = ", ".join(f"NULLIF({c}, '')" for c in series)
-                found += self._report(table, "missing_days", ["date", *series], f"""
+                found += self._report(
+                    table,
+                    "missing_days",
+                    ["date", *series],
+                    f"""
                     WITH t AS (SELECT date, {text} FROM {table} WHERE date IS NOT NULL),
                     span AS (SELECT {group}, MIN(date) AS first_day FROM t GROUP BY {group}),
                     want AS (SELECT {group}, CAST(d AS DATE) AS date FROM span,
                         generate_series(first_day, (SELECT MAX(date) FROM t), INTERVAL 1 DAY) g(d))
                     SELECT concat_ws('|', {label}) AS detail, date, {group}
-                    FROM want ANTI JOIN t USING (date, {group})""")
+                    FROM want ANTI JOIN t USING (date, {group})""",
+                )
 
-            found += self._report(table, "loaded_twice", keys, f"""
+            found += self._report(
+                table,
+                "loaded_twice",
+                keys,
+                f"""
                 SELECT '' AS detail, {key_list} FROM {table}
-                GROUP BY {key_list} HAVING COUNT(*) > 1""")
+                GROUP BY {key_list} HAVING COUNT(*) > 1""",
+            )
 
             tests = [(f"{k} IS NULL", [k]) for k in keys if k != "npp_id"]
             tests += [(f"{c} < 0", [c]) for c in NON_NEGATIVE]
@@ -254,26 +372,55 @@ class Store:
             ]
             for test, used in tests:
                 if set(used) <= cols:
-                    found += self._report(table, "impossible_value", keys, f"""
-                        SELECT '{test}' AS detail, {key_list} FROM {table} WHERE {test}""")
+                    found += self._report(
+                        table,
+                        "impossible_value",
+                        keys,
+                        f"""
+                        SELECT '{test}' AS detail, {key_list} FROM {table} WHERE {test}""",
+                    )
 
             if {"date", "region", "channel", "sku", "active_outlets_28d"} <= cols:
                 # Distributors in a region and channel cannot list more active outlets than it has.
                 where = ["date", "region", "channel", "sku"]
-                found += self._report(table, "impossible_value", where, f"""
+                found += self._report(
+                    table,
+                    "impossible_value",
+                    where,
+                    f"""
                     SELECT 'active_outlets_28d above region universe' AS detail,
                         date, region, channel, sku
                     FROM (SELECT DISTINCT date, region, channel, sku, npp_id, active_outlets_28d
                         FROM {table}) s JOIN dim_region_channel USING (region, channel)
                     GROUP BY date, region, channel, sku, universe_outlets
-                    HAVING SUM(active_outlets_28d) > universe_outlets""")
+                    HAVING SUM(active_outlets_28d) > universe_outlets""",
+                )
+
+            if {"units", "net_value_vnd", "date", "region", "channel", "npp_id", "sku"} <= cols:
+                found += self._report(
+                    table,
+                    "unit_mismatch",
+                    ["date", "region", "channel", "npp_id", "sku"],
+                    f"""
+                    SELECT 'net_value_vnd / units' AS detail, date, region, channel, npp_id, sku
+                    FROM (SELECT *, MEDIAN(price) OVER (PARTITION BY npp_id, sku) AS usual
+                        FROM (SELECT *, CASE WHEN units > 0 AND net_value_vnd > 0
+                            THEN net_value_vnd / units END AS price FROM {table}))
+                    WHERE price > {UNIT_PRICE_JUMP} * usual OR price < usual / {UNIT_PRICE_JUMP}
+                    """,
+                )
 
             for col, (dim, dim_col) in CODES.items():
                 if col in cols and not table.startswith("dim_"):
-                    found += self._report(table, "unknown_code", keys, f"""
+                    found += self._report(
+                        table,
+                        "unknown_code",
+                        keys,
+                        f"""
                         SELECT '{col}' AS detail, {key_list} FROM {table} WHERE {col} IS NOT NULL
                         AND {col} NOT IN (SELECT {dim_col} FROM {dim} WHERE {dim_col} IS NOT NULL)
-                        """)
+                        """,
+                    )
         return found
 
     def _report(self, source: str, rule: str, keys: list[str], sql: str) -> list[Finding]:
@@ -288,7 +435,7 @@ class Store:
             found.setdefault(detail, Finding(source, rule, detail, n, [])).examples.append(
                 tuple(key)
             )
-        scope = [c for c in keys if c in TIME_COLUMNS + SERIES_COLUMNS]
+        scope = [c for c in keys if c in TIME_COLUMNS + SERIES_COLUMNS + EXTRA_SERIES.get(rule, ())]
         if scope and found:
             cols = ", ".join(scope)
             for detail, *vals in self.con.execute(
@@ -297,20 +444,30 @@ class Store:
                 found[detail].scopes.append(dict(zip(scope, vals, strict=True)))
         return list(found.values())
 
+    def _findings_and_excluded(self) -> tuple[list[Finding], list[Excluded]]:
+        """Detect once per store: the data is loaded once and does not change. Findings and
+        exclusions are kept, never sentences: those are written in the language asked."""
+        if self._gate is None:
+            findings = self.check_quality()
+            excluded: list[Excluded] = []
+            for f in findings:
+                # shortcut: the narrowest reading of every rule: only the bad days of the series
+                # (region, channel, distributor) named by the finding are excluded, never more.
+                keep = SERIES_COLUMNS + EXTRA_SERIES.get(f.rule, ())
+                by_series: dict[tuple, list] = {}
+                for scope in f.scopes or [{}]:
+                    series = tuple((c, v) for c, v in scope.items() if c in keep and v)
+                    days = by_series.setdefault(series, [])
+                    days += [v for c, v in scope.items() if c in TIME_COLUMNS and v is not None]
+                for series, days in by_series.items():
+                    excluded.append(Excluded(f.source, f.rule, f.detail, dict(series), days))
+            self._gate = (findings, excluded)
+        return self._gate
+
     def quality_gate(self) -> QualityReport:
-        """Report what `check_quality` found as the sources to leave out. Only reports."""
-        findings = self.check_quality()
-        excluded: list[Excluded] = []
-        for f in findings:
-            # shortcut: the narrowest reading of every rule: only the bad days of the series
-            # (region, channel, distributor) named by the finding are excluded, never more.
-            by_series: dict[tuple, list] = {}
-            for scope in f.scopes or [{}]:
-                series = tuple((c, v) for c, v in scope.items() if c in SERIES_COLUMNS and v)
-                days = by_series.setdefault(series, [])
-                days += [v for c, v in scope.items() if c in TIME_COLUMNS and v is not None]
-            for series, days in by_series.items():
-                excluded.append(Excluded(f.source, f.rule, f.detail, dict(series), days))
+        """Report what `check_quality` found as the sources to leave out, one sentence each in
+        the current language (wording.use). Only reports; `aggregate` does the leaving out."""
+        findings, excluded = self._findings_and_excluded()
         lines = [_line(e.source, e.rule, e.detail, e.series, e.days) for e in excluded]
         # policy: exclude the faulty source, keep the clean ones (scripts/dac-ta-ban-tin-sang.md); to stop the whole run instead, change ok/excluded handling here  # noqa: E501
         return QualityReport(findings, excluded, lines, ok=not findings)
