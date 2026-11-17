@@ -212,23 +212,23 @@
  },
  "h01": {
   "chart": {
-   "deviation_pct": 2.44898,
-   "title": "Doanh số Miền Tây, Kênh truyền thống, Milo hộp 180 ml, Tuần 46/2026 (09/11–15/11/2026)",
+   "deviation_pct": 1.100413,
+   "title": "Doanh số Miền Tây, Kênh truyền thống, Milo hộp 180 ml, Tuần 45/2026 (02/11–08/11/2026)",
    "type": "number",
    "unit": "VND",
-   "value": 7530000000.0
+   "value": 7350000000.0
   },
   "lang": "vi",
   "notes": [],
   "refusal": null,
   "sources": [
    {
-    "detail": "09/11–15/11/2026; so với Kỳ trước: Tuần 45/2026 (02/11–08/11/2026) (dữ liệu mô phỏng)",
+    "detail": "02/11–08/11/2026; so với Kỳ trước: Tuần 44/2026 (26/10–01/11/2026) (dữ liệu mô phỏng)",
     "kind": "data",
     "name": "sales_daily"
    }
   ],
-  "speech_text": "Doanh số Miền Tây, Kênh truyền thống, Milo hộp 180 ml, Tuần 46/2026 (09/11–15/11/2026): 7,53 tỷ đồng. Tăng 2,4 phần trăm so với kỳ trước (7,35 tỷ đồng).",
+  "speech_text": "Doanh số Miền Tây, Kênh truyền thống, Milo hộp 180 ml, Tuần 45/2026 (02/11–08/11/2026): 7,35 tỷ đồng. Tăng 1,1 phần trăm so với kỳ trước (7,27 tỷ đồng).",
   "status": "answered",
   "suggestions": [
    "Vì sao doanh số Miền Tây, Kênh truyền thống, Milo hộp 180 ml tăng?"
@@ -236,7 +236,7 @@
   "table": {
    "columns": [
     "Chỉ số",
-    "Tuần 46/2026 (09/11–15/11/2026)",
+    "Tuần 45/2026 (02/11–08/11/2026)",
     "Kỳ trước",
     "Thay đổi (VND)",
     "Thay đổi (%)"
@@ -244,17 +244,17 @@
    "rows": [
     [
      "Doanh số",
-     7530000000.0,
      7350000000.0,
-     180000000.0,
-     2.44898
+     7270000000.0,
+     80000000.0,
+     1.100413
     ]
    ]
   },
-  "text": "Doanh số Miền Tây, Kênh truyền thống, Milo hộp 180 ml, Tuần 46/2026 (09/11–15/11/2026): 7,53 tỷ đồng. Tăng 2,4% so với kỳ trước (7,35 tỷ đồng).",
+  "text": "Doanh số Miền Tây, Kênh truyền thống, Milo hộp 180 ml, Tuần 45/2026 (02/11–08/11/2026): 7,35 tỷ đồng. Tăng 1,1% so với kỳ trước (7,27 tỷ đồng).",
   "understood": {
    "changed": [],
-   "compare": "Kỳ trước: Tuần 45/2026 (02/11–08/11/2026)",
+   "compare": "Kỳ trước: Tuần 44/2026 (26/10–01/11/2026)",
    "filters": {
     "channel": "Kênh truyền thống",
     "region": "Miền Tây",
@@ -265,9 +265,9 @@
     "label": "Doanh số"
    },
    "period": {
-    "from": "2026-11-09",
-    "label": "Tuần 46/2026 (09/11–15/11/2026)",
-    "to": "2026-11-15"
+    "from": "2026-11-02",
+    "label": "Tuần 45/2026 (02/11–08/11/2026)",
+    "to": "2026-11-08"
    }
   }
  },

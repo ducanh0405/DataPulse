@@ -1,5 +1,9 @@
 # Ask test questions (Ask plan step 3). ALL DATA IS SYNTHETIC.
 #
+# Changed 17/11/2026, after the honest scores (which stand): the data now ends Sunday 15/11/2026
+# (was Thursday 12/11), so the dates in `says` and `note` moved with it, and questions that write
+# a week by its dates or number expect that week ("2026-W45") instead of `last_week`.
+#
 # Written with the prompt in question_prompts.md (section 1), then checked and edited by hand.
 # `expected` says what the assistant should do, in plain words (`says`) and as the call it
 # should make: metric, period (a word from app/share/periods.py or a month "YYYY-MM"), compare,
@@ -103,7 +107,7 @@
   who: Trade Marketing
   note: "Outlet availability %, less-sugar SKU, MT, Hà Nội, last week; 'bn' abbreviation."
   expected:
-    says: tỷ lệ điểm bán có hàng · Milo 180 ml ít đường · kênh hiện đại · Hà Nội · tại ngày 08/11/2026 ·
+    says: tỷ lệ điểm bán có hàng · Milo 180 ml ít đường · kênh hiện đại · Hà Nội · tại ngày 15/11/2026 ·
       so với cùng kỳ (mặc định)
     kind: answer
     metric: numeric_distribution
@@ -117,10 +121,10 @@
   type: answer
   follows: null
   who: ASM
-  note: "Rate of sale, powder sachet, Miền Bắc (ngoài Hà Nội); month-to-date 01–12/11 vs the same dates in 2025; no diacritics."
+  note: "Rate of sale, powder sachet, Miền Bắc (ngoài Hà Nội); month-to-date 01–15/11 vs the same dates in 2025; no diacritics."
   expected:
-    says: sức bán · Milo bột gói 22 g · kênh truyền thống · Miền Bắc ngoài Hà Nội · 01–12/11/2026 · so với
-      01–12/11/2025
+    says: sức bán · Milo bột gói 22 g · kênh truyền thống · Miền Bắc ngoài Hà Nội · 01–15/11/2026 · so với
+      01–15/11/2025
     kind: answer
     metric: rate_of_sale
     period: this_month
@@ -142,9 +146,9 @@
   type: answer
   follows: null
   who: Brand Manager
-  note: "Average selling price, powder pouch, eCommerce, YTD (01/01–12/11/2026) vs same period 2025."
+  note: "Average selling price, powder pouch, eCommerce, YTD (01/01–15/11/2026) vs same period 2025."
   expected:
-    says: giá bán bình quân · Milo bột bịch 285 g · thương mại điện tử · 01/01–12/11/2026 · so với cùng
+    says: giá bán bình quân · Milo bột bịch 285 g · thương mại điện tử · 01/01–15/11/2026 · so với cùng
       kỳ 2025
     kind: answer
     metric: net_price
@@ -193,9 +197,9 @@
   type: answer
   follows: null
   who: ASM
-  note: "Distributor stock, one SKU, region level; 'hôm qua' is the latest loaded day, 12/11/2026."
+  note: "Distributor stock, one SKU, region level; 'hôm qua' is the latest loaded day, 15/11/2026."
   expected:
-    says: tồn kho nhà phân phối · Milo hộp 110 ml · Miền Tây · ngày 12/11/2026 · so với ngày 11/11 (mặc
+    says: tồn kho nhà phân phối · Milo hộp 110 ml · Miền Tây · ngày 15/11/2026 · so với ngày 14/11 (mặc
       định kỳ trước)
     kind: answer
     metric: distributor_stock
@@ -218,9 +222,9 @@
   type: answer
   follows: null
   who: RSM
-  note: "Fully specified stock days, for contrast with q06; 'hiện giờ' = latest day available (12/11)."
+  note: "Fully specified stock days, for contrast with q06; 'hiện giờ' = latest day available (15/11)."
   expected:
-    says: số ngày tồn kho · Milo bột lon 400 g · Hà Nội · ngày 12/11/2026 · so với ngày 11/11
+    says: số ngày tồn kho · Milo bột lon 400 g · Hà Nội · ngày 15/11/2026 · so với ngày 14/11
     kind: answer
     metric: days_of_cover
     period: yesterday
@@ -434,7 +438,7 @@
   who: ASM
   note: "Rate of sale with no region, channel or SKU: answers the national figure (easy by default) and offers 'theo vùng / theo kênh' as follow-ups."
   expected:
-    says: sức bán · cả nước, mọi kênh và sản phẩm · tuần 45/2026 · so với cả cùng kỳ và tuần trước (câu
+    says: sức bán · cả nước, mọi kênh và sản phẩm · tuần 46/2026 · so với cả cùng kỳ và tuần trước (câu
       hỏi không nói so với kỳ nào); gợi ý theo vùng, theo kênh
     kind: answer
     metric: rate_of_sale

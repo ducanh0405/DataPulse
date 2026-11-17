@@ -5,6 +5,10 @@
 # Questions pasted by Bảo, 15/11/2026, as generated. `expected` written 15/11 before any score,
 # in the same format as ask_questions.yaml. h11-h20 pasted by Bảo 16/11 (second fresh set,
 # after the fixes); their `expected` written 16/11 before any score.
+#
+# Changed 17/11/2026, after the honest scores (which stand): the data now ends Sunday 15/11/2026
+# (was Thursday 12/11), so the dates in `says` and `note` moved with it, and questions that write
+# a week by its dates or number expect that week ("2026-W45") instead of `last_week`.
 - id: h01
   text: "doanh so milo hop 180 tuan 2-8/11 mien tay kenh TT dc bn vay, so vs tuan truoc luon nha"
   type: answer
@@ -16,7 +20,7 @@
       tuần 44 (26/10–01/11)
     kind: answer
     metric: sales
-    period: last_week
+    period: 2026-W45
     compare: previous
     filters: {channel: TT, region: Mekong, sku: RTD-180}
     by: null
@@ -43,10 +47,10 @@
   type: answer
   follows: null
   who: ASM
-  note: "Active outlets MTD (01–12/11) vs the same days of October; spoken filler, abbreviation 'trc', 'HCM' for TP.HCM."
+  note: "Active outlets MTD (01–15/11) vs the same days of October; spoken filler, abbreviation 'trc', 'HCM' for TP.HCM."
   expected:
-    says: độ phủ điểm bán · Milo bột gói 22 g · kênh truyền thống · TP.HCM · tháng này (01–12/11, tại ngày
-      12/11) · so với cùng ngày tháng trước (12/10)
+    says: độ phủ điểm bán · Milo bột gói 22 g · kênh truyền thống · TP.HCM · tháng này (01–15/11, tại ngày
+      13/11, vì 14–15/11 thiếu dữ liệu NPP-HCMC-01) · so với cùng ngày tháng trước (13/10)
     kind: answer
     metric: active_outlets
     period: this_month
@@ -61,8 +65,8 @@
   who: RSM
   note: "Distributor days of stock (TT-only metric, channel implied) at the latest date; breakdown by SKU plus a threshold filter."
   expected:
-    says: 'số ngày tồn kho nhà phân phối · Miền Trung · ngày 12/11/2026 · theo sản phẩm (7 sản phẩm) · so
-      với ngày 11/11 (mặc định kỳ trước); "dưới 7 ngày" được trả lời bằng danh sách, Ask không tự lọc theo
+    says: 'số ngày tồn kho nhà phân phối · Miền Trung · ngày 15/11/2026 · theo sản phẩm (7 sản phẩm) · so
+      với ngày 14/11 (mặc định kỳ trước); "dưới 7 ngày" được trả lời bằng danh sách, Ask không tự lọc theo
       ngưỡng'
     kind: answer
     metric: days_of_cover
@@ -203,8 +207,8 @@
   who: ASM
   note: "% of outlets with the product at the latest date, broken down by region; unusual word order with the SKU first."
   expected:
-    says: tỷ lệ điểm bán có hàng · Milo hộp 180 ml ít đường · kênh truyền thống · ngày 12/11/2026 · theo vùng
-      · so với cùng kỳ (mặc định)
+    says: tỷ lệ điểm bán có hàng · Milo hộp 180 ml ít đường · kênh truyền thống · ngày 15/11/2026 · theo vùng
+      (TP.HCM và tổng không có số vì thiếu dữ liệu NPP-HCMC-01 ngày 15/11) · so với cùng kỳ (mặc định)
     kind: answer
     metric: numeric_distribution
     period: yesterday

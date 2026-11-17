@@ -39,10 +39,14 @@ def test_questions_are_well_formed():
 
 
 def _period(p):
-    from app.share.periods import month, quarter
+    """A period word, or "2026-11", "2026-Q3", "2026-W45" (a week the question writes by its
+    dates or number)."""
+    from app.share.periods import iso_week, month, quarter
 
     if p and p[:4].isdigit():
         y, part = p.split("-")
+        if part.startswith("W"):
+            return iso_week(int(y), int(part[1:]))
         return quarter(int(y), int(part[1:])) if part.startswith("Q") else month(int(y), int(part))
     return p
 
