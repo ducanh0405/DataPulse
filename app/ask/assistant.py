@@ -57,7 +57,7 @@ MAIN_METRICS = ["sales", "active_outlets", "value_share", "penetration", "distri
 FORM_KINDS = ("answer", "why", "refuse", "document")
 PANEL_SOURCE = "penetration_monthly"  # 12-week household figures, one per month
 # Refusals the data decides, not the model: the lookup runs and finds the closest answer.
-DATA_DECIDES = ("no_data_for_period", "not_measured")
+DATA_DECIDES = ("no_data_for_period", "not_measured", "too_much_left_out")
 
 
 @cache
@@ -234,7 +234,7 @@ class Assistant:
         except NeedsFilter as e:
             return ask_back(e), [], None, True
         except Refused as e:
-            return refusal(e.kind, form, latest=e.latest), [], None, True
+            return refusal(e.kind, form, latest=e.latest, extra=e.extra), [], None, True
         except NotMeasured as e:
             return refusal("not_measured", form, not_measured=e), [], None, True
         except ValueError as e:  # a form the lookup cannot run: ask the user to say it again
@@ -244,8 +244,16 @@ class Assistant:
         seen: list = []  # two metrics read the same rows: a left-out source is said once
         answers = []
         for x in lookups:
-            answers.append(to_answer(replace(x, dropped=[e for e in x.dropped if e not in seen])))
-            seen += x.dropped
+            answers.append(
+                to_answer(
+                    replace(
+                        x,
+                        dropped=[e for e in x.dropped if e not in seen],
+                        incomplete=[e for e in x.incomplete if e not in seen],
+                    )
+                )
+            )
+            seen += x.dropped + x.incomplete
         answer = answers[0] if len(answers) == 1 else _combine(answers)
         if second is not None:
             answer = add_comparison(answer, lookups[0], second)
@@ -308,9 +316,12 @@ class Assistant:
         if first.period.kind == "year" or first.compare not in ("yoy", "previous"):
             return None  # for a year, the previous period is the same period last year
         other = "previous" if first.compare == "yoy" else "yoy"
-        return query_metric(
-            first.metric, form_period(form), other, form.filters, form.by, self.store
-        )
+        try:
+            return query_metric(
+                first.metric, form_period(form), other, form.filters, form.by, self.store
+            )
+        except Refused:  # e.g. too much left out of that comparison: keep the first one only
+            return None
 
 
 # -- check: follow-ups ------------------------------------------------------------------
@@ -497,13 +508,14 @@ def refusal(
     latest: Period | None = None,
     not_measured: NotMeasured | None = None,
     have: list[str] | None = None,
+    extra: list[str] | None = None,
 ) -> dict:
     """A refusal in three parts, all from config/refusals.yaml: why not, the closest thing
     it can show (tappable), and where the information might be."""
     table = refusal_table()
     spec = table["kinds"][kind]
     lang = wording.lang()
-    why = spec["why"][lang]
+    why = " ".join([spec["why"][lang], *(extra or [])])  # extra: what code found, e.g. which data
     offers: list[str] = []
     if have:  # the documents Ask does have
         listed = ", ".join(have)
@@ -515,7 +527,7 @@ def refusal(
     elif not_measured is not None:
         for member in not_measured.allowed:
             offers.append(question_text(form, filters={**form.filters, not_measured.dim: member}))
-    elif form.metric and kind != "outside_project":
+    elif form.metric and kind not in ("outside_project", "too_much_left_out"):
         offers.append(question_text(form))  # e.g. the region that contains the province
     if not offers:
         if spec.get("offer_from") == "metric_labels":
@@ -771,6 +783,7 @@ def _combine(answers: list[dict]) -> dict:
     out["sources"] = []
     for a in answers:
         out["sources"] += [s for s in a["sources"] if s not in out["sources"]]
+    out["notes"] = list(dict.fromkeys(n for a in answers for n in a.get("notes", [])))
     return out
 
 

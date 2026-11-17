@@ -135,6 +135,17 @@ kinds:
     look_in: null
     note: "Share and penetration are published weeks after the period; the answer gives the latest 'as of' period."
 
+  too_much_left_out:
+    reason: no_data
+    why:
+      vi: "Thiếu quá nhiều dữ liệu để đưa ra con số này: phần bị loại vì lỗi dữ liệu chiếm hơn một nửa."
+      en: "Too much data is missing to give this figure: what is left out for data problems makes more than half of it."
+    offer:
+      vi: ["Xem cả vùng, mọi kênh", "Xem tuần trước đó"]
+      en: ["See the whole region, every channel", "See the week before"]
+    look_in: null
+    note: "Decided by code (app/share/tools.py, [quality] max_left_out_share), never picked by the model."
+
   weak_evidence:
     reason: weak_evidence
     why:

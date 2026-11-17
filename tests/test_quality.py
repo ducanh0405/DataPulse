@@ -338,8 +338,8 @@ def test_gate_line_for_a_missing_distributor_says_data_is_missing_not_a_fall(tmp
     assert {e.source for e in report.excluded} == {"sales_daily", "sellin_daily"}
     assert len(report.lines) == 2
     for line in report.lines:
-        assert NPPS[0] in line and "Distributor data is missing" in line
-        assert "3 Jan 2026" in line and "4 Jan 2026" in line
+        assert NPPS[0] in line and "data is missing" in line
+        assert "3–4 Jan 2026" in line
         assert not {"fell", "fall", "drop", "decline"} & set(line.lower().replace(",", " ").split())
 
 
@@ -382,9 +382,10 @@ def test_gate_excludes_the_distributor_days_with_an_unknown_sku(tmp_path):
 
     report = make_store(tmp_path, edit).quality_gate()
     (e,) = excluded_for(report, "unknown_code")
-    assert e.series == {"region": "HCMC", "channel": "TT", "npp_id": NPPS[0]}
+    # the code is part of the source: only its rows are read around, not the distributor
+    assert e.series == {"region": "HCMC", "channel": "TT", "npp_id": NPPS[0], "sku": "MILO180-X"}
     assert e.days == [DAYS[0]]
-    assert "unknown sku" in report.lines[0]
+    assert "product code MILO180-X" in report.lines[0]
 
 
 def test_gate_does_not_change_the_loaded_data(tmp_path):
@@ -436,7 +437,7 @@ def test_gate_on_real_data_reports_the_missing_distributor(inc, raw_report):
         ]  # fmt: skip
         assert e.days == _days(inc)
     lines = [ln for ln in raw_report.lines if inc["npp_id"] in ln]
-    assert len(lines) == 2 and all("Distributor data is missing" in ln for ln in lines)
+    assert len(lines) == 2 and all("data is missing" in ln for ln in lines)
 
 
 @pytest.mark.parametrize("inc", _planted("unknown_sku"), ids=lambda i: i["incident_id"])
@@ -446,7 +447,7 @@ def test_gate_on_real_data_excludes_the_distributor_with_the_unknown_sku(inc, ra
         if e.series.get("npp_id") == inc["npp_id"]
     ]  # fmt: skip
     assert e.days == _days(inc)
-    assert any(inc["npp_id"] in ln and "unknown sku" in ln for ln in raw_report.lines)
+    assert any(inc["npp_id"] in ln and e.series["sku"] in ln for ln in raw_report.lines)
 
 
 @pytest.mark.parametrize("inc", _planted("territory_overlap"), ids=lambda i: i["incident_id"])
@@ -454,7 +455,8 @@ def test_gate_on_real_data_excludes_the_overlapping_region_channel(inc, raw_repo
     (e,) = excluded_for(raw_report, "impossible_value", inc["table"])
     assert e.series == {"region": inc["regions"], "channel": inc["channels"]}
     assert e.days == _days(inc)
-    assert any(f"{len(e.days)} days (" in line for line in raw_report.lines)  # long runs shortened
+    assert e.columns == ("active_outlets_28d",)  # the overlap spoils outlets, not sales
+    assert any("sales are kept" in line for line in raw_report.lines)
 
 
 @pytest.mark.parametrize("inc", _planted("weekly_feed"), ids=lambda i: i["incident_id"])
@@ -464,9 +466,7 @@ def test_gate_on_real_data_reports_the_weekly_feed_distributor(inc, raw_report):
         if e.series["npp_id"] == inc["npp_id"]
     ]  # fmt: skip
     assert e.days and set(e.days) <= set(_days(inc))
-    assert any(
-        inc["npp_id"] in ln and "Distributor data is missing" in ln for ln in raw_report.lines
-    )
+    assert any(inc["npp_id"] in ln and "data is missing" in ln for ln in raw_report.lines)
 
 
 # ---- unit_mismatch: a distributor writes cartons for units (case Q3) ----
@@ -534,8 +534,14 @@ def test_aggregate_leaves_out_only_the_bad_days_of_a_region_channel(tmp_path):
 
     store = make_store(tmp_path, edit)
     TT = {"channel": ["TT"]}
-    full = store.aggregate("sales_daily", ["units"], filters=TT, clean=False)[0]["units"]
-    assert store.aggregate("sales_daily", ["units"], filters=TT)[0]["units"] == full - 400
+
+    def read(column, clean=True, **kw):
+        return store.aggregate("sales_daily", [column], filters=TT, clean=clean, **kw)[0][column]
+
+    # an outlet count above the region's total spoils outlets only: units keep every day
+    assert read("units") == read("units", clean=False)
+    bad_day = read("active_outlets_28d", clean=False, start="2026-01-03", end="2026-01-03")
+    assert read("active_outlets_28d") == read("active_outlets_28d", clean=False) - bad_day
     assert store.aggregate("sales_daily", ["units"], filters={"channel": ["MT"]})[0]["units"] == 800
 
 
@@ -596,14 +602,14 @@ def test_the_gate_is_worked_out_once_per_store(tmp_path):
 def test_gate_line_in_vietnamese_and_in_english_from_the_same_store(tmp_path):
     store = make_store(tmp_path, _lost_last_two_days)
     with wording.use("vi"):
-        (line,) = [ln for ln in store.quality_gate().lines if "sales_daily" in ln]
+        (line,) = [ln for ln in store.quality_gate().lines if "bán ra" in ln]
     assert line == (
-        f"Thiếu dữ liệu {NPPS[0]} (HCMC, TT) trong sales_daily ngày 03/01/2026, 04/01/2026; "
-        "đã loại khỏi phép tính."
+        f"Số liệu đã loại {NPPS[0]} (TP.HCM, Kênh truyền thống) do thiếu dữ liệu bán ra ngày "
+        "03–04/01/2026."
     )
     with wording.use("en"):
-        (line,) = [ln for ln in store.quality_gate().lines if "sales_daily" in ln]
+        (line,) = [ln for ln in store.quality_gate().lines if "sell-out" in ln]
     assert line == (
-        f"Distributor data is missing: {NPPS[0]} (HCMC, TT) sent no rows to sales_daily for "
-        "3 Jan 2026, 4 Jan 2026; left out."
+        f"The figures leave out {NPPS[0]} (Ho Chi Minh City, Traditional trade) because its "
+        "sell-out data is missing on 3–4 Jan 2026."
     )

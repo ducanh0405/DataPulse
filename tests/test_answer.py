@@ -104,8 +104,10 @@ def test_changes_are_worked_out_from_the_figures_as_shown():
 def test_rows_without_a_total_say_why(store):
     _, a = ask(store, "days_of_cover", "last_week", filters={"sku": "RTD-180"})
     assert "không gộp được giữa các vùng" in a["text"]
-    assert "tại ngày 15/11/2026" in a["text"]
-    assert a["sources"][0]["detail"].startswith("Ngày 15/11/2026; so với 08/11/2026")
+    # NPP-HCMC-01 sent nothing 14-15/11 (Q1): read on the latest clean day, and said why
+    assert "tại ngày 13/11/2026" in a["text"]
+    assert "Ngày 14–15/11/2026 thiếu dữ liệu của NPP-HCMC-01 (TP.HCM)" in a["text"]
+    assert a["sources"][0]["detail"].startswith("Ngày 13/11/2026; so với 06/11/2026")
     assert all(row[0] != "Tổng" for row in a["table"]["rows"])
 
 
@@ -168,7 +170,7 @@ def test_audit_holds_the_queries(store):
     assert rec["params"]["period"] == ["2026-11-09", "2026-11-15"]
     assert rec["result"]["total"]["value_now"] == lookup.total.value_now
     assert rec["queries"] == lookup.queries and len(rec["queries"]) == 4
-    assert date(2026, 11, 15).isoformat() in str(rec["queries"])
+    assert date(2026, 11, 13).isoformat() in str(rec["queries"])  # the latest clean day
 
 
 def test_a_level_on_one_day_names_the_day_once(store):
@@ -192,12 +194,17 @@ def test_a_time_axis_gives_a_line_in_time_order():
 def test_the_answer_says_which_distributor_was_left_out_and_why(store):
     from app.share import wording
 
+    vi = (
+        "Số liệu đã loại NPP-HCMC-01 (TP.HCM, Kênh truyền thống) do thiếu dữ liệu bán ra "
+        "ngày 14–15/11/2026."
+    )
     _, a = ask(store, "sales", "last_week", filters={"region": "HCMC"})
-    assert a["text"].endswith("Số liệu đã loại NPP-HCMC-01 do thiếu dữ liệu ngày 14–15/11/2026.")
+    assert a["text"].endswith(vi) and a["notes"] == [vi]
     with wording.use("en"):
         _, a = ask(store, "sales", "last_week", filters={"region": "HCMC"})
     assert a["text"].endswith(
-        "The figures leave out NPP-HCMC-01 because data is missing on 14–15 Nov 2026."
+        "The figures leave out NPP-HCMC-01 (Ho Chi Minh City, Traditional trade) because its "
+        "sell-out data is missing on 14–15 Nov 2026."
     )
 
 
@@ -209,12 +216,10 @@ def test_a_clean_answer_has_no_such_sentence(store):
 def test_one_sentence_per_problem_not_per_product(store):
     from app.share.periods import Period
 
-    # Q3: seven products of one distributor, one problem
-    _, a = ask(store, "sales", Period(date(2026, 3, 1), date(2026, 3, 31), "month"),
-               filters={"region": "Southeast"})  # fmt: skip
-    assert (
-        a["text"].count(
-            "NPP-Southeast-02 do đơn giá nhảy bất thường (nghi ghi theo thùng) ngày 02–15/03/2026"
-        )
-        == 1
-    )
+    # Q3: seven products of one distributor, one problem (it spoils units, so volume)
+    march = Period(date(2026, 3, 1), date(2026, 3, 31), "month")
+    _, a = ask(store, "volume", march, filters={"region": "Southeast"})
+    assert a["text"].count("Sản lượng của NPP-Southeast-02") == 1
+    assert len(a["notes"]) == 1 and "Milo bột bịch 285 g" in a["notes"][0]
+    _, a = ask(store, "sales", march, filters={"region": "Southeast"})
+    assert a["notes"] == []  # the value is right: nothing to say

@@ -93,19 +93,20 @@ def test_a_period_without_bad_days_keeps_every_distributor(store):
 
 
 def test_a_period_with_bad_days_loses_the_distributor_and_so_does_its_comparison(store):
-    june = ("2026-06-01", "2026-06-14")  # bad days 1-7 June
-    kept = store.aggregate("sales_daily", ["units"], *june, {"npp_id": ["NPP-Mekong-02"]})
+    # NPP-Hanoi-02 sent a weekly file 20/07-15/08 (Q5): Mon-Sat missing, the last on 15/08
+    npp = {"npp_id": ["NPP-Hanoi-02"]}
+    fortnight = ("2026-08-10", "2026-08-23")
+    kept = store.aggregate("sales_daily", ["units"], *fortnight, npp)
     assert kept == [{"units": None, "rows": 0}]  # gone over the whole fortnight, not the bad week
-    later = ("2026-06-08", "2026-06-14")
-    assert store.aggregate("sales_daily", ["units"], *later, {"npp_id": ["NPP-Mekong-02"]})[0][
+    later = ("2026-08-17", "2026-08-23")
+    assert store.aggregate("sales_daily", ["units"], *later, npp)[0][
         "rows"
     ]  # a week with no bad day keeps it
-    span = [("2026-06-01", "2026-06-07"), later]
-    assert store.aggregate("sales_daily", ["units"], *later, {"npp_id": ["NPP-Mekong-02"]},
+    span = [("2026-08-10", "2026-08-16"), later]
+    assert store.aggregate("sales_daily", ["units"], *later, npp,
                            span=span)[0]["rows"] == 0  # fmt: skip
-    assert [e.series["npp_id"] for e in store.exclusions("sales_daily", *later, span=span)] == [
-        "NPP-Mekong-02"
-    ]
+    found = store.exclusions("sales_daily", *later, span=span)
+    assert [e.series["npp_id"] for e in found if e.by_distributor] == ["NPP-Hanoi-02"]
 
 
 def test_the_gap_between_two_compared_periods_does_not_count(store):

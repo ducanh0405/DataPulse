@@ -36,6 +36,7 @@ def make_store(
     promo="",
     drop_day=None,
     dup_day=None,
+    gap_day=None,
     skus=("RTD-180",),
     down_weeks=1,
     price=None,
@@ -45,7 +46,8 @@ def make_store(
     """Real dim tables, flat daily sales per scope and SKU since 2024-01-01, one real row for the
     rest. The factors hold from `down_weeks` weeks before `last_week`, to the day before `until`;
     units follow the value factor, so the net price stays flat unless `price` ({scope: factor})
-    changes it. `dup_day` loads Central MT twice that day; `drop_day` leaves NPP-HCMC-01 out."""
+    changes it. `dup_day` loads Central MT twice that day; `drop_day` leaves NPP-HCMC-01 out;
+    `gap_day` leaves Central MT out."""
     for table in TABLES:
         src = RAW / f"{table}.csv"
         if table.startswith("dim_"):
@@ -63,6 +65,8 @@ def make_store(
                     continue
             else:
                 npp = ""
+                if day == gap_day and (region, channel) == ("Central", "MT"):
+                    continue
             last = day >= last_week - timedelta(weeks=down_weeks - 1)
             p_factor = (price or {}).get((region, channel), 1.0) if last else 1.0
             units = 10 * (v_factor if last else 1) / p_factor
@@ -165,10 +169,21 @@ def test_older_data_problems_are_one_summary_line(tmp_path):
 
 def test_scope_with_a_bad_day_this_week_is_not_assessed(tmp_path):
     scopes = {("Central", "MT"): (1_000_000, 0.5, 0.5), ("Hanoi", "MT"): (1_000_000, 0.5, 0.5)}
-    store = make_store(tmp_path, scopes, dup_day=date(2026, 11, 12))
+    store = make_store(tmp_path, scopes, gap_day=date(2026, 11, 12))
     brief = build_brief(store, RUN, CFG)
     assert "Central MT: chưa đánh giá được tuần này vì lỗi dữ liệu." in brief.data_lines
     assert [(i.region, i.channel) for i in brief.incidents] == [("Hanoi", "MT")]
+
+
+def test_a_day_loaded_twice_is_counted_once_and_the_scope_still_assessed(tmp_path):
+    scopes = {("Central", "MT"): (1_000_000, 0.5, 0.5), ("Hanoi", "MT"): (1_000_000, 0.5, 0.5)}
+    store = make_store(tmp_path, scopes, dup_day=date(2026, 11, 12))
+    brief = build_brief(store, RUN, CFG)
+    assert any("chỉ tính một bản" in line for line in brief.data_lines)
+    assert sorted((i.region, i.channel) for i in brief.incidents) == [
+        ("Central", "MT"),
+        ("Hanoi", "MT"),
+    ]
 
 
 def test_skus_of_one_scope_are_one_incident(tmp_path):

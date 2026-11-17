@@ -52,18 +52,22 @@ class WeekEval:
     metrics: dict[str, MetricEval]  # "value", and "price" when the week sold units
 
 
+WATCHED = ["net_value_vnd", "buying_outlets", "units"]  # the sales_daily columns Watch reads
+
+
 def scope_weeks(
     store, start: date, end: date, excluded=()
 ) -> dict[tuple[str, str, str], dict[date, dict[str, float]]]:
     """{(region, channel, sku): {monday: {"net_value_vnd", "buying_outlets", "units": totals}}}.
 
-    `excluded` is QualityReport.excluded, sales_daily only:
+    `excluded` is QualityReport.excluded, sales_daily only, and only what spoils the columns read
+    (Excluded.spoils: a day loaded twice, an unknown code or an outlet overlap does not):
     - a faulty series that names a distributor is left out over the whole range, not only on its
       bad days, so every week is compared on the same set of distributors;
     - a faulty series without one (a region and channel) loses only the whole weeks that hold
       its bad days.
     """
-    drop = [e for e in excluded if e.source == "sales_daily"]
+    drop = [e for e in excluded if e.source == "sales_daily" and e.spoils(WATCHED)]
     by_npp = [e for e in drop if "npp_id" in e.series]
     by_week = [
         (e.series, {d - timedelta(days=d.weekday()) for d in e.days if isinstance(d, date)})
@@ -71,9 +75,7 @@ def scope_weeks(
         if "npp_id" not in e.series
     ]
     group = ["date", "region", "channel", "sku"] + (["npp_id"] if by_npp else [])
-    rows = store.aggregate(
-        "sales_daily", ["net_value_vnd", "buying_outlets", "units"], start, end, group_by=group
-    )
+    rows = store.aggregate("sales_daily", WATCHED, start, end, group_by=group)
     out: dict[tuple[str, str, str], dict[date, dict[str, float]]] = {}
     for r in rows:
         monday = r["date"] - timedelta(days=r["date"].weekday())

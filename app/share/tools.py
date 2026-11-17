@@ -26,9 +26,9 @@ from pathlib import Path
 
 import yaml
 
-from app.share import periods, wording
+from app.share import notes, periods, settings, wording
 from app.share.periods import Period
-from app.share.store import Excluded, Store
+from app.share.store import READ_AROUND, Excluded, Store
 
 METRICS_FILE = Path(__file__).resolve().parent.parent / "metrics.yaml"
 
@@ -75,11 +75,14 @@ class Refused(Exception):  # noqa: N818 - a normal answer, not an error
     """The question cannot be answered from the data; `kind` is a key of refusals.yaml.
     `latest` is the closest period that can be shown, if any."""
 
-    def __init__(self, kind: str, metric: str, latest: Period | None = None) -> None:
+    def __init__(
+        self, kind: str, metric: str, latest: Period | None = None, extra: list[str] | None = None
+    ) -> None:
         super().__init__(f"{metric}: {kind}")
         self.kind = kind
         self.metric = metric
         self.latest = latest
+        self.extra = extra or []  # sentences that say why, added to the refusal
 
 
 @dataclass
@@ -92,7 +95,8 @@ class Row:
     value_before: float | None
     change: float | None
     change_pct: float | None
-    # Why a value is missing: "no_rows" (nothing sold there) or "zero_denominator".
+    # Why a value is missing: "no_rows" (nothing sold there), "zero_denominator", or
+    # "incomplete" (whole days of the region or channel are faulty: see Lookup.incomplete).
     missing_now: str | None = None
     missing_before: str | None = None
 
@@ -114,9 +118,13 @@ class Lookup:
     notes: list[str] = field(default_factory=list)
     # The faulty sources the Store left out of the numbers (shown to the user, never silent).
     dropped: list[Excluded] = field(default_factory=list)
+    # Faulty days of a region or channel in a period read: its figure is not given.
+    incomplete: list[Excluded] = field(default_factory=list)
     # For a level: the day it is read on, and the same day in each compared period.
     at: date | None = None
     compare_at: list[date] = field(default_factory=list)
+    # A level read on an earlier, clean day: (day asked, day read, the faulty sources).
+    moves: list[tuple[date, date, list[Excluded]]] = field(default_factory=list)
 
 
 def query_metric(
@@ -206,15 +214,37 @@ def _one_period(metric, spec, period, compare, filters, by, store, before=None) 
     columns = _columns(calc)
     queries: list[dict] = []
 
-    # A level is the value on the last day: the period is narrowed to that one day.
+    # A level is the value on the last day: the period is narrowed to that one day, the
+    # latest one in the period that no faulty source spoils (moving the compared days by as
+    # much). Leaving a distributor out of a level would not do: the outlets it serves still
+    # count in the region's total, so the figure would read low.
     level = "at" in calc
-    read_now = Period(period.end, period.end, "day") if level else period
-    read_before = [Period(p.end, p.end, "day") for p in before] if level else before
+    moves = []
+    bad: dict[date, list[Excluded]] = {}
+    if level:
+        bad = store.bad_days(source, period.start, period.end, codes, columns)
+        day = period.end
+        while day in bad and day > period.start:
+            day -= timedelta(days=1)
+        if day in bad:  # no clean day: the last one is read and said to be incomplete
+            day = period.end
+        elif day != period.end:
+            why = _union(bad[d] for d in bad if d > day)
+            moves.append((period.end, day, why))
+        back = period.end - day
+        read_now = Period(day, day, "day")
+        read_before = [Period(p.end - back, p.end - back, "day") for p in before]
+        for p in read_before:
+            bad |= store.bad_days(source, p.end, p.end, codes, columns)
+    else:
+        read_now, read_before = period, before
     # Every period of this answer is read with the same span (the periods, not the gap between
     # them), so a distributor that is faulty in one of them is left out of all of them (like for
-    # like). A cover also reads the sales of the days before each day.
+    # like). A cover also reads the sales of the days before each day. A level's faulty day is
+    # not in the span: it is not compared at all.
     lead = timedelta(days=calc["sold_days"]) if calc["kind"] == "cover" else timedelta(0)
-    span = [(p.start - lead, p.end) for p in [read_now, *read_before]]
+    span = [(p.start - lead, p.end) for p in [read_now, *read_before] if p.end not in bad]
+    span = span or [(read_now.start - lead, read_now.end)]
 
     def sums(p: Period) -> dict[str | None, dict]:
         if "." in calc.get("denominator", ""):  # denominator from a reference table
@@ -225,8 +255,26 @@ def _one_period(metric, spec, period, compare, filters, by, store, before=None) 
             return _cover_sums(store, source, calc, p, codes, by, queries, span)
         return _sums(store, source, columns, p, codes, by, queries, span)
 
-    now = sums(read_now)
-    then = [sums(p) for p in read_before]
+    incomplete: list[Excluded] = []
+
+    def read(p: Period) -> dict[str | None, dict]:
+        """sums(p), with the members that lost whole faulty days marked "excluded"."""
+        first = len(queries)
+        out = sums(p)
+        hit = _incomplete(store, queries[first:])
+        if level and p.end in bad:
+            hit += [e for e in bad[p.end] if e not in hit]
+        for e in hit:
+            for key, s in out.items():
+                if key is None or by not in e.series or e.series[by] == key:
+                    s["excluded"] = True
+        incomplete.extend(e for e in hit if e not in incomplete)
+        return out
+
+    now = read(read_now)
+    then = [read(p) for p in read_before]
+    dropped = [e for e in _dropped(store, queries) if e not in incomplete]
+    _refuse_if_too_much_left_out(metric, store, source, queries, dropped, read_now, read_before)
 
     members = sorted({m for m in now if m is not None} | {m for t in then for m in t if m})
     rows = [_row(m, _member_label(by, m), calc, now, then) for m in members] if by else []
@@ -246,9 +294,11 @@ def _one_period(metric, spec, period, compare, filters, by, store, before=None) 
         rows=rows,
         queries=queries,
         notes=notes,
-        dropped=_dropped(store, queries),
-        at=period.end if level else None,
-        compare_at=[p.end for p in before] if level else [],
+        dropped=dropped,
+        incomplete=incomplete,
+        at=read_now.end if level else None,
+        compare_at=[p.end for p in read_before] if level else [],
+        moves=moves,
     )
 
 
@@ -329,20 +379,94 @@ def _by_month(metric, spec, span: Period, compare, filters, store) -> Lookup:
         rows=rows,
         queries=queries,
         notes=notes,
-        dropped=_dropped(store, queries),
+        dropped=_union(lk.dropped for lk in [*(lk for _, lk in months), total_lk] if lk),
+        incomplete=_union(lk.incomplete for lk in [*(lk for _, lk in months), total_lk] if lk),
+        moves=[m for _, lk in months for m in lk.moves],
+    )
+
+
+def _union(lists) -> list:
+    out: list = []
+    for xs in lists:
+        out += [x for x in xs if x not in out]
+    return out
+
+
+def _exclusions(store, x: dict, span=None) -> list[Excluded]:
+    """The faulty sources that changed the read logged as `x`."""
+    if any(not v for v in x.get("filters", {}).values()):  # e.g. no product in that segment
+        return []
+    return store.exclusions(
+        x["table"],
+        x.get("start"),
+        x.get("end"),
+        x.get("filters"),
+        x.get("date_column", "date"),
+        span=span or x.get("span"),
+        sums=x.get("sums"),
+        products=x.get("products"),
+        group_by=x.get("group_by"),
     )
 
 
 def _dropped(store, queries: list[dict]) -> list[Excluded]:
-    """The faulty sources the Store left out of the reads in `queries`, each once."""
-    found: list[Excluded] = []
-    for x in queries:
-        if any(not v for v in x.get("filters", {}).values()):  # e.g. no product in that segment
-            continue
-        args = (x["table"], x.get("start"), x.get("end"), x.get("filters"))
-        got = store.exclusions(*args, x.get("date_column", "date"), span=x.get("span"))
-        found += [e for e in got if e not in found]
-    return found
+    """The faulty sources the Store left out of, or read around in, `queries`, each once."""
+    return _union(_exclusions(store, x) for x in queries)
+
+
+def _incomplete(store, queries: list[dict]) -> list[Excluded]:
+    """The faulty regions or channels that lost whole days in the reads of one period: that
+    period's figure is incomplete, so it is neither given nor compared."""
+    return _union(
+        [
+            e
+            for e in _exclusions(store, x, span=[(x.get("start"), x.get("end"))])
+            if not e.by_distributor and e.rule not in READ_AROUND and e.days
+        ]
+        for x in queries
+    )
+
+
+def _refuse_if_too_much_left_out(metric, store, source, queries, dropped, now, before) -> None:
+    """Refuse when the distributors left out made more than `max_left_out_share` of the figure,
+    measured where they did report: the compared periods, or else the 28 days before."""
+    lost = {
+        (e.series["npp_id"], e.series.get("sku"))
+        for e in dropped
+        if e.by_distributor and e.rule not in READ_AROUND and e.source == source
+    }
+    read = next((x for x in queries if x["table"] == source and x.get("sums")), None)
+    if not lost or read is None or any(not v for v in read["filters"].values()):
+        return
+    column = read["sums"][0]
+    base = before or [
+        Period(now.start - timedelta(days=28), now.start - timedelta(days=1), "range")
+    ]
+    total = part = 0.0
+    for p in base:
+        args = {"start": p.start, "end": p.end, "clean": False}
+        total += store.aggregate(source, [column], filters=read["filters"], **args)[0][column] or 0
+        for npp, sku in lost:
+            only = {**read["filters"], "npp_id": [npp]}
+            if sku is not None:
+                if "sku" in only and sku not in only["sku"]:
+                    continue
+                only["sku"] = [sku]
+            part += store.aggregate(source, [column], filters=only, **args)[0][column] or 0
+    limit = settings.config()["quality"]["max_left_out_share"]
+    if total and part / total > limit:
+        share = wording.number(part / total * 100, 0)
+        raise Refused(
+            "too_much_left_out",
+            metric,
+            extra=[
+                *notes.sentences([e for e in dropped if e.by_distributor]),
+                wording.say(
+                    f"Phần bị loại thường chiếm khoảng {share}% con số này.",
+                    f"What is left out usually makes about {share}% of this figure.",
+                ),
+            ],
+        )
 
 
 # -- inputs -----------------------------------------------------------------------------
@@ -580,9 +704,9 @@ def _cover_sums(store, source, calc, p, codes, by, queries, span) -> dict[str | 
     first, last = min(a for a, _ in span), max(b for _, b in span)
     lost = [
         e.series
-        for table, _, _, filters in sides
-        for e in store.exclusions(table, first, last, filters, span=span)
-        if "npp_id" in e.series
+        for table, column, _, filters in sides
+        for e in store.exclusions(table, first, last, filters, span=span, sums=[column])
+        if e.by_distributor and e.rule not in READ_AROUND
     ]
     group = list(dict.fromkeys([*([by] if by else []), "npp_id", "sku"]))
     totals = []
@@ -636,6 +760,8 @@ def _add(acc: dict, r: dict, columns: list[str]) -> None:
 
 
 def _value(calc: dict, s: dict | None) -> tuple[float | None, str | None]:
+    if s is not None and s.get("excluded"):
+        return None, "incomplete"
     if s is None or not s["rows"]:
         return None, "no_rows"
     if calc["kind"] in ("sum", "level"):
@@ -661,6 +787,8 @@ def _before(calc: dict, then: list[dict], key) -> tuple[float | None, str | None
     if not then:
         return None, None
     parts = [t.get(key) for t in then]
+    if any(p is not None and p.get("excluded") for p in parts):
+        return None, "incomplete"
     if any(p is None or not p["rows"] for p in parts):
         return None, "no_rows"
     pooled = _zero(list(parts[0].keys() - {"rows"}))

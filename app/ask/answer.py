@@ -14,11 +14,10 @@ from __future__ import annotations
 
 import copy
 from dataclasses import replace
-from datetime import date, timedelta
+from datetime import timedelta
 
-from app.share import charts, wording
+from app.share import charts, notes, wording
 from app.share.periods import date_span, month, quarter
-from app.share.store import Excluded
 from app.share.tools import Lookup, Row, metric_list
 from app.share.wording import say
 
@@ -167,6 +166,8 @@ def to_answer(lookup: Lookup) -> dict:
             "changed": [],
         },
         "text": _text(lookup, spec, head, when, compare_name),
+        # The data problems the figures read around, one sentence each (also in `text`).
+        "notes": data_notes(lookup),
         "chart": _chart(lookup, head, when),
         "table": _table(lookup),
         "sources": _sources(lookup, spec),
@@ -222,9 +223,9 @@ def add_comparison(answer: dict, first: Lookup, second: Lookup) -> dict:
             f" Bảng có thêm so sánh với {name}.", f" The table also compares with {name}."
         )
     # The second comparison is read with its own periods, so it may leave out more than the first.
-    out["text"] += "".join(
-        f" {t}" for t in dict.fromkeys(map(_left_out, second.dropped)) if t not in out["text"]
-    )
+    more = [t for t in data_notes(second) if t not in out["notes"]]
+    out["text"] += "".join(f" {t}" for t in more)
+    out["notes"] = [*out["notes"], *more]
     table = out["table"]
     table["columns"] = [
         *table["columns"],
@@ -308,7 +309,7 @@ def _text(lookup: Lookup, spec: dict, head: str, when: str, compare_name: str) -
             )
             if lookup.compare != "none":
                 parts.append(_ups_and_downs(shown, unit, dim, compare_name))
-    parts += dict.fromkeys(_left_out(e) for e in lookup.dropped)  # one sentence per problem
+    parts += data_notes(lookup)  # one sentence per problem
     if lookup.metric == "volume" and len(lookup.filters.get("sku", [])) != 1:
         parts.append(
             say(
@@ -364,42 +365,14 @@ def _text(lookup: Lookup, spec: dict, head: str, when: str, compare_name: str) -
     return " ".join(parts)
 
 
-def _left_out(e: Excluded) -> str:
-    """ "Số liệu đã loại NPP-HCMC-01 do thiếu dữ liệu ngày 14–15/11/2026." One faulty source the
-    Store left out of the figures: the distributor (or region and channel), why, and the days."""
-    who = e.series.get("npp_id") or ", ".join(e.series.values()) or e.source
-    days = [d for d in e.days if isinstance(d, date)]
-    runs: list[list[date]] = []
-    for d in days:
-        if runs and d - runs[-1][-1] == timedelta(days=1):
-            runs[-1].append(d)
-        else:
-            runs.append([d])
-    text = ", ".join(_run(r[0], r[-1]) for r in runs)
-    cause = {
-        "missing_days": say("thiếu dữ liệu", "data is missing"),
-        "loaded_twice": say("dữ liệu nạp hai lần", "data was loaded twice"),
-        "impossible_value": say("có giá trị không hợp lệ", "it has impossible values"),
-        "unknown_code": say("có mã không có trong danh mục", "it has an unknown code"),
-        "unit_mismatch": say(
-            "đơn giá nhảy bất thường (nghi ghi theo thùng)",
-            "its unit price jumped (units may be written in cartons)",
-        ),
-    }[e.rule]
-    # The days say why, not what was left out: a faulty distributor goes out of the whole period.
-    return say(
-        f"Số liệu đã loại {who} do {cause}{f' ngày {text}' if text else ''}.",
-        f"The figures leave out {who} because {cause}{f' on {text}' if text else ''}.",
-    )
-
-
-def _run(first: date, last: date) -> str:
-    """ "14–15/11/2026" (in English "14–15 Nov 2026") for days of one month; else date_span."""
-    if first == last:
-        return wording.day(first)
-    if (first.year, first.month) == (last.year, last.month):
-        return f"{say(f'{first:%d}', str(first.day))}–{wording.day(last)}"
-    return date_span(first, last)
+def data_notes(lookup: Lookup) -> list[str]:
+    """What the figures read around, one sentence per problem (app/share/notes.py): a level
+    read on an earlier clean day, the sources left out, and the periods not given."""
+    out = [notes.moved(asked, read, why) for asked, read, why in lookup.moves]
+    out += notes.sentences(lookup.dropped)
+    if lookup.incomplete:
+        out.append(notes.incomplete(lookup.incomplete))
+    return list(dict.fromkeys(out))
 
 
 def cutoff_sentence(lookup: Lookup, cutoff: dict) -> str:

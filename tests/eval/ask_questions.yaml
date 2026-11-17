@@ -52,14 +52,15 @@
 
 - id: q04
   text: "lượt điểm bán có mua TT HCM tuần này so trung bình 4 tuần"
-  type: answer
+  type: refuse
   follows: null
   who: ASM
-  note: "Buying-outlet visits; 'tuần này' is the full Week 46 (Mon 09/11–Sun 15/11), so it can be compared like-for-like with the 4-week average."
+  note: "Buying-outlet visits; 'tuần này' is the full Week 46 (Mon 09/11–Sun 15/11). Changed 17/11/2026, after its honest score (which stands): the 15/11 data lacks NPP-HCMC-01 on 14-15/11, more than half of HCMC TT, so the data now decides a refusal (too_much_left_out). The form the model should fill is unchanged."
   expected:
-    says: lượt điểm bán có mua · TP.HCM · kênh truyền thống · tuần này (tuần 46/2026, 09–15/11) · so với trung
-      bình 4 tuần gần nhất (12/10–08/11)
-    kind: answer
+    says: 'từ chối: thiếu NPP-HCMC-01 ngày 14–15/11, phần bị loại chiếm hơn một nửa lượt điểm bán có mua
+      TP.HCM kênh truyền thống; nói rõ nhà phân phối và tỷ lệ'
+    kind: refuse
+    refusal: too_much_left_out
     metric: outlet_purchases
     period: this_week
     compare: l4w
