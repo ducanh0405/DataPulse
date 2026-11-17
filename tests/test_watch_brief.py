@@ -20,6 +20,7 @@ CFG = {
     "clear_share": 0.6,
 }
 RUN = CFG["run_date"]
+pytestmark = pytest.mark.skipif(not (RAW / "sales_daily.csv").exists(), reason="data/raw missing")
 LAST_WEEK = date(2026, 11, 9)  # Monday of the week 09-15/11/2026
 SALES = (
     "date,region,channel,sku,active_outlets_28d,buying_outlets,units,net_value_vnd,"
@@ -242,7 +243,6 @@ def test_a_tet_week_has_no_incidents_and_says_so(tmp_path):
     assert "Không có sự cố nào qua cổng tin cậy." not in brief.text
 
 
-@pytest.mark.skipif(not (RAW / "sales_daily.csv").exists(), reason="data/raw missing")
 def test_runs_on_the_real_data():
     cfg = config()["watch"]
     brief = build_brief(Store(), cfg["run_date"], cfg)

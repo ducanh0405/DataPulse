@@ -29,6 +29,8 @@ def test_gate_needs_lam_baselines_in_the_same_direction(directions, lam, expecte
 
 @pytest.fixture()
 def store(tmp_path):
+    if not (RAW / "sales_daily.csv").exists():
+        pytest.skip("data/raw is absent (gitignored); run scripts/gendata.py")
     # Every table as header only (copied from the real files), except one promotion.
     for table in TABLES:
         with open(RAW / f"{table}.csv", encoding="utf-8") as f:
