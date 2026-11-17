@@ -86,6 +86,10 @@ def test_expected_call_runs(q, store):
         with pytest.raises(Refused) as x:
             query_metric(e["metric"], _period(e["period"]), None, e["filters"], store=store)
         assert f"{x.value.latest.start:%Y-%m}" == e["latest"]
+    elif e.get("refusal") == "too_much_left_out":
+        with pytest.raises(Refused) as x:
+            query_metric(e["metric"], _period(e["period"]), e["compare"], e["filters"], store=store)
+        assert x.value.kind == "too_much_left_out" and x.value.extra
 
 
 @pytest.mark.parametrize("q", ITEMS, ids=[q["id"] for q in ITEMS])

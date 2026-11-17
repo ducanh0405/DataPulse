@@ -158,20 +158,41 @@ def may_breakdown(store, by):
 
 
 @pytest.mark.parametrize("by", ["sku", "segment"])
-def test_unknown_product_code_is_left_out_with_its_distributor(store, may_sales, by):
-    # The code was once shown under its own line; now the gate leaves its distributor out (Q2).
+def test_unknown_product_code_is_left_out_of_a_breakdown_by_product_and_said(store, by):
+    # Q2: NPP-Mekong-02 sent MILO180-X. Its rows belong to no product, so a breakdown by
+    # product leaves them out (and says so); the distributor's known products stay in.
     r = may_breakdown(store, by)
     assert UNKNOWN_SKU not in [x.member for x in r.rows]
     assert sum(x.value_now for x in r.rows) == r.total.value_now
-    assert r.total.value_now == total(may_sales, "net_value_vnd", *MAY)
-    assert [e.series["npp_id"] for e in r.dropped if e.rule == "unknown_code"] == ["NPP-Mekong-02"]
+    known = [x for x in read("sales_daily") if x["sku"] != UNKNOWN_SKU]
+    assert r.total.value_now == total(known, "net_value_vnd", *MAY)
+    assert [e.series.get("sku") for e in r.dropped if e.rule == "unknown_code"] == [UNKNOWN_SKU]
 
 
-def test_filtering_on_a_known_product_leaves_the_unknown_code_out(store, may_sales):
+def test_unknown_product_code_stays_in_totals(store):
+    from app.share.periods import Period
+
+    raw = read("sales_daily")
+    r = q(store, "sales", Period(*MAY, "month"))
+    assert r.total.value_now == total(raw, "net_value_vnd", *MAY)
+    assert r.dropped == []
+    # a filter or a breakdown on another column keeps the rows too
+    f = {"region": "Mekong", "channel": "TT"}
+    r = q(store, "sales", Period(*MAY, "month"), filters=f)
+    assert r.total.value_now == total(raw, "net_value_vnd", *MAY, region={"Mekong"}, channel={"TT"})
+    assert r.dropped == []
+    r = q(store, "sales", Period(*MAY, "month"), by="region")
+    mekong = next(x for x in r.rows if x.member == "Mekong")
+    assert mekong.value_now == total(raw, "net_value_vnd", *MAY, region={"Mekong"})
+    assert r.total.value_now == total(raw, "net_value_vnd", *MAY)
+
+
+def test_filtering_on_a_known_product_says_some_rows_have_an_unknown_code(store):
     from app.share.periods import Period
 
     r = q(store, "sales", Period(*MAY, "month"), filters={"segment": "RTD"})
-    assert r.total.value_now == total(may_sales, "net_value_vnd", *MAY, sku=RTD)
+    assert r.total.value_now == total(read("sales_daily"), "net_value_vnd", *MAY, sku=RTD)
+    assert [e.rule for e in r.dropped] == ["unknown_code"]  # RTD-180 may be under the bad code
 
 
 def test_four_week_average(store, sales):
@@ -215,8 +236,8 @@ def test_product_not_sold_in_a_channel_has_no_value(store):
 
 
 def test_sell_in_is_traditional_trade_only(store, sellin):
-    r = q(store, "sell_in", "last_week", filters={"channel": "TT", "region": "HCMC"})
-    assert r.total.value_now == total(sellin, "sell_in_value_vnd", *WEEK46, region={"HCMC"})
+    r = q(store, "sell_in", "last_week", filters={"channel": "TT", "region": "Hanoi"})
+    assert r.total.value_now == total(sellin, "sell_in_value_vnd", *WEEK46, region={"Hanoi"})
     with pytest.raises(ValueError):
         q(store, "sell_in", "last_week", filters={"channel": "MT"})
 
@@ -225,6 +246,10 @@ def test_sell_in_is_traditional_trade_only(store, sellin):
 
 SUNDAY = WEEK46[1]  # last day of last week
 SUNDAY_LAST_YEAR = WEEK46_LAST_YEAR[1]
+# NPP-HCMC-01 sent nothing on 14-15 Nov (Q1): a level of last week that reads it is read on the
+# latest clean day, Friday 13 Nov, with every distributor, and its comparison moves as much.
+CLEAN_DAY = date(2026, 11, 13)
+CLEAN_DAY_LAST_YEAR = SUNDAY_LAST_YEAR - (SUNDAY - CLEAN_DAY)
 
 
 def on_day(rows, column, day, **match):
@@ -238,13 +263,39 @@ def on_day(rows, column, day, **match):
 
 
 def test_active_outlets_is_the_level_on_the_last_day(store, sales):
-    r = q(store, "active_outlets", "last_week", filters={"sku": "RTD-180"})
+    r = q(store, "active_outlets", "last_week", filters={"sku": "RTD-180", "region": "Mekong"})
     assert r.at == SUNDAY and r.compare_at == [SUNDAY_LAST_YEAR]
-    assert r.total.value_now == on_day(sales, "active_outlets_28d", SUNDAY, sku={"RTD-180"})
-    assert r.total.value_before == on_day(
-        sales, "active_outlets_28d", SUNDAY_LAST_YEAR, sku={"RTD-180"}
-    )
+    one = {"sku": {"RTD-180"}, "region": {"Mekong"}}
+    assert r.total.value_now == on_day(sales, "active_outlets_28d", SUNDAY, **one)
+    assert r.total.value_before == on_day(sales, "active_outlets_28d", SUNDAY_LAST_YEAR, **one)
     assert all(x["start"] == x["end"] for x in r.queries)
+    assert r.moves == [] and r.dropped == []
+
+
+def test_a_level_is_read_on_the_latest_clean_day_with_every_distributor(store):
+    r = q(store, "active_outlets", "last_week", filters={"sku": "RTD-180"})
+    assert r.at == CLEAN_DAY and r.compare_at == [CLEAN_DAY_LAST_YEAR]
+    raw = read("sales_daily")
+    assert r.total.value_now == on_day(raw, "active_outlets_28d", CLEAN_DAY, sku={"RTD-180"})
+    assert r.total.value_before == on_day(
+        raw, "active_outlets_28d", CLEAN_DAY_LAST_YEAR, sku={"RTD-180"}
+    )
+    [(asked, read_on, why)] = r.moves
+    assert (asked, read_on) == (SUNDAY, CLEAN_DAY)
+    assert [e.series["npp_id"] for e in why] == ["NPP-HCMC-01"]
+    assert r.dropped == []  # nobody is left out: the day moved instead
+
+
+def test_a_level_with_no_clean_day_in_the_period_is_not_given(store):
+    from app.share.periods import Period
+
+    # Central TT, 17/08-06/09: active outlets above the region's total (Q4, overlap).
+    week = Period(date(2026, 8, 24), date(2026, 8, 30), "week")
+    f = {"region": "Central", "channel": "TT", "sku": "RTD-180"}
+    r = q(store, "numeric_distribution", week, compare="previous", filters=f)
+    assert r.total.value_now is None and r.total.missing_now == "incomplete"
+    assert r.total.missing_before == "incomplete"
+    assert [e.series for e in r.incomplete] == [{"region": "Central", "channel": "TT"}]
 
 
 def test_active_outlets_by_region_adds_up(store, sales):
@@ -252,7 +303,7 @@ def test_active_outlets_by_region_adds_up(store, sales):
     assert len(r.rows) == 6
     mekong = next(x for x in r.rows if x.member == "Mekong")
     assert mekong.value_now == on_day(
-        sales, "active_outlets_28d", SUNDAY, sku={"RTD-180"}, region={"Mekong"}
+        read("sales_daily"), "active_outlets_28d", CLEAN_DAY, sku={"RTD-180"}, region={"Mekong"}
     )
     assert sum(x.value_now for x in r.rows) == r.total.value_now
 
@@ -262,7 +313,7 @@ def test_active_outlets_without_a_product_is_given_per_product(store, sales):
     assert r.total is None and r.by == "sku" and len(r.rows) == 7
     row = next(x for x in r.rows if x.member == "PWD-TIN400")
     assert row.value_now == on_day(
-        sales, "active_outlets_28d", SUNDAY, sku={"PWD-TIN400"}, region={"HCMC"}
+        read("sales_daily"), "active_outlets_28d", CLEAN_DAY, sku={"PWD-TIN400"}, region={"HCMC"}
     )
 
 
@@ -270,9 +321,9 @@ def test_distributor_stock_for_one_region(store, sellin):
     r = q(store, "distributor_stock", "last_week", filters={"region": "HCMC", "sku": "RTD-110"})
     assert r.compare == "previous"
     assert r.total.value_now == on_day(
-        sellin, "distributor_stock_units", SUNDAY, region={"HCMC"}, sku={"RTD-110"}
+        read("sellin_daily"), "distributor_stock_units", CLEAN_DAY, region={"HCMC"}, sku={"RTD-110"}
     )
-    assert r.compare_at == [SUNDAY - timedelta(days=7)]
+    assert r.compare_at == [CLEAN_DAY - timedelta(days=7)]
 
 
 def test_days_of_cover_needs_region_and_product(store, sellin):
@@ -303,10 +354,11 @@ def test_days_of_cover_needs_region_and_product(store, sellin):
 
 
 def test_level_four_week_average_is_the_average_of_four_levels(store, sales):
-    sundays = [SUNDAY - timedelta(days=7 * i) for i in (1, 2, 3, 4)]
+    days = [CLEAN_DAY - timedelta(days=7 * i) for i in (1, 2, 3, 4)]
     r = q(store, "active_outlets", "last_week", compare="l4w", filters={"sku": "RTD-110"})
-    assert r.compare_at == sundays
-    expected = sum(on_day(sales, "active_outlets_28d", d, sku={"RTD-110"}) for d in sundays) / 4
+    assert r.compare_at == days
+    raw = read("sales_daily")
+    expected = sum(on_day(raw, "active_outlets_28d", d, sku={"RTD-110"}) for d in days) / 4
     assert r.total.value_before == pytest.approx(expected)
 
 
@@ -337,7 +389,8 @@ def test_numeric_distribution_leaves_out_channels_that_do_not_sell_the_product(
     store, sales, universe
 ):
     r = q(store, "numeric_distribution", "last_week", filters={"sku": "PWD-SACH22"})
-    rows = [x for x in sales if x["date"] == SUNDAY.isoformat() and x["sku"] == "PWD-SACH22"]
+    raw = read("sales_daily")
+    rows = [x for x in raw if x["date"] == CLEAN_DAY.isoformat() and x["sku"] == "PWD-SACH22"]
     assert rows and not any(x["channel"] == "OOH" for x in rows)
     active = sum(int(x["active_outlets_28d"]) for x in rows)
     # Rows are one per distributor: count each region and channel once.
@@ -348,7 +401,8 @@ def test_numeric_distribution_leaves_out_channels_that_do_not_sell_the_product(
 def test_numeric_distribution_by_channel(store, sales, universe):
     r = q(store, "numeric_distribution", "last_week", filters={"sku": "RTD-180"}, by="channel")
     ooh = next(x for x in r.rows if x.member == "OOH")
-    active = on_day(sales, "active_outlets_28d", SUNDAY, sku={"RTD-180"}, channel={"OOH"})
+    raw = read("sales_daily")
+    active = on_day(raw, "active_outlets_28d", CLEAN_DAY, sku={"RTD-180"}, channel={"OOH"})
     outlets = sum(n for (_, ch), n in universe.items() if ch == "OOH")
     assert ooh.value_now == pytest.approx(active / outlets * 100)
     assert r.total is not None  # channels add up: one ratio of the sums
@@ -622,11 +676,13 @@ def test_a_region_with_no_faulty_distributor_drops_nothing(store):
 def test_months_one_by_one_say_what_was_left_out_too(store):
     from app.share.periods import Period
 
-    r = q(store, "sales", Period(date(2026, 3, 1), date(2026, 4, 30), "months"),
-          filters={"region": "Southeast"})  # fmt: skip
+    months = Period(date(2026, 3, 1), date(2026, 4, 30), "months")
+    r = q(store, "volume", months, filters={"region": "Southeast"})
     assert r.by == "month"
     assert {e.rule for e in r.dropped} == {"unit_mismatch"}
     assert {e.series["npp_id"] for e in r.dropped} == {"NPP-Southeast-02"}
+    # Cartons spoil units only: sales value keeps the distributor (Q3).
+    assert q(store, "sales", months, filters={"region": "Southeast"}).dropped == []
 
 
 # -- a faulty distributor goes out of the reads that hold its bad days, and of their comparison --
@@ -673,3 +729,89 @@ def test_days_of_cover_leaves_a_distributor_out_of_stock_when_it_is_out_of_sales
     )  # fmt: skip
     assert r.total.value_now == pytest.approx(stock / (sold / 14))
     assert {e.series["npp_id"] for e in r.dropped} == {"NPP-Hanoi-02"}
+
+
+# -- the lookups from the review of 17/11/2026, pinned to their right values --
+
+
+def _period(start, end, kind="range"):
+    from app.share.periods import Period
+
+    return Period(start, end, kind)
+
+
+def test_review_distribution_reads_the_clean_day_not_one_distributor(store, universe):
+    # Was 21.0% vs 21.0%, "unchanged": NPP-HCMC-01 left out of the numerator only.
+    f = {"region": "HCMC", "channel": "TT", "sku": "RTD-180"}
+    r = q(store, "numeric_distribution", "last_week", compare="previous", filters=f)
+    assert r.at == CLEAN_DAY and r.compare_at == [CLEAN_DAY - timedelta(days=7)]
+    one = {k: {v} for k, v in f.items()}
+    active = on_day(read("sales_daily"), "active_outlets_28d", CLEAN_DAY, **one)
+    assert r.total.value_now == pytest.approx(active / universe[("HCMC", "TT")] * 100)
+    assert r.total.value_now > 50
+
+
+def test_review_most_of_a_region_channel_missing_is_refused(store):
+    # Was -6.6%, then +7.2% on the 40% left: NPP-HCMC-01 is most of HCMC TT.
+    from app.share.tools import Refused
+
+    with pytest.raises(Refused) as x:
+        q(
+            store,
+            "sales",
+            "last_week",
+            compare="previous",
+            filters={"region": "HCMC", "channel": "TT"},
+        )
+    assert x.value.kind == "too_much_left_out" and "NPP-HCMC-01" in x.value.extra[0]
+
+
+def test_review_unknown_code_by_product_keeps_the_distributor(store):
+    # Was a raw MILO180-X row; then the whole of NPP-Mekong-02 went (every product ~40% low).
+    june = _period(date(2026, 6, 1), date(2026, 6, 30), "month")
+    r = q(store, "sales", june, filters={"region": "Mekong", "channel": "TT"}, by="sku")
+    raw = read("sales_daily")
+    mekong = {"region": {"Mekong"}, "channel": {"TT"}}
+    assert UNKNOWN_SKU not in [x.member for x in r.rows]
+    tin = next(x for x in r.rows if x.member == "PWD-TIN400")
+    assert tin.value_now == total(raw, "net_value_vnd", june.start, june.end, sku={"PWD-TIN400"},
+                                  **mekong)  # fmt: skip
+    assert [e.rule for e in r.dropped] == ["unknown_code"]
+
+
+def test_review_a_day_loaded_twice_counts_once(store):
+    # Was -13.5%: the whole of 14/07 dropped. One copy of each row is counted now.
+    week = _period(date(2026, 7, 13), date(2026, 7, 19), "week")
+    f = {"region": "Southeast", "channel": "eCommerce"}
+    r = q(store, "sales", week, compare="previous", filters=f)
+    seen, once = set(), []
+    for x in read("sales_daily"):
+        key = (x["date"], x["region"], x["channel"], x["sku"], x["npp_id"])
+        if key not in seen:
+            seen.add(key)
+            once.append(x)
+    match = {"region": {"Southeast"}, "channel": {"eCommerce"}}
+    assert r.total.value_now == total(once, "net_value_vnd", week.start, week.end, **match)
+    assert r.total.value_now < total(read("sales_daily"), "net_value_vnd", week.start, week.end,
+                                     **match)  # fmt: skip
+    assert [e.rule for e in r.dropped] == ["loaded_twice"]
+
+
+@pytest.mark.parametrize(
+    "f, now, before",
+    [
+        # Central TT overlap (Q4) spoils outlets, not sales: was -50.3%
+        ({"region": "Central", "channel": "TT"}, (date(2026, 8, 1), date(2026, 8, 31)),
+         (date(2026, 7, 1), date(2026, 7, 31))),
+        # Southeast cartons (Q3) spoil units, not value
+        ({"region": "Southeast", "channel": "TT"}, (date(2026, 3, 1), date(2026, 3, 31)),
+         (date(2026, 2, 1), date(2026, 2, 28))),
+    ],
+)  # fmt: skip
+def test_review_value_is_kept_when_only_another_column_is_faulty(store, f, now, before):
+    r = q(store, "sales", _period(*now, "month"), compare="previous", filters=f)
+    raw = read("sales_daily")
+    match = {k: {v} for k, v in f.items()}
+    assert r.total.value_now == total(raw, "net_value_vnd", *now, **match)
+    assert r.total.value_before == total(raw, "net_value_vnd", *before, **match)
+    assert r.dropped == [] and r.incomplete == []

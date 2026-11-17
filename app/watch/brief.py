@@ -12,8 +12,8 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 
 from app.gate import load_promotions, promo_expected, promo_overlaps
-from app.share.wording import day, number, use
-from app.watch.baseline import NAMES, is_tet_week, run_series, scope_weeks
+from app.share.wording import day, number, say, use
+from app.watch.baseline import NAMES, WATCHED, is_tet_week, run_series, scope_weeks
 from app.watch.cause import _ACTIONS, CauseSplit, explain_change
 
 MAX_INCIDENTS = 3
@@ -160,14 +160,25 @@ def _data_lines(report, week_start: date, week_end: date) -> list[str]:
         else:
             older += 1
     scopes = dict.fromkeys(
-        " ".join(e.series.values()) or "Toàn bộ dữ liệu bán hàng"
+        " ".join(e.series.values()) or say("Toàn bộ dữ liệu bán hàng", "All sales data")
         for e in report.excluded
-        if e.source == "sales_daily" and "npp_id" not in e.series
+        if e.source == "sales_daily" and not e.by_distributor and e.spoils(WATCHED)
         and _in_week(e.days, week_start, week_end)
     )  # fmt: skip
-    shown += [f"{who}: chưa đánh giá được tuần này vì lỗi dữ liệu." for who in scopes]
+    shown += [
+        say(
+            f"{who}: chưa đánh giá được tuần này vì lỗi dữ liệu.",
+            f"{who}: this week cannot be assessed because of a data problem.",
+        )
+        for who in scopes
+    ]
     if older:
-        shown.append(f"Ngoài ra {older} lỗi dữ liệu cũ hơn đã được loại khỏi phép tính.")
+        shown.append(
+            say(
+                f"Ngoài ra {older} lỗi dữ liệu cũ hơn đã được loại khỏi phép tính.",
+                f"Also, {older} older data problems were left out of the figures.",
+            )
+        )
     return shown
 
 

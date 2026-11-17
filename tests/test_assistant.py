@@ -737,10 +737,22 @@ def test_ask_still_answers_when_rows_were_left_out_and_says_so(bot):
     form = Form(metric="sales", period="last_week", filters={"region": "HCMC"})
     a = bot.ask("doanh số HCMC tuần trước", form=form)
     assert a["status"] == "answered"
-    assert "Số liệu đã loại NPP-HCMC-01 do thiếu dữ liệu ngày 14–15/11/2026." in a["text"]
+    assert "Số liệu đã loại NPP-HCMC-01 (TP.HCM, Kênh truyền thống)" in a["text"]
+    assert a["notes"] and a["notes"][0] in a["text"]
     b = bot.ask("how much did HCMC sell last week", form=form)
     assert b["lang"] == "en" and b["status"] == "answered"
-    assert "because data is missing on 14–15 Nov 2026." in b["text"]
+    assert "sell-out data is missing on 14–15 Nov 2026." in b["text"]
+
+
+def test_ask_refuses_when_most_of_the_figure_is_left_out_and_says_why(bot):
+    from app.ask.assistant import Form
+
+    # NPP-HCMC-01 usually makes more than half of HCMC TT: without it, no figure is given.
+    form = Form(metric="sales", period="last_week", filters={"region": "HCMC", "channel": "TT"})
+    a = bot.ask("doanh số TT HCMC tuần trước", form=form)
+    assert a["status"] == "refused" and a["refusal"]["kind"] == "too_much_left_out"
+    assert "NPP-HCMC-01" in a["text"] and "%" in a["text"]
+    assert a["refusal"]["suggestions"]
 
 
 def test_two_metrics_say_what_was_left_out_once(bot):

@@ -35,7 +35,7 @@ Each module needs only the ones listed before it, so they are built and tested i
 | 1 | `share/settings.py` | Read `config/demo.toml` and `.env`; the only place that reads configuration | | |
 | 2 | `metrics.yaml` | Metric names, synonyms, formulas, allowed filters (stays in `app/`) | | F2 |
 | 3 | `../scripts/gendata.py` | Synthetic data with planted incidents, written to `data/raw/` | 2 | |
-| 4 | `share/store.py` | Load CSV files into DuckDB and run quality checks; `quality_gate` excludes and reports faulty sources, clean ones keep running | 1, 3 | F1 |
+| 4 | `share/store.py` | Load CSV files into DuckDB and run quality checks; `quality_gate` reports faulty sources, `aggregate` reads around them (one copy of a day loaded twice, unknown codes kept in totals, a faulty column left out only where it is read, a faulty distributor out of every compared period); clean ones keep running | 1, 3 | F1 |
 | 5 | `share/tools.py` | `query_metric`, `explain_change`, `search_docs`, `make_report` | 2, 4 | F4, F7, F9, F11 |
 | 6 | `share/audit.py`, `gate.py` | Confidence gate and audit log; the single exit for alerts and answers (`audit.py` exists, `gate.py` not yet) | 1 | F12, F13 |
 | 7 | `watch/` | Baselines, flag rule, cause-to-action lookup, morning brief: only an empty `__init__.py` so far; the logic comes with the first Watch feature | 5, 6 | F3, F5, F6 |

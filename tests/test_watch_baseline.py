@@ -222,10 +222,22 @@ def test_scope_weeks_drops_whole_weeks_of_a_scope_level_exclusion(tmp_path):
     ]
     store = make_store(tmp_path, rows)
     series = {"region": "Central", "channel": "MT"}
-    bad = Excluded("sales_daily", "loaded_twice", "", series, [DAYS[9]])
+    bad = Excluded("sales_daily", "missing_days", "", series, [DAYS[9]])
 
     out = scope_weeks(store, DAYS[0], DAYS[-1], excluded=[bad])
 
     for sku in ("RTD-180", "RTD-110"):  # every SKU of the scope loses the week of the bad day
         assert list(out[("Central", "MT", sku)]) == [MON1]
         assert list(out[("Hanoi", "MT", sku)]) == [MON1, MON2]
+
+    # Read around, not left out: a day loaded twice (one copy is kept), an outlet overlap
+    # (Watch does not read outlets) and an unknown code.
+    for harmless in (
+        Excluded("sales_daily", "loaded_twice", "", series, [DAYS[9]]),
+        Excluded(
+            "sales_daily", "impossible_value", "x", series, [DAYS[9]], ("active_outlets_28d",)
+        ),
+        Excluded("sales_daily", "unknown_code", "sku", {**series, "sku": "X"}, [DAYS[9]]),
+    ):
+        out = scope_weeks(store, DAYS[0], DAYS[-1], excluded=[harmless])
+        assert list(out[("Central", "MT", "RTD-180")]) == [MON1, MON2]

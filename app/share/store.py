@@ -2,9 +2,19 @@
 
 It loads and reads. `check_quality` detects missing days, days loaded twice, impossible
 values, unknown codes and units written as cartons; `quality_gate` reports them as the faulty
-sources to leave out, one plain sentence each, in the language being written (wording.use).
-Neither raises or stops the run. `aggregate` leaves the faulty sources out by default, so Ask
-and Watch read the same clean numbers; `exclusions` names what a given read lost.
+sources, one plain sentence each, in the language being written (wording.use). Neither raises
+or stops the run. `aggregate` reads around them by default, so Ask and Watch read the same
+clean numbers; `exclusions` names what a given read lost, and `bad_days` the days a
+single-day figure should not be read on.
+
+How each problem is read around (agreed 17/11/2026):
+- loaded twice: one copy is kept; the data is otherwise right.
+- unknown code: the rows stay in totals; only a read by or for that code leaves them out.
+- an impossible value or units written as cartons spoils only its own columns (`columns`): a
+  read that does not use them keeps the rows (the territory overlap spoils active outlets,
+  not sales).
+- a faulty distributor goes out of the whole read (every compared period), like for like.
+- a faulty region or channel loses its bad days; the caller says the period is incomplete.
 
 Table and column names are checked against the loaded tables before they go into SQL;
 filter values are always passed as parameters.
@@ -18,7 +28,7 @@ from pathlib import Path
 
 import duckdb
 
-from app.share import wording
+from app.share import notes
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 RAW = ROOT / "data" / "raw"
@@ -77,7 +87,11 @@ CODES = {
 # key columns name the series, and the time column gives the days.
 TIME_COLUMNS = ("date", "period", "effective_date")
 SERIES_COLUMNS = ("region", "area", "channel", "npp_id")
-EXTRA_SERIES = {"unit_mismatch": ("sku",)}  # a cartons error belongs to one product of one NPP
+# A cartons error belongs to one product of one NPP; an unknown code names the code itself.
+EXTRA_SERIES = {"unit_mismatch": ("sku",), "unknown_code": ("sku",)}
+# Rules whose rows are read around rather than left out: one copy of a day loaded twice is kept,
+# and rows with an unknown code stay in totals.
+READ_AROUND = ("loaded_twice", "unknown_code")
 # A unit price above 5x or below 1/5 of its series' median is a unit error: a x24 cartons jump is
 # far outside any real price move.
 UNIT_PRICE_JUMP = 5
@@ -93,6 +107,7 @@ class Finding:
     rows: int
     examples: list[tuple]
     scopes: list[dict] = field(default_factory=list)  # every bad day and series, not just 5
+    columns: tuple[str, ...] = ()  # the columns the problem spoils; () = the whole row
 
 
 @dataclass(frozen=True)
@@ -104,6 +119,18 @@ class Excluded:
     detail: str  # the finding's detail: which test or column
     series: dict[str, str]  # e.g. {"region": "HCMC", "channel": "TT", "npp_id": "NPP-HCMC-01"}
     days: list  # dates (or periods), oldest first
+    columns: tuple[str, ...] = ()  # the columns it spoils; () = the whole row
+
+    @property
+    def by_distributor(self) -> bool:
+        return "npp_id" in self.series
+
+    def spoils(self, columns) -> bool:
+        """Whether a read of `columns` must leave this source's rows out (not just read around
+        them): every rule but READ_AROUND, when it spoils the whole row or one of `columns`."""
+        if self.rule in READ_AROUND:
+            return False
+        return not self.columns or columns is None or bool(set(self.columns) & set(columns))
 
 
 @dataclass(frozen=True)
@@ -112,47 +139,6 @@ class QualityReport:
     excluded: list[Excluded]
     lines: list[str]  # one plain sentence per excluded source, same order, current language
     ok: bool  # True when nothing was found
-
-
-def _when(days: list) -> str:
-    text = [wording.day(d) if isinstance(d, date) else str(d) for d in days]
-    if len(text) <= 5:
-        return ", ".join(text)
-    return wording.say(
-        f"từ {text[0]} đến {text[-1]} ({len(text)} ngày)",
-        f"{len(text)} days ({text[0]} to {text[-1]})",
-    )
-
-
-def _line(source: str, rule: str, detail: str, series: dict[str, str], days: list) -> str:
-    say = wording.say
-    who = ", ".join(series.values()) or say("toàn bộ bảng", "whole table")
-    if npp := series.get("npp_id"):
-        who = f"{npp} ({', '.join(v for k, v in series.items() if k != 'npp_id')})"
-    when = say(f" ngày {_when(days)}", f" on {_when(days)}") if days else ""
-    if rule == "missing_days":
-        kind = "Distributor data" if npp else "Data"
-        return say(
-            f"Thiếu dữ liệu {who} trong {source}{when}; đã loại khỏi phép tính.",
-            f"{kind} is missing: {who} sent no rows to {source} for {_when(days)}; left out.",
-        )
-    what = {
-        "loaded_twice": say("bị nạp hai lần", "was loaded twice"),
-        "impossible_value": say(
-            f"có giá trị không hợp lệ ({detail})", f"has impossible values ({detail})"
-        ),
-        "unknown_code": say(
-            f"có mã {detail} không có trong danh mục", f"has an unknown {detail} code"
-        ),
-        "unit_mismatch": say(
-            "có đơn giá nhảy bất thường (nghi ghi theo thùng, không phải đơn vị)",
-            "has a unit price far outside its usual range (units may be written in cartons)",
-        ),
-    }[rule]
-    return say(
-        f"{source} của {who}{when} {what}; đã loại khỏi phép tính.",
-        f"{source} for {who}{when} {what}; left out.",
-    )
 
 
 def _holds_a_day(days: list, span: list) -> bool:
@@ -166,6 +152,15 @@ def _holds_a_day(days: list, span: list) -> bool:
         for d in dated
         for low, high in ranges
     )
+
+
+@dataclass(frozen=True)
+class _Read:
+    """What one read uses: the columns it adds up (None: all) and the columns it groups by or
+    filters on."""
+
+    columns: list[str] | None
+    by: set[str]
 
 
 class Store:
@@ -209,13 +204,13 @@ class Store:
     ) -> list[dict]:
         """Sum `sums` over rows between `start` and `end` (inclusive) that match `filters`.
 
-        Rows of a faulty source (see `quality_gate`) are left out unless `clean=False`, which
-        only the quality code and its tests use. A faulty distributor is left out of the whole
-        read when its bad days fall in `span`, and not at all otherwise. `span` is the
-        (start, end) of this read unless the caller reads several periods together (a
-        comparison) and lists all of them, so every period uses the same distributors; the
-        gaps between the periods do not count. A faulty region or channel loses only its bad
-        days.
+        Faulty sources (see `quality_gate`) are read around as the module docstring says,
+        unless `clean=False`, which only the quality code and its tests use. A faulty
+        distributor is left out of the whole read when its bad days fall in `span`, and not at
+        all otherwise. `span` is the (start, end) of this read unless the caller reads several
+        periods together (a comparison) and lists all of them, so every period uses the same
+        distributors; the gaps between the periods do not count. A faulty region or channel
+        loses only its bad days.
 
         `filters` maps a column to the values allowed in it. Each pair (a, b) in
         `products` adds SUM(a * b) as `a_x_b`, e.g. a share weighted by category value.
@@ -230,7 +225,8 @@ class Store:
         self._check(table, used)
 
         where, params = self._where(start, end, filters, date_column)
-        if clean and (drop := self._drop(table, span or [(start, end)])):
+        read = _Read([*sums, *[c for pair in products for c in pair]], {*group_by, *filters})
+        if clean and (drop := self._drop(table, span or [(start, end)], read)):
             where.append(f"NOT COALESCE({drop[0]}, FALSE)")
             params += drop[1]
 
@@ -261,29 +257,48 @@ class Store:
             params.extend(values)
         return where, params
 
-    def _takes_out(self, table: str, e: Excluded, span: list) -> tuple[str, list] | None:
+    def _takes_out(
+        self, table: str, e: Excluded, span: list, read: _Read
+    ) -> tuple[str, list] | None:
         """SQL test, and its parameters, true for the rows of `table` that `e` takes out of a
-        read over `span`; None when it takes out none."""
+        read of `read.columns` over `span`; None when it takes out none."""
         series, days = dict(e.series), e.days
-        if "npp_id" in series:  # the faulty distributor (and product) goes out of the whole span
+        time = next((c for c in KEYS[table] if c in TIME_COLUMNS), None)
+        if e.rule == "loaded_twice":  # keep the first copy of each row
+            if not days or not time:
+                return None
+            keys = ", ".join(KEYS[table])
+            marks = ", ".join("?" * len(days))
+            test = [f"{k} = ?" for k in series] + [
+                f"{time} IN ({marks})",
+                f"rowid NOT IN (SELECT MIN(rowid) FROM {table} WHERE {time} IN ({marks}) "
+                f"GROUP BY {keys})",
+            ]
+            return f"({' AND '.join(test)})", [*series.values(), *days, *days]
+        if e.rule == "unknown_code":  # out only of a read by or for the code's column
+            if e.detail not in read.by:
+                return None
+        elif not e.spoils(read.columns):
+            return None
+        if e.by_distributor and e.rule != "unknown_code":
+            # the faulty distributor (and product) goes out of the whole span
             if not _holds_a_day(days, span):
                 return None
             series = {k: v for k, v in series.items() if k in ("npp_id", "sku")}
             days = []
         test = [f"{k} = ?" for k in series]
         params = list(series.values())
-        time = next((c for c in KEYS[table] if c in TIME_COLUMNS), None)
         if days and time:
             test.append(f"{time} IN ({', '.join('?' * len(days))})")
             params += days
         # shortcut: an entry with no series and no days (a dim table loaded twice) takes out nothing
         return (f"({' AND '.join(test)})", params) if test else None
 
-    def _drop(self, table: str, span: list) -> tuple[str, list] | None:
+    def _drop(self, table: str, span: list, read: _Read) -> tuple[str, list] | None:
         """One SQL test, true for the rows of `table` that any excluded source takes out."""
         taken = [
             t for e in self._findings_and_excluded()[1] if e.source == table
-            if (t := self._takes_out(table, e, span))
+            if (t := self._takes_out(table, e, span, read))
         ]  # fmt: skip
         if not taken:
             return None
@@ -297,18 +312,55 @@ class Store:
         filters: dict[str, list[str]] | None = None,
         date_column: str = "date",
         span: list[tuple[date | str | None, date | str | None]] | None = None,
+        sums: list[str] | None = None,
+        products: list[tuple[str, str]] | None = None,
+        group_by: list[str] | None = None,
     ) -> list[Excluded]:
-        """The excluded sources that took out rows the same call of `aggregate` would read."""
+        """The faulty sources that changed what the same call of `aggregate` read: rows it
+        took out, a copy it did not count, or (for a read for one code) rows with an unknown
+        code that would have belonged to it. `sums` None: every column is read."""
         filters = filters or {}
         self._check(table, list(filters) + ([date_column] if start or end else []))
-        where, params = self._where(start, end, filters, date_column)
+        columns = None if sums is None else [*sums, *[c for p in products or [] for c in p]]
+        read = _Read(columns, set(group_by or []) | set(filters))
         found = []
         for e in self._findings_and_excluded()[1]:
-            if e.source == table and (taken := self._takes_out(table, e, span or [(start, end)])):
+            if e.source != table:
+                continue
+            rest = filters
+            if e.rule == "unknown_code":  # the unknown rows never match the code asked for
+                rest = {k: v for k, v in filters.items() if k != e.detail}
+            taken = self._takes_out(table, e, span or [(start, end)], read)
+            if taken:
+                where, params = self._where(start, end, rest, date_column)
                 sql = f"SELECT 1 FROM {table} WHERE {' AND '.join([*where, taken[0]])} LIMIT 1"
                 if self.con.execute(sql, params + taken[1]).fetchone():
                     found.append(e)
         return found
+
+    def bad_days(
+        self,
+        table: str,
+        start: date,
+        end: date,
+        filters: dict[str, list[str]] | None = None,
+        columns: list[str] | None = None,
+    ) -> dict[date, list[Excluded]]:
+        """The days between `start` and `end` on which a faulty source that a read of
+        `columns` for `filters` must leave out has a bad day, with those sources. A single-day
+        figure (a level) is read on the latest day not listed here. Filters on a column the
+        source does not name do not narrow it."""
+        filters = filters or {}
+        out: dict[date, list[Excluded]] = {}
+        for e in self._findings_and_excluded()[1]:
+            if e.source != table or not e.spoils(columns):
+                continue
+            if any(k in filters and v not in filters[k] for k, v in e.series.items()):
+                continue
+            for d in e.days:
+                if isinstance(d, date) and start <= d <= end:
+                    out.setdefault(d, []).append(e)
+        return dict(sorted(out.items()))
 
     def latest(self, table: str, date_column: str = "date") -> date | str:
         """The latest value of `date_column` loaded in `table`."""
@@ -378,6 +430,7 @@ class Store:
                         keys,
                         f"""
                         SELECT '{test}' AS detail, {key_list} FROM {table} WHERE {test}""",
+                        columns=() if set(used) & set(keys) else tuple(used),
                     )
 
             if {"date", "region", "channel", "sku", "active_outlets_28d"} <= cols:
@@ -394,6 +447,7 @@ class Store:
                         FROM {table}) s JOIN dim_region_channel USING (region, channel)
                     GROUP BY date, region, channel, sku, universe_outlets
                     HAVING SUM(active_outlets_28d) > universe_outlets""",
+                    columns=("active_outlets_28d",),  # sales are not touched
                 )
 
             if {"units", "net_value_vnd", "date", "region", "channel", "npp_id", "sku"} <= cols:
@@ -408,6 +462,7 @@ class Store:
                             THEN net_value_vnd / units END AS price FROM {table}))
                     WHERE price > {UNIT_PRICE_JUMP} * usual OR price < usual / {UNIT_PRICE_JUMP}
                     """,
+                    columns=("units",),  # the value is right; the units are cartons
                 )
 
             for col, (dim, dim_col) in CODES.items():
@@ -423,7 +478,9 @@ class Store:
                     )
         return found
 
-    def _report(self, source: str, rule: str, keys: list[str], sql: str) -> list[Finding]:
+    def _report(
+        self, source: str, rule: str, keys: list[str], sql: str, columns: tuple[str, ...] = ()
+    ) -> list[Finding]:
         """Run `sql` (columns: detail, then `keys`) and turn it into one finding per detail."""
         order = ", ".join(keys)
         wrapped = f"""SELECT * FROM (SELECT *, COUNT(*) OVER (PARTITION BY detail) AS n,
@@ -432,9 +489,8 @@ class Store:
         found: dict[str, Finding] = {}
         for detail, *rest in self.con.execute(wrapped).fetchall():
             *key, n, _ = rest
-            found.setdefault(detail, Finding(source, rule, detail, n, [])).examples.append(
-                tuple(key)
-            )
+            found.setdefault(detail, Finding(source, rule, detail, n, [], columns=columns))
+            found[detail].examples.append(tuple(key))
         scope = [c for c in keys if c in TIME_COLUMNS + SERIES_COLUMNS + EXTRA_SERIES.get(rule, ())]
         if scope and found:
             cols = ", ".join(scope)
@@ -460,14 +516,16 @@ class Store:
                     days = by_series.setdefault(series, [])
                     days += [v for c, v in scope.items() if c in TIME_COLUMNS and v is not None]
                 for series, days in by_series.items():
-                    excluded.append(Excluded(f.source, f.rule, f.detail, dict(series), days))
+                    excluded.append(
+                        Excluded(f.source, f.rule, f.detail, dict(series), days, f.columns)
+                    )
             self._gate = (findings, excluded)
         return self._gate
 
     def quality_gate(self) -> QualityReport:
-        """Report what `check_quality` found as the sources to leave out, one sentence each in
-        the current language (wording.use). Only reports; `aggregate` does the leaving out."""
+        """Report what `check_quality` found as the faulty sources, one sentence each in the
+        current language (wording.use). Only reports; `aggregate` does the reading around."""
         findings, excluded = self._findings_and_excluded()
-        lines = [_line(e.source, e.rule, e.detail, e.series, e.days) for e in excluded]
+        lines = [notes.sentence(e) for e in excluded]
         # policy: exclude the faulty source, keep the clean ones (scripts/dac-ta-ban-tin-sang.md); to stop the whole run instead, change ok/excluded handling here  # noqa: E501
         return QualityReport(findings, excluded, lines, ok=not findings)
