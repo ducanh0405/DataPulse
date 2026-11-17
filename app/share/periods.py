@@ -20,7 +20,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, timedelta
 
-from app import wording
+from app.share import wording
 
 # Days around Tết that behave differently, matching dim_date.tet_window in the data.
 TET_WINDOW = (-28, 10)
@@ -58,7 +58,7 @@ class Period:
 
     def label(self, lang: str | None = None) -> str:
         """Display label that always shows the exact dates, e.g. 'Tuần 45/2026 (02/11–08/11)'.
-        In the language being written (app/wording.py) unless `lang` is given."""
+        In the language being written (app/share/wording.py) unless `lang` is given."""
         lang = lang or wording.lang()
         with wording.use(lang):
             return self._label(lang)

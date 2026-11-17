@@ -9,13 +9,13 @@ RAW = ROOT / "data" / "raw"
 
 pytestmark = pytest.mark.skipif(
     not (RAW / "sales_daily.csv").exists(),
-    reason="data/raw not generated; run: uv run python scripts/make_data.py",
+    reason="data/raw not generated; run: uv run python scripts/gendata.py",
 )
 
 
 @pytest.fixture(scope="module")
 def store():
-    from app.store import Store
+    from app.share.store import Store
 
     return Store()
 
@@ -74,6 +74,6 @@ def test_answer_key_is_not_loaded(store):
 
 
 def test_latest_dates_and_tet(store):
-    assert store.latest("sales_daily") == date(2026, 11, 12)
+    assert store.latest("sales_daily") == date(2026, 11, 15)
     assert store.latest_published("share_monthly", date(2026, 11, 13)) == "2026-09"
     assert store.tet_dates() == [date(2024, 2, 10), date(2025, 1, 29), date(2026, 2, 17)]

@@ -1,4 +1,4 @@
-# How Ask tells Vietnamese from English (plan-english step E1). Read by app/language.py.
+# How Ask tells Vietnamese from English (plan-english step E1). Read by app/ask/language.py.
 # Plain word lists, no model. The default for a question too short to tell is in
 # config/demo.toml ([language]).
 

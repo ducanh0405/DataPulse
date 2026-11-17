@@ -8,20 +8,20 @@ from tests.test_tools import RAW
 
 pytestmark = pytest.mark.skipif(
     not (RAW / "sales_daily.csv").exists(),
-    reason="data/raw not generated; run: uv run python scripts/make_data.py",
+    reason="data/raw not generated; run: uv run python scripts/gendata.py",
 )
 
 
 @pytest.fixture(scope="module")
 def store():
-    from app.store import Store
+    from app.share.store import Store
 
     return Store()
 
 
 def ask(store, *args, **kwargs):
-    from app.answer import to_answer
-    from app.tools import query_metric
+    from app.ask.answer import to_answer
+    from app.share.tools import query_metric
 
     lookup = query_metric(*args, store=store, **kwargs)
     return lookup, to_answer(lookup)
@@ -44,7 +44,7 @@ def ask(store, *args, **kwargs):
     ],
 )
 def test_numbers_are_written_the_vietnamese_way(value, unit, shown):
-    from app.answer import fmt
+    from app.ask.answer import fmt
 
     assert fmt(value, unit) == shown
 
@@ -53,16 +53,16 @@ def test_numbers_are_written_the_vietnamese_way(value, unit, shown):
 
 
 def test_single_total_gives_a_number_chart(store):
-    from app.answer import fmt, shown_row
+    from app.ask.answer import fmt, shown_row
 
     lookup, a = ask(store, "sales", "last_week", filters={"region": "Mekong"})
     t = shown_row(lookup.total, lookup.unit)  # figures as shown, changes worked out from them
     assert a["status"] == "answered" and a["refusal"] is None
     assert a["understood"]["metric"] == {"key": "sales", "label": "Doanh số"}
-    assert a["understood"]["period"]["from"] == "2026-11-02"
-    assert a["understood"]["period"]["to"] == "2026-11-08"
+    assert a["understood"]["period"]["from"] == "2026-11-09"
+    assert a["understood"]["period"]["to"] == "2026-11-15"
     assert a["understood"]["filters"] == {"region": "Miền Tây"}
-    assert a["understood"]["compare"].startswith("Cùng kỳ năm trước: Tuần 45/2025")
+    assert a["understood"]["compare"].startswith("Cùng kỳ năm trước: Tuần 46/2025")
     assert a["chart"]["type"] == "number"
     assert a["chart"]["value"] == t.value_now
     assert a["chart"]["deviation_pct"] == t.change_pct
@@ -79,7 +79,7 @@ def test_per_member_rows_give_bars_largest_first(store):
     assert chart["type"] == "bar_h"
     actual = chart["series"][0]["values"]
     assert actual == sorted(actual, reverse=True)
-    from app.answer import shown
+    from app.ask.answer import shown
 
     assert {shown(r.value_now, lookup.unit) for r in lookup.rows} == set(actual)
     assert chart["series"][1]["role"] == "baseline"
@@ -88,8 +88,8 @@ def test_per_member_rows_give_bars_largest_first(store):
 
 
 def test_changes_are_worked_out_from_the_figures_as_shown():
-    from app.answer import change_sentence, fmt, shown_row
-    from app.tools import Row
+    from app.ask.answer import change_sentence, fmt, shown_row
+    from app.share.tools import Row
 
     # Exact 4,52 -> 4,64 is -2,6%; as shown, 4,52 and 4,64 give the same: 3 digits.
     assert fmt(4.5213, "lần / hộ mua") == "4,52 lần / hộ mua"
@@ -104,13 +104,13 @@ def test_changes_are_worked_out_from_the_figures_as_shown():
 def test_rows_without_a_total_say_why(store):
     _, a = ask(store, "days_of_cover", "last_week", filters={"sku": "RTD-180"})
     assert "không gộp được giữa các vùng" in a["text"]
-    assert "tại ngày 08/11/2026" in a["text"]
-    assert a["sources"][0]["detail"].startswith("Ngày 08/11/2026; so với 01/11/2026")
+    assert "tại ngày 15/11/2026" in a["text"]
+    assert a["sources"][0]["detail"].startswith("Ngày 15/11/2026; so với 08/11/2026")
     assert all(row[0] != "Tổng" for row in a["table"]["rows"])
 
 
 def test_a_percent_changes_by_points(store):
-    from app.answer import fmt
+    from app.ask.answer import fmt
 
     lookup, a = ask(store, "value_share", None, filters={"region": "South"})
     t = lookup.total
@@ -127,8 +127,8 @@ def test_a_percent_changes_by_points(store):
 
 
 def test_a_percent_that_looks_the_same_is_called_the_same():
-    from app.answer import change_sentence
-    from app.tools import Row
+    from app.ask.answer import change_sentence
+    from app.share.tools import Row
 
     row = Row(None, "x", 20.14, 20.11, 0.03, 0.15)  # both shown as 20,1%
     assert change_sentence(row, "%", "cùng kỳ năm trước") == "Bằng cùng kỳ năm trước (20,1%)."
@@ -161,25 +161,25 @@ def test_why_is_suggested_for_sales(store):
 
 
 def test_audit_holds_the_queries(store):
-    from app.answer import audit
+    from app.ask.answer import audit
 
     lookup, _ = ask(store, "numeric_distribution", "last_week", filters={"sku": "RTD-180"})
     rec = audit(lookup)
-    assert rec["params"]["period"] == ["2026-11-02", "2026-11-08"]
+    assert rec["params"]["period"] == ["2026-11-09", "2026-11-15"]
     assert rec["result"]["total"]["value_now"] == lookup.total.value_now
     assert rec["queries"] == lookup.queries and len(rec["queries"]) == 4
-    assert date(2026, 11, 8).isoformat() in str(rec["queries"])
+    assert date(2026, 11, 15).isoformat() in str(rec["queries"])
 
 
 def test_a_level_on_one_day_names_the_day_once(store):
     _, a = ask(
         store, "distributor_stock", "yesterday", filters={"region": "Mekong", "sku": "RTD-110"}
     )
-    assert a["text"].count("12/11/2026") == 1
+    assert a["text"].count("15/11/2026") == 1
 
 
 def test_a_time_axis_gives_a_line_in_time_order():
-    from app import charts
+    from app.share import charts
 
     c = charts.line("x", "%", [("T8", 3, 2), ("T9", 1, 2)], "Thực tế", "Cùng kỳ")
     assert c["type"] == "line" and c["categories"] == ["T8", "T9"]

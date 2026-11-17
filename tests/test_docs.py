@@ -1,9 +1,9 @@
-"""Search over the company documents (app/docs.py): how a document is cut into sections,
+"""Search over the company documents (app/ask/docs.py): how a document is cut into sections,
 and which sections a question finds. No model and no data files are needed."""
 
 import pytest
 
-from app import docs
+from app.ask import docs
 
 
 def titles(question: str) -> list[str]:

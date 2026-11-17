@@ -27,11 +27,12 @@ from pathlib import Path
 
 import yaml
 
-from app import audit, language, llm, wording
-from app.answer import _mid, add_comparison, cutoff_sentence, shown_lookup, to_answer
-from app.answer import audit as lookup_audit
-from app.doc_answer import document_answer, document_titles
-from app.periods import (
+from app.ask import language
+from app.ask.answer import _mid, add_comparison, cutoff_sentence, shown_lookup, to_answer
+from app.ask.answer import audit as lookup_audit
+from app.ask.doc_answer import document_answer, document_titles
+from app.share import audit, llm, wording
+from app.share.periods import (
     Period,
     _plain_text,
     compare_periods,
@@ -44,12 +45,12 @@ from app.periods import (
     times_in,
     unit_breakdown_asked,
 )
-from app.store import Store
-from app.tools import NeedsFilter, NotMeasured, Refused, metric_list, query_metric
-from app.wording import label as name_of
-from app.wording import say
+from app.share.store import Store
+from app.share.tools import NeedsFilter, NotMeasured, Refused, metric_list, query_metric
+from app.share.wording import label as name_of
+from app.share.wording import say
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 REFUSALS_FILE = ROOT / "config" / "refusals.yaml"
 # Offered when a refusal lists "the numbers I do have"; the contract's example shows five.
 MAIN_METRICS = ["sales", "active_outlets", "value_share", "penetration", "distributor_stock"]
@@ -70,7 +71,7 @@ class Form:
 
     kind: str = "answer"  # answer | why | refuse | document
     metric: str | list[str] | None = None  # two metrics at most
-    period: str | None = None  # a word from app/periods.py, or a month "YYYY-MM"
+    period: str | None = None  # a word from app/share/periods.py, or a month "YYYY-MM"
     # Dates the question names ("2-8/11"), "YYYY-MM-DD"; used instead of `period`.
     date_from: str | None = None
     date_to: str | None = None
@@ -193,7 +194,7 @@ class Assistant:
         return answer
 
     def _understand(self, text: str, previous: Form | None) -> Form:
-        from app.understand import understand  # it imports this module
+        from app.ask.understand import understand  # it imports this module
 
         return understand(text, previous, self.store.latest("sales_daily"), self.fill_form)
 

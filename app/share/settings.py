@@ -11,7 +11,7 @@ import tomllib
 from functools import cache
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 CONFIG_FILE = ROOT / "config" / "demo.toml"
 ENV_FILE = ROOT / ".env"
 

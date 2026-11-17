@@ -7,12 +7,12 @@ The evaluation set for Ask: questions with the answer each one should get. A cha
 | `question_prompts.md` | Every prompt used to draft test questions with a chat assistant (first set, fresh Vietnamese, fresh English, fresh document questions), and the rules for a fresh set |
 | `ask_questions.yaml` | 32 questions, each with what the assistant should do (`expected`) |
 | `holdout_questions.yaml` | Fresh Vietnamese questions (h01–h20), with their `expected` part written before the first score |
-| `english_questions.yaml` | Fresh English questions (empty until pasted) |
-| `document_questions.yaml` | Fresh document questions (d01–d10), scored once on 16/11: 3 of 10 |
-| `fix_plan_holdout.md` | Why each of the 10 fresh questions missed, and the fixes in order, waiting for Bảo's OK |
-| `results/` | Score reports from `scripts/eval_ask.py`, one per run, named by date and time (to the second) |
+| `english_questions.yaml` | Fresh English questions (e01–e10), scored once on 16/11: 5 of 10 |
+| `document_questions.yaml` | Fresh document questions (d01–d10), scored twice on 16/11: 3 of 10, then 4 of 10 |
+| `fix_plan_holdout.md` | Why each of the 10 fresh questions missed, and the fixes in order (all done 15/11) |
+| `results/` | Score reports from `scripts/eval_ask.py`, one per run, named by date and time (older ones to the minute, newer ones to the second) |
 
-Run the score with `uv run python scripts/eval_ask.py` (uses the model in `config/demo.toml` and the key in `.env`; about 34 requests). Period, comparison and breakdown are scored as the user sees them, so "tháng trước" and "2026-10" count as the same month.
+Run the score with `uv run python scripts/eval_ask.py` (uses the model in `config/demo.toml` and the key in `.env`; one request per question, so 32 for the default file). Period, comparison and breakdown are scored as the user sees them, so "tháng trước" and "2026-10" count as the same month.
 
 An `expected` part with `unsupported: <why>` is a question whose right answer Ask cannot give yet (for example several months shown one by one). It is still sent and always counts as a miss, so the score does not hide what is missing; the tests skip its lookup check.
 

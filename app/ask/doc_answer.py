@@ -1,14 +1,15 @@
 """An answer from the company documents (work item C7, feature F9).
 
-The sections that app/docs.py finds are quoted word for word, with the document and the
+The sections that app/ask/docs.py finds are quoted word for word, with the document and the
 section named. The model writes nothing here, so a date or a percentage in the answer is
 the document's own. Only the best section is quoted; the others are named as "see also".
 """
 
 from __future__ import annotations
 
-from app import docs, wording
-from app.wording import say
+from app.ask import docs
+from app.share import wording
+from app.share.wording import say
 
 FICTIONAL = "tài liệu giả lập"  # every document in kb/ is fictional
 

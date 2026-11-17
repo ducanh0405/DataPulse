@@ -6,7 +6,7 @@ the number check (design rule 1), and its figures are the only ones that check a
 
 The harness adds what a lookup cannot know: `conversation_id`, `log_id`, `speech` and
 `understood.changed`. Refusals and questions back are built by the harness (step 4).
-Text for the user is in the language being written (app/wording.py): each sentence has
+Text for the user is in the language being written (app/share/wording.py): each sentence has
 its Vietnamese and its English form side by side, around the same figures.
 """
 
@@ -16,10 +16,10 @@ import copy
 from dataclasses import replace
 from datetime import timedelta
 
-from app import charts, wording
-from app.periods import date_span, month, quarter
-from app.tools import Lookup, Row, metric_list
-from app.wording import say
+from app.share import charts, wording
+from app.share.periods import date_span, month, quarter
+from app.share.tools import Lookup, Row, metric_list
+from app.share.wording import say
 
 COUNT_UNITS = {"điểm bán", "đơn vị bán lẻ", "lượt điểm bán"}
 SYNTHETIC = "dữ liệu mô phỏng"

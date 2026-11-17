@@ -20,7 +20,7 @@ ITEMS = [
 REFUSALS = Path(__file__).resolve().parent.parent / "config" / "refusals.yaml"
 needs_data = pytest.mark.skipif(
     not (RAW / "sales_daily.csv").exists(),
-    reason="data/raw not generated; run: uv run python scripts/make_data.py",
+    reason="data/raw not generated; run: uv run python scripts/gendata.py",
 )
 
 
@@ -39,7 +39,7 @@ def test_questions_are_well_formed():
 
 
 def _period(p):
-    from app.periods import month, quarter
+    from app.share.periods import month, quarter
 
     if p and p[:4].isdigit():
         y, part = p.split("-")
@@ -49,7 +49,7 @@ def _period(p):
 
 @pytest.fixture(scope="module")
 def store():
-    from app.store import Store
+    from app.share.store import Store
 
     return Store()
 
@@ -57,7 +57,7 @@ def store():
 @needs_data
 @pytest.mark.parametrize("q", ITEMS, ids=[q["id"] for q in ITEMS])
 def test_expected_call_runs(q, store):
-    from app.tools import NeedsFilter, Refused, query_metric
+    from app.share.tools import NeedsFilter, Refused, query_metric
 
     e = q["expected"]
     if "unsupported" in e:
@@ -93,8 +93,8 @@ def test_every_expected_period_word_is_said_in_its_question(q):
     """The period-word check (fix A) must not reject a question it should answer."""
     from datetime import date
 
-    from app.periods import period_word_said, times_in
-    from app.tools import metric_list
+    from app.share.periods import period_word_said, times_in
+    from app.share.tools import metric_list
 
     words = metric_list()["periods"]["words"]
     p = q["expected"].get("period")

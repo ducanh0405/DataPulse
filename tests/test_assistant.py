@@ -14,27 +14,27 @@ KNOWN_BUGS: dict[str, str] = {}  # h16, h17 fixed 16/11 (quarter against quarter
 
 pytestmark = pytest.mark.skipif(
     not (RAW / "sales_daily.csv").exists(),
-    reason="data/raw not generated; run: uv run python scripts/make_data.py",
+    reason="data/raw not generated; run: uv run python scripts/gendata.py",
 )
 
 
 @pytest.fixture(scope="module")
 def store():
-    from app.store import Store
+    from app.share.store import Store
 
     return Store()
 
 
 @pytest.fixture
 def bot(store, tmp_path):
-    from app.assistant import Assistant
+    from app.ask.assistant import Assistant
 
     return Assistant(store=store, log_dir=tmp_path)
 
 
 def form_of(expected):
     """The form the model should fill in for this question."""
-    from app.assistant import Form
+    from app.ask.assistant import Form
 
     e = dict(expected)
     kind = {"ask_back": "answer"}.get(e["kind"], e["kind"])
@@ -69,7 +69,7 @@ def test_every_eval_question_gets_the_right_kind_of_answer(bot, q):
 
 
 def test_follow_up_changes_only_what_it_names(bot):
-    from app.assistant import Form
+    from app.ask.assistant import Form
 
     first = bot.ask("doanh số miền tây tuần rồi", form=form_of(ITEMS[0]["expected"]))
     cid = first["conversation_id"]
@@ -85,14 +85,14 @@ def test_follow_up_changes_only_what_it_names(bot):
 
 
 def test_a_follow_up_in_a_new_conversation_stands_alone(bot):
-    from app.assistant import Form
+    from app.ask.assistant import Form
 
     a = bot.ask("còn miền Bắc?", form=Form(metric="sales", period="last_week", follow_up=True))
     assert a["understood"]["changed"] == []
 
 
 def test_the_reply_to_an_ask_back_completes_the_question(bot):
-    from app.assistant import Form
+    from app.ask.assistant import Form
 
     a = bot.ask(
         "số ngày tồn kho giờ bao nhiêu", form=Form(metric="days_of_cover", period="yesterday")
@@ -112,7 +112,7 @@ def test_the_reply_to_an_ask_back_completes_the_question(bot):
 
 
 def test_an_unclear_turn_is_not_remembered(bot):
-    from app.assistant import Form
+    from app.ask.assistant import Form
 
     a = bot.ask("doanh số tuần rồi", form=Form(metric="sales", period="last_week"))
     cid = a["conversation_id"]
@@ -123,7 +123,7 @@ def test_an_unclear_turn_is_not_remembered(bot):
 
 
 def test_after_a_month_not_published_the_user_can_ask_for_another(bot):
-    from app.assistant import Form
+    from app.ask.assistant import Form
 
     q27 = next(q for q in ITEMS if q["id"] == "q27")
     a = bot.ask(q27["text"], form=form_of(q27["expected"]))
@@ -144,7 +144,7 @@ def test_a_wrong_premise_is_corrected_first(bot):
 
 
 def test_a_refusal_has_three_parts(bot):
-    from app.assistant import Form
+    from app.ask.assistant import Form
 
     a = bot.ask("share so với Ovaltine", form=Form(kind="refuse", refusal="competitor_named"))
     assert a["understood"] is None and a["refusal"]["reason"] == "no_data"
@@ -154,7 +154,7 @@ def test_a_refusal_has_three_parts(bot):
 
 
 def test_the_closest_question_is_offered_first(bot):
-    from app.assistant import Form
+    from app.ask.assistant import Form
 
     form = Form(
         kind="refuse",
@@ -177,7 +177,7 @@ def test_a_month_not_published_offers_the_latest(bot):
 
 
 def test_share_online_is_not_measured(bot):
-    from app.assistant import Form
+    from app.ask.assistant import Form
 
     form = Form(metric="value_share", period="2026-09", filters={"channel": "eCommerce"})
     a = bot.ask("thị phần online tháng 9", form=form)
@@ -196,7 +196,7 @@ def test_two_metrics_in_one_question(bot):
 
 
 def test_a_form_the_lookup_cannot_run_asks_to_rephrase(bot):
-    from app.assistant import Form
+    from app.ask.assistant import Form
 
     a = bot.ask(
         "doanh số nông thôn",
@@ -206,8 +206,8 @@ def test_a_form_the_lookup_cannot_run_asks_to_rephrase(bot):
 
 
 def test_every_question_is_logged(bot, tmp_path):
-    from app import audit
-    from app.assistant import Form
+    from app.ask.assistant import Form
+    from app.share import audit
 
     a = bot.ask("doanh số tuần rồi", form=Form(metric="sales", period="last_week"))
     b = bot.ask("dự báo tháng 12", form=Form(kind="refuse", refusal="forecast"))
@@ -221,7 +221,7 @@ def test_every_question_is_logged(bot, tmp_path):
 
 
 def test_filters_that_add_nothing_are_dropped():
-    from app.assistant import Form, tidy
+    from app.ask.assistant import Form, tidy
 
     f = tidy(
         Form(metric="sales", filters={"brand": "Milo", "segment": "Powder", "sku": "PWD-SACH22"})
@@ -237,7 +237,7 @@ def test_filters_that_add_nothing_are_dropped():
 
 
 def test_a_fall_with_no_comparison_named_gets_both(bot):
-    from app.assistant import Form
+    from app.ask.assistant import Form
 
     form = Form(
         kind="why", metric="sales", period="2026-10", filters={"region": "Mekong"}, claimed="down"
@@ -253,7 +253,7 @@ def test_a_fall_with_no_comparison_named_gets_both(bot):
 
 
 def test_rose_or_fell_gets_both_without_a_premise(bot):
-    from app.assistant import Form
+    from app.ask.assistant import Form
 
     a = bot.ask(
         "ROS tuần rồi tăng hay giảm em",
@@ -264,7 +264,7 @@ def test_rose_or_fell_gets_both_without_a_premise(bot):
 
 
 def test_per_product_rows_get_both_in_the_table(bot):
-    from app.assistant import Form
+    from app.ask.assistant import Form
 
     form = Form(
         kind="why",
@@ -279,7 +279,7 @@ def test_per_product_rows_get_both_in_the_table(bot):
 
 
 def test_a_named_comparison_or_a_year_gets_one(bot):
-    from app.assistant import Form
+    from app.ask.assistant import Form
 
     a = bot.ask("x", form=Form(metric="sales", period="last_week", compare="yoy", claimed="down"))
     assert ";" not in a["understood"]["compare"]
@@ -288,7 +288,7 @@ def test_a_named_comparison_or_a_year_gets_one(bot):
 
 
 def test_named_dates_are_the_period(bot):
-    from app.assistant import Form
+    from app.ask.assistant import Form
 
     # h01 in the fresh questions: "tuần 2-8/11" is week 45, not the month so far.
     form = Form(
@@ -301,11 +301,11 @@ def test_named_dates_are_the_period(bot):
     a = bot.ask("doanh so hop 180 tuan 2-8/11 mien tay TT so vs tuan truoc", form=form)
     assert a["status"] == "answered"
     assert "Tuần 45/2026 (02/11–08/11/2026)" in a["text"]
-    assert "Giảm 4,4% so với kỳ trước (7,93 tỷ đồng)" in a["text"]  # from 7,58 and 7,93
+    assert "Tăng 1,1% so với kỳ trước (7,27 tỷ đồng)" in a["text"]  # from 7,35 and 7,27
 
 
 def test_dates_that_are_not_dates_count_as_not_given():
-    from app.assistant import Form, form_period
+    from app.ask.assistant import Form, form_period
 
     assert form_period(Form(period="last_week", date_from="2026-11-31", date_to="x")) == (
         "last_week"
@@ -314,7 +314,7 @@ def test_dates_that_are_not_dates_count_as_not_given():
 
 
 def test_named_dates_and_period_words_replace_each_other_in_a_follow_up(bot):
-    from app.assistant import Form
+    from app.ask.assistant import Form
 
     a = bot.ask("doanh số tuần rồi", form=Form(metric="sales", period="last_week"))
     cid = a["conversation_id"]
@@ -331,7 +331,7 @@ def test_named_dates_and_period_words_replace_each_other_in_a_follow_up(bot):
 
 
 def test_a_period_that_does_not_match_the_question_is_confirmed_not_answered(bot):
-    from app.assistant import Form
+    from app.ask.assistant import Form
 
     # h01 as the model filled it in the honest score: the month so far for "tuần 2-8/11".
     form = Form(
@@ -349,14 +349,14 @@ def test_a_period_that_does_not_match_the_question_is_confirmed_not_answered(bot
 
 
 def test_a_named_time_in_the_future_is_a_forecast(bot):
-    from app.assistant import Form
+    from app.ask.assistant import Form
 
     a = bot.ask("doanh số tháng 12 bao nhiêu", form=Form(metric="sales", period="2026-11"))
     assert a["status"] == "refused" and a["refusal"]["kind"] == "forecast"
 
 
 def test_q3_for_household_figures_is_the_12_weeks_to_september(bot):
-    from app.assistant import Form
+    from app.ask.assistant import Form
 
     form = Form(metric="penetration", period="2026-09", compare="yoy", filters={"area": "Rural"})
     a = bot.ask("tỉ lệ hộ mua nông thôn Q3 nay so vs 2025", form=form)
@@ -366,7 +366,7 @@ def test_q3_for_household_figures_is_the_12_weeks_to_september(bot):
 
 
 def test_a_question_that_names_no_number_is_asked_about_not_guessed(bot):
-    from app.assistant import Form
+    from app.ask.assistant import Form
 
     # h06 with no turn before it: Ask asks which number and keeps what it understood.
     a = bot.ask(
@@ -384,7 +384,7 @@ def test_a_question_that_names_no_number_is_asked_about_not_guessed(bot):
 
 
 def test_a_daily_number_with_no_period_asks_for_the_period_and_keeps_the_rest(bot):
-    from app.assistant import Form
+    from app.ask.assistant import Form
 
     # h05: understood except the period. Ask says what it understood and asks only that.
     form = Form(
@@ -404,7 +404,7 @@ def test_a_daily_number_with_no_period_asks_for_the_period_and_keeps_the_rest(bo
 
 
 def test_two_areas_named_get_one_row_each(bot):
-    from app.assistant import Form
+    from app.ask.assistant import Form
 
     # h07 as the model filled it in the honest score: it was asked back "which area".
     form = Form(
@@ -427,7 +427,7 @@ def test_two_areas_named_get_one_row_each(bot):
 
 
 def test_a_breakdown_by_a_dimension_named_once_is_dropped():
-    from app.assistant import Form, tidy
+    from app.ask.assistant import Form, tidy
 
     f = tidy(Form(metric="penetration", filters={"panel_segment": "RTD"}, by="panel_segment"))
     assert f.by is None and f.filters == {"panel_segment": "RTD"}
@@ -436,7 +436,7 @@ def test_a_breakdown_by_a_dimension_named_once_is_dropped():
 
 
 def test_rows_the_user_named_are_each_said_with_their_change(bot):
-    from app.assistant import Form
+    from app.ask.assistant import Form
 
     form = Form(
         metric="penetration",
@@ -453,7 +453,7 @@ def test_rows_the_user_named_are_each_said_with_their_change(bot):
 
 
 def test_many_rows_say_the_highest_lowest_and_how_many_rose(bot):
-    from app.assistant import Form
+    from app.ask.assistant import Form
 
     a = bot.ask(
         "doanh số tháng 10 theo vùng", form=Form(metric="sales", period="2026-10", by="region")
@@ -468,7 +468,7 @@ def test_many_rows_say_the_highest_lowest_and_how_many_rose(bot):
 
 
 def test_three_months_one_by_one(bot):
-    from app.assistant import Form
+    from app.ask.assistant import Form
 
     # h05 and h06 of the honest score, as the model should now fill them.
     filters = {"channel": "OOH", "region": "Hanoi", "sku": "RTD-CAN240"}
@@ -491,7 +491,7 @@ def test_three_months_one_by_one(bot):
 
 
 def test_months_not_published_yet_are_named(bot):
-    from app.assistant import Form
+    from app.ask.assistant import Form
 
     form = Form(
         metric="value_share", period="last_3_months", filters={"channel": "TT", "region": "South"}
@@ -502,7 +502,7 @@ def test_months_not_published_yet_are_named(bot):
 
 
 def test_quarters_for_daily_household_and_share_numbers(bot):
-    from app.assistant import Form
+    from app.ask.assistant import Form
 
     a = bot.ask(
         "doanh số miền tây Q3",
@@ -525,7 +525,7 @@ def test_quarters_for_daily_household_and_share_numbers(bot):
 
 def test_a_household_quarter_is_compared_with_the_quarter_before(bot):
     """h16/h17: "Q3 so Q2" on a 12-week figure is September against June, not August."""
-    from app.assistant import Form
+    from app.ask.assistant import Form
 
     form = Form(
         metric="spend_per_buyer", period="2026-Q3", compare="previous", filters={"area": "Rural"}
@@ -536,7 +536,7 @@ def test_a_household_quarter_is_compared_with_the_quarter_before(bot):
 
 
 def test_a_cut_off_picks_the_rows_that_pass_it(bot):
-    from app.assistant import Form
+    from app.ask.assistant import Form
 
     # h04: "có cái nào dưới 7 ngày ko" — none, and the closest row is named.
     base = dict(metric="days_of_cover", period="yesterday", filters={"region": "Central"}, by="sku")
@@ -545,13 +545,16 @@ def test_a_cut_off_picks_the_rows_that_pass_it(bot):
         form=Form(**base, cutoff={"on": "value", "op": "below", "value": 7}),
     )
     assert a["text"].endswith(
-        "Dưới 7 ngày: không có sản phẩm nào (thấp nhất: Milo hộp 110 ml, 10,8 ngày)."
+        "Dưới 7 ngày: không có sản phẩm nào (thấp nhất: Milo hộp 180 ml ít đường, 7,90 ngày)."
     )
     b = bot.ask(
-        "cái nào dưới 11 ngày",
-        form=Form(**base, cutoff={"on": "value", "op": "below", "value": 11}),
+        "cái nào dưới 8,5 ngày",
+        form=Form(**base, cutoff={"on": "value", "op": "below", "value": 8.5}),
     )
-    assert "Dưới 11 ngày: 3 sản phẩm: Milo hộp 110 ml (10,8 ngày)" in b["text"]
+    assert (
+        "Dưới 8,5 ngày: 4 sản phẩm: Milo bột gói 22 g (8,40 ngày), Milo hộp 110 ml (8,48 ngày), "
+        "Milo hộp 180 ml (8,32 ngày), Milo hộp 180 ml ít đường (7,90 ngày)"
+    ) in b["text"]
     form = Form(
         metric="sales",
         period="2026-10",
@@ -561,12 +564,12 @@ def test_a_cut_off_picks_the_rows_that_pass_it(bot):
     )
     c = bot.ask("vùng nào giảm hơn 5% so tháng trước", form=form)
     assert c["text"].endswith(
-        "Giảm hơn 5% so với kỳ trước: không có vùng nào (giảm nhiều nhất: Miền Tây, -1,4%)."
+        "Giảm hơn 5% so với kỳ trước: không có vùng nào (giảm nhiều nhất: Miền Tây, -3,3%)."
     )
 
 
 def test_a_filter_listing_every_member_of_the_breakdown_is_dropped():
-    from app.assistant import Form, tidy
+    from app.ask.assistant import Form, tidy
 
     # h02: share has TT and MT only, so "MT vs TT theo kênh" is just "theo kênh".
     f = tidy(
@@ -582,7 +585,7 @@ def test_a_filter_listing_every_member_of_the_breakdown_is_dropped():
 
 
 def test_so_voi_thang_truoc_changes_the_comparison_not_the_period(bot):
-    from app.assistant import Form
+    from app.ask.assistant import Form
 
     a = bot.ask(
         "cho chị doanh số tháng 10 theo vùng",
@@ -631,7 +634,7 @@ def test_the_scorer_tells_a_wrong_number_from_a_safe_miss():
 
 def test_a_breakdown_by_week_is_said_to_be_missing_not_dropped(bot):
     """h11: "theo tuần" cannot be given yet; Ask says so before the whole-period number."""
-    from app.assistant import Form
+    from app.ask.assistant import Form
 
     form = Form(
         metric="net_price",
@@ -648,12 +651,12 @@ def test_a_breakdown_by_week_is_said_to_be_missing_not_dropped(bot):
 def test_a_number_read_on_one_day_with_no_time_is_the_latest_day(bot):
     """q06 rule (Bảo, 16/11): stock, days of stock and distribution asked with no time are
     the latest day, and the answer says so. Other numbers still ask which period."""
-    from app.assistant import Form
+    from app.ask.assistant import Form
 
     form = Form(metric="numeric_distribution", filters={"channel": "TT", "sku": "RTD-180LS"})
     a = bot.ask("hộp 180 ít đường TT bây h có mặt ở bn % điểm bán", form=form)
     assert a["text"].startswith("Mình lấy ngày mới nhất có số liệu. ")
-    assert "12/11/2026" in a["text"]
+    assert "15/11/2026" in a["text"]
     b = bot.ask("doanh số miền tây", form=Form(metric="sales", filters={"region": "Mekong"}))
     assert b["text"].endswith("Bạn muốn xem kỳ nào?")
 
@@ -661,7 +664,7 @@ def test_a_number_read_on_one_day_with_no_time_is_the_latest_day(bot):
 def test_a_province_in_the_question_is_refused_whatever_the_model_read(bot):
     """h19: the data stops at regions. A named province or city is refused by code, even
     when the model filled in an answer form."""
-    from app.assistant import Form, place_named
+    from app.ask.assistant import Form, place_named
 
     form = Form(metric="sales", period="last_week", filters={"sku": "RTD-180"})
     a = bot.ask("sales hop 180 o Can Tho tuan roi sao a, NPP ben do bao ban cham", form=form)
@@ -673,7 +676,7 @@ def test_a_province_in_the_question_is_refused_whatever_the_model_read(bot):
 
 def test_several_brands_are_one_row_each_never_added_up(bot):
     """Found 16/11 on h15: "milo vs đối thủ B" showed Milo's and B's share added up."""
-    from app.assistant import Form
+    from app.ask.assistant import Form
 
     one = dict(metric="value_share", period="2026-09", filters={"channel": "TT", "region": "HCMC"})
     milo = bot.ask("x", form=Form(**one))
@@ -687,7 +690,7 @@ def test_several_brands_are_one_row_each_never_added_up(bot):
 def test_rows_needed_twice_ask_to_pick_one_of_the_named(bot):
     """h15: a share for "miền Nam" over Q3 for two brands cannot be shown at once. Ask has
     the user pick one of what the question named, never a dimension it did not name."""
-    from app.assistant import Form
+    from app.ask.assistant import Form
 
     form = Form(
         metric="volume_share",
@@ -706,7 +709,7 @@ def test_rows_needed_twice_ask_to_pick_one_of_the_named(bot):
 def test_a_region_channel_or_product_the_question_names_must_be_filtered(bot):
     """If the model drops or changes what the question names, Ask confirms instead of
     showing a number for something else."""
-    from app.assistant import Form, members_said
+    from app.ask.assistant import Form, members_said
 
     dropped = Form(metric="sales", period="last_week", filters={"region": "Mekong"})
     a = bot.ask("doanh số Milo MT miền Tây tuần rồi", form=dropped)

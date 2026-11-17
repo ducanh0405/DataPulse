@@ -26,11 +26,11 @@ from pathlib import Path
 
 import yaml
 
-from app import periods, wording
-from app.periods import Period
-from app.store import Store
+from app.share import periods, wording
+from app.share.periods import Period
+from app.share.store import Store
 
-METRICS_FILE = Path(__file__).resolve().parent / "metrics.yaml"
+METRICS_FILE = Path(__file__).resolve().parent.parent / "metrics.yaml"
 
 # The column that holds the month in each monthly table. Penetration's own `period` is a
 # "12 w/e" label; its month is `period_end`, always a month end.
@@ -410,7 +410,8 @@ def _filters(spec: dict, given: dict, by: str | None = None) -> tuple[dict, dict
 
 
 def _member_label(dim: str | None, code: str) -> str:
-    return wording.label(metric_list()["dimensions"][dim]["members"][code])
+    member = metric_list()["dimensions"][dim]["members"].get(code)
+    return wording.label(member) if member else code  # unknown code: shown as it is
 
 
 def _columns(calc: dict) -> list[str]:
@@ -460,7 +461,8 @@ def _sums(store, source, columns, p, codes, by, queries) -> dict[str | None, dic
     for r in result:
         key = r.get(group) if group else None
         if by == "segment":
-            key = metric_list()["dimensions"]["sku"]["members"][key]["segment"]
+            sku = metric_list()["dimensions"]["sku"]["members"].get(key)
+            key = sku["segment"] if sku else key  # unknown code: its own line, no segment
         if key is not None:
             _add(out.setdefault(key, _zero(columns)), r, columns)
         _add(out.setdefault(None, _zero(columns)), r, columns)

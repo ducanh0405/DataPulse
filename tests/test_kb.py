@@ -20,7 +20,7 @@ def test_every_document_says_it_is_fictional():
 
 
 def test_every_metric_has_a_definition_marked_as_an_assumption():
-    from app.tools import metric_list
+    from app.share.tools import metric_list
 
     text = (KB / "dinh-nghia-chi-so.md").read_text(encoding="utf-8")
     for key, m in metric_list()["metrics"].items():

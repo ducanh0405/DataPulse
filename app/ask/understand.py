@@ -14,9 +14,9 @@ from collections.abc import Callable
 from dataclasses import replace
 from datetime import date
 
-from app.assistant import FORM_KINDS, Form, refusal_table
-from app.periods import COMPARES, WORDS, period_word_said, time_comparison_said, times_in
-from app.tools import metric_list
+from app.ask.assistant import FORM_KINDS, Form, refusal_table
+from app.share.periods import COMPARES, WORDS, period_word_said, time_comparison_said, times_in
+from app.share.tools import metric_list
 
 # Filter fields of the form, in the order the instructions list them.
 FILTER_DIMS = (

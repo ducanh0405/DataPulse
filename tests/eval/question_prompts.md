@@ -215,7 +215,7 @@ Return only YAML, a list, these fields exactly:
 
 ## 4. Fresh document questions (10)
 
-For answers quoted from the company documents (`app/docs.py`, `app/doc_answer.py`). The
+For answers quoted from the company documents (`app/ask/docs.py`, `app/ask/doc_answer.py`). The
 prompt describes the documents in general words on purpose, without their headings or
 sentences: the search matches on words, and a fair test asks in the user's words, not the
 document's.

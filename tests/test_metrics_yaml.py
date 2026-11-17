@@ -18,7 +18,7 @@ REASONS = {"out_of_scope", "unknown_metric", "no_data", "weak_evidence", "servic
 
 needs_data = pytest.mark.skipif(
     not (RAW / "sales_daily.csv").exists(),
-    reason="data/raw not generated; run: uv run python scripts/make_data.py",
+    reason="data/raw not generated; run: uv run python scripts/gendata.py",
 )
 
 

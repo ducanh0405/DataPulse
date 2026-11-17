@@ -11,13 +11,13 @@ from tests.test_tools import RAW
 RUN = date(2026, 11, 12)
 needs_data = pytest.mark.skipif(
     not (RAW / "sales_daily.csv").exists(),
-    reason="data/raw not generated; run: uv run python scripts/make_data.py",
+    reason="data/raw not generated; run: uv run python scripts/gendata.py",
 )
 
 
 def blank(**kw):
     """A model answer with every field empty, then `kw`."""
-    from app.understand import FILTER_DIMS
+    from app.ask.understand import FILTER_DIMS
 
     out = {
         "kind": "answer",
@@ -36,8 +36,8 @@ def blank(**kw):
 
 
 def test_every_allowed_value_comes_from_the_metric_list():
-    from app.tools import metric_list
-    from app.understand import schema
+    from app.ask.understand import schema
+    from app.share.tools import metric_list
 
     s = schema(RUN)["properties"]
     assert set(s["metric"]["enum"]) - {None} == set(metric_list()["metrics"])
@@ -47,7 +47,7 @@ def test_every_allowed_value_comes_from_the_metric_list():
 
 
 def test_instructions_carry_the_date_and_the_lists():
-    from app.understand import instructions
+    from app.ask.understand import instructions
 
     text = instructions(RUN)
     assert "thứ Năm 12/11/2026" in text
@@ -56,7 +56,7 @@ def test_instructions_carry_the_date_and_the_lists():
 
 
 def test_model_answer_becomes_a_form():
-    from app.understand import to_form
+    from app.ask.understand import to_form
 
     # A comparison the question does not name is dropped: the default applies.
     assert to_form(blank(metric="sales", compare="previous", compare_named=False)).compare is None
@@ -76,7 +76,7 @@ def test_model_answer_becomes_a_form():
     f = to_form(blank(channel=["TT", "MT"]))
     assert f.filters == {"channel": ["TT", "MT"]}
     assert to_form(blank(metric="sales", last_months=3)).period == "last_3_months"
-    from app.understand import quarters
+    from app.ask.understand import quarters
 
     assert quarters(RUN)[0] == "2024-Q1" and quarters(RUN)[-1] == "2026-Q4"
     f = to_form(blank(metric="sales", date_from="2026-11-02", date_to="2026-11-08"))
@@ -84,7 +84,7 @@ def test_model_answer_becomes_a_form():
 
 
 def test_a_number_or_time_the_question_does_not_name_is_dropped():
-    from app.understand import to_form
+    from app.ask.understand import to_form
 
     # h06 in the honest score: "còn MT thì s, cùng kỳ năm ngoái nữa" with no turn before.
     f = to_form(blank(metric="sales", metric_named=False, period="last_week", period_named=False))
@@ -95,15 +95,15 @@ def test_a_number_or_time_the_question_does_not_name_is_dropped():
 
 
 def test_follow_up_needs_a_previous_turn():
-    from app.understand import to_form
+    from app.ask.understand import to_form
 
     assert to_form(blank(follow_up=True), has_previous=False).follow_up is False
     assert to_form(blank(follow_up=True), has_previous=True).follow_up is True
 
 
 def test_previous_turn_is_sent_to_the_model():
-    from app.assistant import Form
-    from app.understand import understand
+    from app.ask.assistant import Form
+    from app.ask.understand import understand
 
     seen = {}
 
@@ -120,9 +120,9 @@ def test_previous_turn_is_sent_to_the_model():
 
 @needs_data
 def test_assistant_uses_the_model_and_survives_its_failure(tmp_path):
-    from app.assistant import Assistant
-    from app.llm import LLMUnavailable
-    from app.store import Store
+    from app.ask.assistant import Assistant
+    from app.share.llm import LLMUnavailable
+    from app.share.store import Store
 
     store = Store()
     bot = Assistant(store, tmp_path, fill_form=lambda *_: blank(metric="sales", period="last_week"))
@@ -138,7 +138,7 @@ def test_assistant_uses_the_model_and_survives_its_failure(tmp_path):
 @needs_data
 @pytest.mark.skipif(os.environ.get("DATAPULSE_LIVE") != "1", reason="live model: DATAPULSE_LIVE=1")
 def test_live_model_reads_two_questions(tmp_path):
-    from app.assistant import Assistant
+    from app.ask.assistant import Assistant
 
     bot = Assistant(log_dir=tmp_path)
     a = bot.ask("doanh số miền tây tuần rồi so cùng kỳ sao em")
@@ -149,7 +149,7 @@ def test_live_model_reads_two_questions(tmp_path):
 
 
 def test_dates_and_months_count_only_when_the_question_writes_a_time():
-    from app.understand import understand
+    from app.ask.understand import understand
 
     def model(**kw):
         return lambda *_: blank(metric="sales", period_named=False, **kw)
@@ -173,7 +173,7 @@ def test_dates_and_months_count_only_when_the_question_writes_a_time():
 
 
 def test_a_cut_off_counts_only_when_its_number_is_in_the_question():
-    from app.understand import understand
+    from app.ask.understand import understand
 
     def model(**kw):
         return lambda *_: blank(metric="days_of_cover", period="yesterday", **kw)
@@ -191,7 +191,7 @@ def test_a_cut_off_counts_only_when_its_number_is_in_the_question():
 
 
 def test_a_period_word_the_question_does_not_say_is_dropped():
-    from app.understand import understand
+    from app.ask.understand import understand
 
     # h06 as the model filled it in the honest score: "last week" made up.
     made_up = lambda *_: blank(metric="sales", period="last_week", channel=["MT"])  # noqa: E731
@@ -203,7 +203,7 @@ def test_a_period_word_the_question_does_not_say_is_dropped():
 
 def test_so_vs_between_two_numbers_is_not_a_comparison_of_time():
     """h12: in "sell-in … so vs sales", "so vs" joins the two numbers."""
-    from app.understand import understand
+    from app.ask.understand import understand
 
     def model(**kw):
         return lambda *_: blank(

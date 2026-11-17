@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 import time
 
-from app import settings
+from app.share import settings
 
 # Overload and quota answers worth one more try, and how long to wait before each.
 RETRY_ON = (

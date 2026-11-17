@@ -28,14 +28,14 @@ RUN_KEYS = ("conversation_id", "log_id", "speech")  # differ from run to run
 
 pytestmark = pytest.mark.skipif(
     not (RAW / "sales_daily.csv").exists(),
-    reason="data/raw not generated; run: uv run python scripts/make_data.py",
+    reason="data/raw not generated; run: uv run python scripts/gendata.py",
 )
 
 
 def answers_one_by_one(tmp_path, lang: str | None = None):
     """(id, answer) for every test question answered with its expected form, follow-ups
     in the same conversation as the question they follow. `lang` forces the language."""
-    from app.assistant import Assistant
+    from app.ask.assistant import Assistant
     from scripts.eval_ask import expected_form
 
     bot = Assistant(log_dir=tmp_path)
@@ -71,7 +71,7 @@ def test_every_vietnamese_answer_is_unchanged(tmp_path):
 def test_the_english_answer_carries_the_same_numbers(tmp_path, monkeypatch):
     """Every figure written in an answer goes through wording.number. The same question
     answered in English writes the same figures, in the same order, as in Vietnamese."""
-    from app import wording
+    from app.share import wording
 
     written: list[tuple[float, int]] = []
     plain = wording.number
@@ -101,12 +101,12 @@ def test_english_answers_write_numbers_and_dates_the_english_way(tmp_path):
     en = answers(tmp_path, lang="en")
     q22 = en["q22"]  # sales by region, October against the year before
     assert q22["lang"] == "en"
-    assert "Sales value, Oct 2026: 1,066.54 billion VND." in q22["text"]
+    assert "Sales value, Oct 2026: 1,062.03 billion VND." in q22["text"]
     assert "vs same period last year" in q22["text"]
     assert q22["table"]["columns"][:3] == ["Region", "Oct 2026", "Same period last year"]
     assert "Ho Chi Minh City" in q22["chart"]["categories"]
     q01 = en["q01"]
-    assert "Week 45 2026 (2 Nov–8 Nov 2026)" in q01["text"]  # no 02/11, which reads as Feb 11
+    assert "Week 46 2026 (9 Nov–15 Nov 2026)" in q01["text"]  # no 09/11, which reads as Sep 11
     assert "(synthetic data)" in q01["sources"][0]["detail"]
 
 
@@ -130,7 +130,7 @@ def test_an_english_answer_has_no_vietnamese_left(tmp_path):
     """Every string of every English answer: text, spoken text, table headings, chart
     labels, sources, suggestions, refusals. The one exception is the titles of the
     company documents, which are Vietnamese documents."""
-    from app.doc_answer import document_titles
+    from app.ask.doc_answer import document_titles
 
     for qid, a in answers(tmp_path, lang="en").items():
         for path, s in _strings(a):
@@ -140,7 +140,7 @@ def test_an_english_answer_has_no_vietnamese_left(tmp_path):
 
 
 def test_what_ask_says_around_an_answer_in_english(tmp_path):
-    from app.assistant import Assistant, Form
+    from app.ask.assistant import Assistant, Form
 
     en = answers(tmp_path, lang="en")
     assert en["q06"]["text"].startswith("Days of cover needs one region and one product.")
@@ -151,7 +151,7 @@ def test_what_ask_says_around_an_answer_in_english(tmp_path):
         "Compared with the same period last year",
     ]
     assert en["q12"]["text"].startswith("It depends on the comparison: sales value went down")
-    assert "5.3 percent" in en["q01"]["speech_text"]
+    assert "4.0 percent" in en["q01"]["speech_text"]
     assert en["h05"]["suggestions"][0].endswith("last week")  # a question to tap, in English
 
     bot = Assistant(log_dir=tmp_path)
@@ -177,7 +177,7 @@ def test_what_ask_says_around_an_answer_in_english(tmp_path):
 
 
 def test_english_names_in_a_question_are_read_by_the_filter_check():
-    from app.assistant import members_said
+    from app.ask.assistant import members_said
 
     said = members_said("sales in the Mekong Delta for modern trade, carton 180")
     assert said == {"region": {"Mekong"}, "channel": {"MT"}, "sku": {"RTD-180"}}

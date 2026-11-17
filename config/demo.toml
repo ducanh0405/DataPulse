@@ -1,4 +1,4 @@
-# Demo settings (ADR 0004). Read only by app/settings.py. Secrets go in .env, never here.
+# Demo settings (ADR 0004). Read only by app/share/settings.py. Secrets go in .env, never here.
 # First version by Bảo for Ask; Đức Anh adds the run date, λ and the thresholds for Watch.
 
 [llm]
@@ -11,7 +11,7 @@ temperature = 0.0
 timeout_seconds = 30
 
 [docs]
-# Search over the company documents (app/docs.py). Plain word matching, no model.
+# Search over the company documents (app/ask/docs.py). Plain word matching, no model.
 folder = "kb"
 max_sections = 3      # at most this many sections come back for one question
 min_coverage = 0.4    # the best section must have this share of the question's words, weighted by rarity; below it, nothing is found

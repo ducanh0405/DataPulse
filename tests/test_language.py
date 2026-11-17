@@ -1,11 +1,11 @@
-"""Which language a question is in (app/language.py): plain code, no model."""
+"""Which language a question is in (app/ask/language.py): plain code, no model."""
 
 from pathlib import Path
 
 import pytest
 import yaml
 
-from app import language
+from app.ask import language
 from tests.test_tools import RAW
 
 EVAL = Path(__file__).resolve().parent / "eval"
@@ -76,7 +76,7 @@ def test_no_vietnamese_word_in_the_list_is_also_in_the_english_list():
 def test_ask_keeps_the_language_with_the_conversation_and_logs_it(tmp_path):
     import json
 
-    from app.assistant import Assistant, Form
+    from app.ask.assistant import Assistant, Form
 
     bot = Assistant(log_dir=tmp_path)
     form = Form(kind="document")  # skips the model

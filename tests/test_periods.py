@@ -2,8 +2,8 @@ from datetime import date
 
 import pytest
 
-from app import periods
-from app.periods import Period, compare_periods, iso_week, month, resolve, touches_tet
+from app.share import periods
+from app.share.periods import Period, compare_periods, iso_week, month, resolve, touches_tet
 
 LATEST = date(2026, 11, 12)  # Thursday; last day in the synthetic data
 TET = [date(2024, 2, 10), date(2025, 1, 29), date(2026, 2, 17)]
@@ -109,7 +109,7 @@ def test_period_must_not_end_before_it_starts():
 
 
 def test_named_dates_become_a_week_a_month_a_day_or_a_range():
-    from app.periods import span
+    from app.share.periods import span
 
     week = span(date(2026, 11, 2), date(2026, 11, 8))  # "tuần 2-8/11"
     assert (week.kind, week.partial) == ("week", False)
@@ -152,14 +152,14 @@ def test_named_dates_become_a_week_a_month_a_day_or_a_range():
     ],
 )
 def test_times_named_in_a_question(text, found):
-    from app.periods import times_in
+    from app.share.periods import times_in
 
     got = [(f"{p.start}", f"{p.end}", p.kind) for _, p in times_in(text, LATEST)]
     assert got == found
 
 
 def test_a_named_time_must_be_a_period_used():
-    from app.periods import span, time_matches
+    from app.share.periods import span, time_matches
 
     week45 = span(date(2026, 11, 2), date(2026, 11, 8))
     mtd = resolve("this_month", LATEST)  # 01–12/11, partial
@@ -178,7 +178,7 @@ def test_a_named_time_must_be_a_period_used():
 
 
 def test_the_last_three_complete_months():
-    from app.periods import months_in, span
+    from app.share.periods import months_in, span
 
     p = resolve("last_3_months", LATEST)  # Bảo, 15/11: on 12/11, August to October
     assert (p.start, p.end, p.kind) == (date(2026, 8, 1), date(2026, 10, 31), "months")
@@ -191,7 +191,7 @@ def test_the_last_three_complete_months():
 
 
 def test_quarters_and_their_comparisons():
-    from app.periods import quarter, span
+    from app.share.periods import quarter, span
 
     q3 = quarter(2026, 3)
     assert (q3.start, q3.end, q3.label()) == (
@@ -209,7 +209,7 @@ def test_quarters_and_their_comparisons():
 
 
 def test_a_period_word_must_be_said_outside_a_comparison():
-    from app.periods import period_word_said
+    from app.share.periods import period_word_said
 
     last_week = ["tuần rồi", "tuần qua", "tuần trước", "tuần trc", "last week"]
     assert period_word_said("ROS tuần rồi tăng hay giảm em", last_week)
@@ -223,7 +223,7 @@ def test_a_period_word_must_be_said_outside_a_comparison():
 
 
 def test_a_breakdown_by_a_time_unit_is_found_but_not_a_date():
-    from app.periods import unit_breakdown_asked
+    from app.share.periods import unit_breakdown_asked
 
     assert unit_breakdown_asked("giá TB MT tuần 12/10 tới 8/11, theo tuần nha") == "week"
     assert unit_breakdown_asked("doanh so tung ngay tuan roi") == "day"

@@ -155,7 +155,7 @@ kinds:
       vi: ["Tháng này có khuyến mãi gì?", "Thị phần tính thế nào?"]
       en: ["Which promotions run this month?", "How is market share calculated?"]
     look_in: null
-    note: "Decided by code (app/docs.py finds no section), never picked by the model."
+    note: "Decided by code (app/ask/docs.py finds no section), never picked by the model."
 
   service_unavailable:
     reason: service_unavailable

@@ -2,7 +2,7 @@
 #
 # Written with the prompt in question_prompts.md (section 1), then checked and edited by hand.
 # `expected` says what the assistant should do, in plain words (`says`) and as the call it
-# should make: metric, period (a word from app/periods.py or a month "YYYY-MM"), compare,
+# should make: metric, period (a word from app/share/periods.py or a month "YYYY-MM"), compare,
 # filters (codes from app/metrics.yaml) and by; or the refusal kind (config/refusals.yaml);
 # or what to ask back. tests/test_eval_questions.py checks that every expected call runs.
 - id: q01
@@ -10,9 +10,9 @@
   type: answer
   follows: null
   who: Sales Director
-  note: "Sales value, single region, last full week (Mon 02/11–Sun 08/11/2026) vs same week last year."
+  note: "Sales value, single region, last full week (Week 46, Mon 09/11–Sun 15/11/2026) vs same week last year."
   expected:
-    says: doanh số · Miền Tây · tuần 45/2026 (02–08/11) · so với cùng kỳ năm trước
+    says: doanh số · Miền Tây · tuần 46/2026 (09–15/11) · so với cùng kỳ năm trước (tuần 46/2025, 10–16/11/2025)
     kind: answer
     metric: sales
     period: last_week
@@ -55,10 +55,10 @@
   type: answer
   follows: null
   who: ASM
-  note: "Buying-outlet visits; 'tuần này' is partial (Mon 09/11–Thu 12/11), so it must be compared like-for-like with the 4-week average."
+  note: "Buying-outlet visits; 'tuần này' is the full Week 46 (Mon 09/11–Sun 15/11), so it can be compared like-for-like with the 4-week average."
   expected:
-    says: lượt điểm bán có mua · TP.HCM · kênh truyền thống · tuần này (09–12/11, 4 ngày) · so với trung
-      bình cùng các ngày của 4 tuần trước
+    says: lượt điểm bán có mua · TP.HCM · kênh truyền thống · tuần này (tuần 46/2026, 09–15/11) · so với trung
+      bình 4 tuần gần nhất (12/10–08/11)
     kind: answer
     metric: outlet_purchases
     period: this_week

@@ -15,7 +15,7 @@ from functools import cache
 
 import yaml
 
-from app import settings
+from app.share import settings
 
 LANGUAGES = ("vi", "en")
 WORDS_FILE = settings.ROOT / "config" / "language.yaml"

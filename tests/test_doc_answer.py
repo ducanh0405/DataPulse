@@ -1,12 +1,12 @@
-"""Answers from the company documents (app/doc_answer.py): the best section quoted word
+"""Answers from the company documents (app/ask/doc_answer.py): the best section quoted word
 for word with its document named, a table kept as written, and "not found" said."""
 
 import json
 
 import pytest
 
-from app import docs
-from app.doc_answer import document_answer, split_table
+from app.ask import docs
+from app.ask.doc_answer import document_answer, split_table
 from tests.test_tools import RAW
 
 needs_data = pytest.mark.skipif(not (RAW / "sales_daily.csv").exists(), reason="no data/raw")
@@ -69,7 +69,7 @@ def test_nothing_found_gives_none():
 
 @needs_data
 def test_ask_says_it_found_nothing_and_names_the_documents_it_has(tmp_path):
-    from app.assistant import Assistant, Form
+    from app.ask.assistant import Assistant, Form
 
     bot = Assistant(log_dir=tmp_path)
     a = bot.ask("ngân sách marketing năm 2026 là bao nhiêu", form=Form(kind="document"))
@@ -80,7 +80,7 @@ def test_ask_says_it_found_nothing_and_names_the_documents_it_has(tmp_path):
 
 @needs_data
 def test_the_audit_log_keeps_the_document_and_section(tmp_path):
-    from app.assistant import Assistant, Form
+    from app.ask.assistant import Assistant, Form
 
     bot = Assistant(log_dir=tmp_path)
     bot.ask("thị phần tính thế nào", form=Form(kind="document"))
@@ -91,7 +91,7 @@ def test_the_audit_log_keeps_the_document_and_section(tmp_path):
 def test_the_model_is_never_offered_the_not_found_refusal():
     from datetime import date
 
-    from app.understand import instructions, schema
+    from app.ask.understand import instructions, schema
 
     assert "no_document" not in json.dumps(schema(date(2026, 11, 12)))
     assert "no_document" not in instructions(date(2026, 11, 12))

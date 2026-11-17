@@ -20,8 +20,8 @@ from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 
-from app import settings
-from app.tools import metric_list
+from app.share import settings
+from app.share.tools import metric_list
 
 K1, B = 1.5, 0.75  # the usual BM25 constants
 TITLE_WEIGHT = 3  # a word in a heading counts as three in the text

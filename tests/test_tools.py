@@ -15,7 +15,7 @@ RAW = ROOT / "data" / "raw"
 
 pytestmark = pytest.mark.skipif(
     not (RAW / "sales_daily.csv").exists(),
-    reason="data/raw not generated; run: uv run python scripts/make_data.py",
+    reason="data/raw not generated; run: uv run python scripts/gendata.py",
 )
 
 RTD = {"RTD-180", "RTD-110", "RTD-180LS", "RTD-CAN240"}
@@ -38,7 +38,7 @@ def sellin():
 
 @pytest.fixture(scope="module")
 def store():
-    from app.store import Store
+    from app.share.store import Store
 
     return Store()
 
@@ -54,21 +54,28 @@ def total(rows, column, start, end, **match):
 
 
 def q(store, *args, **kwargs):
-    from app.tools import query_metric
+    from app.share.tools import query_metric
 
     return query_metric(*args, store=store, **kwargs)
 
 
-WEEK45 = (date(2026, 11, 2), date(2026, 11, 8))
-WEEK45_LAST_YEAR = (date(2025, 11, 3), date(2025, 11, 9))
+WEEK46 = (date(2026, 11, 9), date(2026, 11, 15))
+WEEK46_LAST_YEAR = (date(2025, 11, 10), date(2025, 11, 16))
+
+
+# The data now ends on a Sunday, so a week in progress is made by hand: Mon 9 to Thu 12 Nov.
+def midweek():
+    from app.share.periods import resolve
+
+    return resolve("this_week", date(2026, 11, 12))
 
 
 def test_sales_last_week_against_same_week_last_year(store, sales):
     r = q(store, "sales", "last_week", filters={"region": "Mekong"})
-    assert (r.period.start, r.period.end) == WEEK45
-    assert [(p.start, p.end) for p in r.compare_periods] == [WEEK45_LAST_YEAR]
-    now = total(sales, "net_value_vnd", *WEEK45, region={"Mekong"})
-    before = total(sales, "net_value_vnd", *WEEK45_LAST_YEAR, region={"Mekong"})
+    assert (r.period.start, r.period.end) == WEEK46
+    assert [(p.start, p.end) for p in r.compare_periods] == [WEEK46_LAST_YEAR]
+    now = total(sales, "net_value_vnd", *WEEK46, region={"Mekong"})
+    before = total(sales, "net_value_vnd", *WEEK46_LAST_YEAR, region={"Mekong"})
     assert r.total.value_now == now
     assert r.total.value_before == before
     assert r.total.change == now - before
@@ -82,12 +89,12 @@ def test_region_group_is_its_members(store, sales):
     south = {"HCMC", "Southeast", "Mekong"}
     assert r.filters == {"region": sorted(south)}
     assert "TP.HCM" in r.filter_labels["region"]
-    assert r.total.value_now == total(sales, "net_value_vnd", *WEEK45, region=south)
+    assert r.total.value_now == total(sales, "net_value_vnd", *WEEK46, region=south)
 
 
 def test_segment_is_its_products(store, sales):
     r = q(store, "volume", "last_week", filters={"segment": "RTD"})
-    assert r.total.value_now == total(sales, "units", *WEEK45, sku=RTD)
+    assert r.total.value_now == total(sales, "units", *WEEK46, sku=RTD)
 
 
 def test_segment_and_a_product_of_another_segment_is_empty(store):
@@ -98,8 +105,8 @@ def test_segment_and_a_product_of_another_segment_is_empty(store):
 
 def test_rate_of_sale_is_a_ratio_of_sums(store, sales):
     r = q(store, "rate_of_sale", "last_week", filters={"channel": "TT"})
-    units = total(sales, "units", *WEEK45, channel={"TT"})
-    outlets = total(sales, "buying_outlets", *WEEK45, channel={"TT"})
+    units = total(sales, "units", *WEEK46, channel={"TT"})
+    outlets = total(sales, "buying_outlets", *WEEK46, channel={"TT"})
     assert r.total.value_now == pytest.approx(units / outlets)
 
 
@@ -109,8 +116,8 @@ def test_price_without_a_product_is_given_per_product(store, sales):
     assert r.by == "sku"
     assert len(r.rows) == 7
     row = next(x for x in r.rows if x.member == "RTD-180")
-    value = total(sales, "net_value_vnd", *WEEK45, sku={"RTD-180"})
-    units = total(sales, "units", *WEEK45, sku={"RTD-180"})
+    value = total(sales, "net_value_vnd", *WEEK46, sku={"RTD-180"})
+    units = total(sales, "units", *WEEK46, sku={"RTD-180"})
     assert row.value_now == pytest.approx(value / units)
     assert row.label == "Milo hộp 180 ml"
 
@@ -119,18 +126,46 @@ def test_breakdown_adds_up_to_the_total(store, sales):
     r = q(store, "sales", "last_week", by="channel")
     assert {x.member for x in r.rows} == {"TT", "MT", "eCommerce", "OOH"}
     assert sum(x.value_now for x in r.rows) == r.total.value_now
-    assert r.total.value_now == total(sales, "net_value_vnd", *WEEK45)
+    assert r.total.value_now == total(sales, "net_value_vnd", *WEEK46)
 
 
 def test_breakdown_by_segment(store, sales):
     r = q(store, "sales", "last_week", by="segment")
     rtd = next(x for x in r.rows if x.member == "RTD")
-    assert rtd.value_now == total(sales, "net_value_vnd", *WEEK45, sku=RTD)
+    assert rtd.value_now == total(sales, "net_value_vnd", *WEEK46, sku=RTD)
+
+
+MAY = (date(2026, 5, 1), date(2026, 5, 31))
+UNKNOWN_SKU = "MILO180-X"  # planted data-quality incident: a code metrics.yaml does not know
+
+
+def may_breakdown(store, by):
+    from app.share.periods import Period
+
+    return q(store, "sales", Period(*MAY, "month"), by=by)
+
+
+@pytest.mark.parametrize("by", ["sku", "segment"])
+def test_unknown_product_code_shows_under_its_own_code(store, sales, by):
+    r = may_breakdown(store, by)
+    row = next(x for x in r.rows if x.member == UNKNOWN_SKU)
+    assert row.label == UNKNOWN_SKU
+    # Checked by DuckDB: sum(net_value_vnd) for sku='MILO180-X', May 2026 = 6086000494.
+    assert row.value_now == total(sales, "net_value_vnd", *MAY, sku={UNKNOWN_SKU}) == 6086000494
+    assert sum(x.value_now for x in r.rows) == r.total.value_now
+    assert r.total.value_now == total(sales, "net_value_vnd", *MAY)
+
+
+def test_filtering_on_a_known_product_leaves_the_unknown_code_out(store, sales):
+    from app.share.periods import Period
+
+    r = q(store, "sales", Period(*MAY, "month"), filters={"segment": "RTD"})
+    assert r.total.value_now == total(sales, "net_value_vnd", *MAY, sku=RTD)
 
 
 def test_four_week_average(store, sales):
     weeks = [
-        (WEEK45[0] - timedelta(days=7 * i), WEEK45[1] - timedelta(days=7 * i)) for i in (1, 2, 3, 4)
+        (WEEK46[0] - timedelta(days=7 * i), WEEK46[1] - timedelta(days=7 * i)) for i in (1, 2, 3, 4)
     ]
     r = q(store, "sales", "last_week", compare="l4w")
     assert [(p.start, p.end) for p in r.compare_periods] == weeks
@@ -146,7 +181,7 @@ def test_four_week_average(store, sales):
 
 
 def test_partial_week_is_compared_like_for_like(store, sales):
-    r = q(store, "sales", "this_week")
+    r = q(store, "sales", midweek())
     assert (r.period.start, r.period.end, r.period.partial) == (
         date(2026, 11, 9),
         date(2026, 11, 12),
@@ -166,15 +201,15 @@ def test_product_not_sold_in_a_channel_has_no_value(store):
 
 def test_sell_in_is_traditional_trade_only(store, sellin):
     r = q(store, "sell_in", "last_week", filters={"channel": "TT", "region": "HCMC"})
-    assert r.total.value_now == total(sellin, "sell_in_value_vnd", *WEEK45, region={"HCMC"})
+    assert r.total.value_now == total(sellin, "sell_in_value_vnd", *WEEK46, region={"HCMC"})
     with pytest.raises(ValueError):
         q(store, "sell_in", "last_week", filters={"channel": "MT"})
 
 
 # -- levels: read on the last day of the period, never added up over days -------------
 
-SUNDAY = WEEK45[1]  # last day of last week
-SUNDAY_LAST_YEAR = WEEK45_LAST_YEAR[1]
+SUNDAY = WEEK46[1]  # last day of last week
+SUNDAY_LAST_YEAR = WEEK46_LAST_YEAR[1]
 
 
 def on_day(rows, column, day, **match):
@@ -222,21 +257,30 @@ def test_distributor_stock_for_one_region(store, sellin):
     assert r.total.value_now == on_day(
         sellin, "distributor_stock_units", SUNDAY, region={"HCMC"}, sku={"RTD-110"}
     )
-    assert r.compare_at == [date(2026, 11, 1)]
+    assert r.compare_at == [SUNDAY - timedelta(days=7)]
 
 
 def test_days_of_cover_needs_region_and_product(store, sellin):
-    # Worked out from stock and sell-out; the file's own figure is rounded to 0.1 day.
+    # Worked out from stock and sell-out; the file's own figure is rounded to 0.1 day and is
+    # given per distributor, so it is not added up: pool the distributors (stock over the daily
+    # sell-out each one's figure implies).
     r = q(store, "days_of_cover", "last_week", filters={"region": "Mekong", "sku": "RTD-180"})
-    expected = on_day(sellin, "days_of_cover", SUNDAY, region={"Mekong"}, sku={"RTD-180"})
-    assert r.total.value_now == pytest.approx(expected, abs=0.06)
+    npps = [
+        x
+        for x in sellin
+        if x["date"] == SUNDAY.isoformat() and x["region"] == "Mekong" and x["sku"] == "RTD-180"
+    ]
+    assert len(npps) == 2
+    stock = sum(int(x["distributor_stock_units"]) for x in npps)
+    daily_sold = sum(int(x["distributor_stock_units"]) / float(x["days_of_cover"]) for x in npps)
+    assert r.total.value_now == pytest.approx(stock / daily_sold, abs=0.06)
 
     # Only a product: one row per region, and no total (days of cover do not add up).
     r = q(store, "days_of_cover", "last_week", filters={"sku": "RTD-180"})
     assert r.total is None and r.by == "region" and len(r.rows) == 6
 
     # Neither: too many rows, so the user is asked to choose.
-    from app.tools import NeedsFilter
+    from app.share.tools import NeedsFilter
 
     with pytest.raises(NeedsFilter) as e:
         q(store, "days_of_cover", "last_week")
@@ -252,7 +296,7 @@ def test_level_four_week_average_is_the_average_of_four_levels(store, sales):
 
 
 def test_level_of_a_partial_week_is_the_latest_day(store, sales):
-    r = q(store, "active_outlets", "this_week", filters={"sku": "RTD-180"})
+    r = q(store, "active_outlets", midweek(), filters={"sku": "RTD-180"})
     assert r.at == date(2026, 11, 12) and r.compare_at == [date(2025, 11, 13)]
 
 
@@ -281,7 +325,8 @@ def test_numeric_distribution_leaves_out_channels_that_do_not_sell_the_product(
     rows = [x for x in sales if x["date"] == SUNDAY.isoformat() and x["sku"] == "PWD-SACH22"]
     assert rows and not any(x["channel"] == "OOH" for x in rows)
     active = sum(int(x["active_outlets_28d"]) for x in rows)
-    outlets = sum(universe[(x["region"], x["channel"])] for x in rows)
+    # Rows are one per distributor: count each region and channel once.
+    outlets = sum(universe[k] for k in {(x["region"], x["channel"]) for x in rows})
     assert r.total.value_now == pytest.approx(active / outlets * 100)
 
 
@@ -334,7 +379,7 @@ def test_a_week_word_gets_the_latest_month(store):
 
 
 def test_a_month_not_yet_published_is_refused_with_the_latest(store):
-    from app.tools import Refused
+    from app.share.tools import Refused
 
     with pytest.raises(Refused) as e:
         q(store, "penetration", "last_month", filters={"area": "Rural"})  # October
@@ -343,7 +388,7 @@ def test_a_month_not_yet_published_is_refused_with_the_latest(store):
 
 
 def test_an_earlier_month_is_answered(store, pen):
-    from app.periods import month
+    from app.share.periods import month
 
     r = q(
         store,
@@ -368,7 +413,7 @@ def test_spend_per_buyer_by_panel_segment(store, pen):
 
 
 def test_volume_share_asks_back_or_lists(store, share):
-    from app.tools import NeedsFilter
+    from app.share.tools import NeedsFilter
 
     with pytest.raises(NeedsFilter) as e:
         q(store, "volume_share", None)
@@ -471,7 +516,7 @@ def test_values_outside_the_metric_list_are_rejected(store, kwargs):
 
 
 def test_an_ask_back_never_asks_for_a_dimension_the_question_named(store):
-    from app.tools import NeedsFilter
+    from app.share.tools import NeedsFilter
 
     # Days of stock needs one region and one product; "miền Bắc" names two regions.
     with pytest.raises(NeedsFilter) as e:
@@ -493,13 +538,13 @@ def test_months_one_by_one_with_a_total_only_when_it_adds_up(store):
 
 
 def test_days_of_cover_works_out_stock_over_the_14_days_of_sell_out_before(store, sales, sellin):
-    day = date(2026, 11, 12)
+    day = date(2026, 11, 15)
     r = q(store, "days_of_cover", "yesterday", filters={"region": "Hanoi", "sku": "PWD-TIN400"})
     stock = on_day(sellin, "distributor_stock_units", day, region={"Hanoi"}, sku={"PWD-TIN400"})
     sold = sum(
         int(x["units"])
         for x in sales
-        if "2026-10-29" <= x["date"] <= "2026-11-11"
+        if "2026-11-01" <= x["date"] <= "2026-11-14"
         and (x["region"], x["channel"], x["sku"]) == ("Hanoi", "TT", "PWD-TIN400")
     )
     assert r.total.value_now == pytest.approx(stock / (sold / 14))
@@ -514,7 +559,7 @@ def test_days_of_cover_is_the_same_when_a_region_has_two_distributors(tmp_path, 
 
     import duckdb
 
-    from app.store import Store
+    from app.share.store import Store
 
     for f in RAW.glob("*.csv"):
         shutil.copy(f, tmp_path / f.name)
