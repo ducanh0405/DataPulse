@@ -46,7 +46,7 @@ Ba câu hỏi phụ:
 Luồng chạy hằng ngày có sáu bước:
 
 1. Nạp dữ liệu mới (Excel, CSV hoặc bảng).
-2. Kiểm tra chất lượng: thiếu ngày, trùng dòng, số vô lý. Không đạt thì dừng và báo lỗi dữ liệu.
+2. Kiểm tra chất lượng: thiếu ngày, trùng dòng, số vô lý. Nguồn không đạt bị loại và báo thành một dòng; nguồn sạch vẫn chạy tiếp.
 3. Tính chỉ số và so với các mức nền độc lập: cùng kỳ năm trước, trung bình 4 tuần, mùa vụ. Dải dự báo phân vị Q02–Q98 lấy từ datastorm là phương án để sau, không nằm trong bản demo.
 4. Gắn cờ khi các mức nền cùng thấy lệch.
 5. Giải thích: doanh số bằng số điểm bán có hàng nhân doanh số trung bình mỗi điểm bán, rồi khoan sâu theo vùng, kênh và SKU. Cách phân rã này là thông lệ ngành, đề không ghi sẵn.
@@ -60,7 +60,7 @@ Ba nguyên lý giữ thiết kế đứng vững:
 
 1. **Ngưỡng do chi phí quyết định.** Cảnh báo giả làm người dùng mất tin, bỏ sót thì trễ một vấn đề thật. Chỉ gửi cảnh báo khi xác suất bất thường thật p ≥ λ/(1 + λ), với λ là chi phí tương đối của một cảnh báo giả. Trong bản demo, p là tỷ lệ mức nền đồng ý, nên với λ = 2 cảnh báo được gửi khi ít nhất 2 trong 3 mức nền đồng ý (xem [ADR 0002](../adr/0002-confidence-gate.md)).
 2. **Hàm tính, mô hình diễn giải.** Mọi con số do hàm đã kiểm thử tính. Mô hình chỉ chọn chỉ số và viết lời giải thích. Mỗi cảnh báo truy ngược được về số gốc.
-3. **Dữ liệu không đạt thì dừng.** Ngày thiếu hoặc số vô lý thì hôm đó không tính chỉ số, chỉ báo lỗi dữ liệu.
+3. **Nguồn lỗi bị loại, nguồn sạch vẫn chạy.** Ngày thiếu hoặc số vô lý thì nguồn đó không được tính chỉ số và được báo thành một dòng; các nguồn sạch vẫn chạy và bản tin vẫn ra.
 
 Các điểm giữ cho hệ thống ổn định: chạy lại được và không ghi trùng khi lỗi giữa chừng, gộp cảnh báo trùng, đặt ngưỡng tối thiểu, ghi log và có báo cáo trạng thái mỗi lần chạy.
 

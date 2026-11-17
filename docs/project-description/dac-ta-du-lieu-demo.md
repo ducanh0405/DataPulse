@@ -97,7 +97,7 @@ Ghi trong `anomalies_truth.csv` để chấm F3 và F4.
 | A3 | Ngày sale 10.10 | Doanh số eCom +60% | Hà Nội, eCom; 09–11/10/2026; có trong lịch khuyến mãi | **Không** gắn cờ; ghi là đúng kỳ vọng |
 | A4 | Tết lệch ngày giữa hai năm | Tuần cùng số năm trước không phải tuần Tết | Toàn quốc; tháng 1–2/2026 | **Không** gắn cờ khi so YoY |
 | A5 | Tỷ lệ hộ mua giảm chậm | Penetration −3 điểm trong 3 tháng | Miền Bắc, nông thôn; tháng 8–10/2026 | Gắn cờ; nói rõ dữ liệu không đủ để chỉ ra nguyên nhân |
-| A6 | File lỗi | Một ngày bị trùng, một dòng doanh số âm | File riêng `data/raw/broken/sales_daily_broken.csv` | F1 dừng và báo đúng lỗi |
+| A6 | File lỗi | Một ngày bị trùng, một dòng doanh số âm | File riêng `data/raw/broken/sales_daily_broken.csv` | F1 loại nguồn lỗi và báo đúng lỗi |
 
 ## 6. Tài liệu công ty giả lập (`kb/`)
 

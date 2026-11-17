@@ -4,7 +4,7 @@ A daily, reliable view of brand performance that flags unusual moves, explains t
 
 DataPulse is our answer to **MILO-2 – AI Brand Performance Command Center** in the Nestlé Vietnam AI Reinvention programme (application deadline 22/11/2026).
 
-> **Status:** build started on 14/11/2026. The core is Python; the user interface technology is not chosen yet.
+> **Status:** The core is Python. Ask mode (sales and company-document questions, Vietnamese and English), the shared code and the data quality check are built and tested; Watch mode, the API and speech are not built yet. The user interface technology is not chosen.
 
 Contributing: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -14,10 +14,10 @@ The Milo brand team (office) and the commercial team (RSM/ASM, in the field) gat
 
 ## How it works
 
-- **Watch mode:** every morning, check data quality, compare each metric with independent baselines (same period last year by lunar Tết, last four weeks, seasonality), flag a move only when at least two baselines agree, explain it, and send a short brief.
-- **Ask mode:** ask in Vietnamese by voice or text. The assistant runs the query, answers briefly, and shows the numbers, a chart and the source.
+- **Watch mode (planned, not built yet):** every morning, check data quality, compare each metric with independent baselines (same period last year by lunar Tết, last four weeks, seasonality), flag a move only when at least two baselines agree, explain it, and send a short brief.
+- **Ask mode:** ask in Vietnamese or English by text; voice is planned. The assistant runs the query, answers briefly, and shows the numbers, a chart and the source.
 
-Rules: functions calculate and the model explains; speak only when sure; stop on bad data; log every answer; answer only from project data and documents.
+Rules: functions calculate and the model explains; speak only when sure; exclude and report a faulty source, keep clean ones running; log every answer; answer only from project data and documents.
 
 ## Use cases
 
@@ -35,23 +35,37 @@ Rules: functions calculate and the model explains; speak only when sure; stop on
 
 Related Nestlé use cases: SC-3 and SALES-2 (feed the metrics), NH-2 (explains share), CMS-1, FOOD-1 and BUC-2.2 (same pain), DNF-2 (voice precedent).
 
+## Quick start
+
+Needs Python 3.11 or newer and [uv](https://docs.astral.sh/uv/).
+
+```
+uv sync
+uv run pre-commit install
+uv run python scripts/gendata.py
+uv run pytest
+uv run ruff check .
+uv run ruff format .
+```
+
 ## Folder structure
 
 ```
-.github/workflows/        CI: ruff and pytest on every push
-app/                      Python core and API; module plan in app/README.md (no modules yet)
-config/                   settings per environment (demo, pilot); empty so far
-dashboard/                user interface; only wireframes/ (8 images) for now, technology not chosen
-data/                     raw/ interim/ processed/ layers; files not committed
+.github/workflows/        CI on push and pull request: ruff check, ruff format --check, pytest
+app/                      Python core: share/ (shared code), ask/ (Ask mode), watch/ (not built yet), metrics.yaml; module plan in app/README.md
+config/                   settings and word lists: demo.toml, gendata.toml, language.yaml, refusals.yaml
+dashboard/                user interface; no code yet, only wireframes_EN/ and wireframes_VI/ (8 images each), technology not chosen
+data/                     raw/ answer_key/ interim/ processed/ layers; files not committed
 deck/                     deck source (project/deck.json)
 docs/
   project-description/    specs (Vietnamese) and architecture; start with datapulse.md
-  adr/                    architecture decision records 0001 to 0005
+  adr/                    architecture decision records 0001 to 0008
   api-docs/               API contract, version 1
-kb/                       fictional company documents (planned)
+  notes/                  working notes
+kb/                       fictional company documents (2 written, 2 planned)
 logs/                     audit log of questions and answers (not committed)
-scripts/                  one-off scripts (data generator not written yet)
-tests/                    automated checks (smoke test only so far)
+scripts/                  one-off scripts: gendata.py (data generator), make_kb.py, eval_ask.py
+tests/                    automated checks for the shared code, Ask, the data generator and the knowledge base
 ```
 
 Files in the root:
@@ -65,4 +79,4 @@ uv.lock                  locked dependency versions
 CONTRIBUTING.md          workflow and project rules
 ```
 
-Each folder has its own README listing its files, except `.github/` and `deck/`.
+Each top-level folder has its own README listing its files, except `.github/` and `deck/`.

@@ -13,7 +13,7 @@ flowchart TD
         C["Lịch Tết, khuyến mãi<br/>và tài liệu công ty"]
     end
     subgraph CORE["Lõi dùng chung"]
-        Q["Kiểm tra chất lượng<br/>lỗi thì dừng"]
+        Q["Kiểm tra chất lượng<br/>nguồn lỗi bị loại và báo"]
         M["Từ điển chỉ số"]
         BL["Ba mức nền"]
         CS["Phân rã nguyên nhân<br/>theo vùng, kênh, SKU"]
@@ -43,7 +43,8 @@ Nguyên tắc: hàm đã kiểm thử tính số, mô hình chỉ diễn giải.
 ```mermaid
 flowchart LR
     A["Nạp dữ liệu mới"] --> B{"Kiểm tra<br/>chất lượng"}
-    B -- "lỗi" --> X["Dừng<br/>báo lỗi dữ liệu"]
+    B -- "lỗi" --> X["Loại nguồn lỗi<br/>báo thành một dòng"]
+    X --> C
     B -- "đạt" --> C["So với 3 mức nền<br/>cùng kỳ, 4 tuần, mùa vụ"]
     C --> D{"Ít nhất 2 trong 3<br/>mức nền đồng ý?"}
     D -- "không" --> N["Không cảnh báo"]

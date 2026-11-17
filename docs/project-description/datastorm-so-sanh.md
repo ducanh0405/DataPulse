@@ -15,7 +15,7 @@ Phần lõi là dự báo nhu cầu bằng XGBoost phân vị (7 mức từ Q02 
 | Ngành | FMCG | FMCG (nhãn Milo) |
 | Dữ liệu | Doanh số theo ngày, SKU, vùng, kênh | Doanh số, độ phủ, hộ mua, thị phần; theo vùng, kênh, SKU |
 | Nhịp chạy | Pipeline chạy hằng ngày | Chạy hằng ngày |
-| Kiểm tra dữ liệu | Có bước `4_data_validation` | Dữ liệu không đạt thì dừng |
+| Kiểm tra dữ liệu | Có bước `4_data_validation` | Nguồn không đạt bị loại và báo; nguồn sạch vẫn chạy |
 | Giải thích bằng LLM | Module `llm_insights`, có cảnh báo rủi ro | Giải thích bất thường từ số đã tính |
 | Hàm tính, mô hình viết | Số do pipeline tính, LLM viết insight | Cùng nguyên tắc |
 | Giao diện | Dashboard Next.js có chatbot | Bản demo cần một giao diện tương tự |

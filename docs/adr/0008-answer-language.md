@@ -6,7 +6,7 @@ Status: proposed by Bảo, 16/11/2026, for Đức Anh to accept or change. Nothi
 
 Ask is to answer in English as well as Vietnamese (`docs/notes/plan-english.md`). Bảo's decision (16/11): no language switch on the screen; Ask recognises the language of each question itself, the way a chat assistant does.
 
-The recognition is plain code, not the model (`app/language.py`, word lists in `config/language.yaml`):
+The recognition is plain code, not the model (`app/ask/language.py`, word lists in `config/language.yaml`):
 
 - Vietnamese accents, or Vietnamese words typed without accents, mean Vietnamese, also next to English jargon ("share value T9 MT vs TT theo kênh").
 - English words that are not trade jargon mean English.

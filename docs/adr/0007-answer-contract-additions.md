@@ -4,7 +4,7 @@ Status: proposed by Bảo, 15/11/2026, for Đức Anh to accept or change. Nothi
 
 ## Context
 
-While building the number lookup for Ask (`query_metric` in `app/tools.py`), I checked its output against the Answer shape in the API contract. Most of it fits. A few things have no field yet, and a few examples use names that are not in `app/metrics.yaml`. All proposals below are optional new fields, which the contract allows within v1 ("only grows").
+While building the number lookup for Ask (`query_metric` in `app/share/tools.py`), I checked its output against the Answer shape in the API contract. Most of it fits. A few things have no field yet, and a few examples use names that are not in `app/metrics.yaml`. All proposals below are optional new fields, which the contract allows within v1 ("only grows").
 
 Until you decide, Ask works with the contract as it is: the extra information goes into `text` or `table`, and nothing breaks on your side.
 

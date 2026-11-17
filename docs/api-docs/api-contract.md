@@ -85,6 +85,7 @@ All examples use the demo scenario: run date 2026-11-11, with the two planted al
   ],
   "weak_signals": 1,
   "data_error": null,
+  "data_notes": [],
   "speech": {
     "text": "Sáng nay có hai cảnh báo. Độ phủ điểm bán ở Cần Thơ giảm 35 phần trăm. Doanh số kênh siêu thị ở TP.HCM giảm 18 phần trăm.",
     "audio_url": "/api/v1/speech/B-20261111-01"
@@ -95,14 +96,15 @@ All examples use the demo scenario: run date 2026-11-11, with the two planted al
 
 | Field | Type | Meaning |
 |---|---|---|
-| `state` | string | `alerts`: at least one alert passed the gate. `quiet`: checked, nothing to report. `data_error`: a quality check failed, no alerts are produced |
+| `state` | string | `alerts`: at least one alert passed the gate. `quiet`: checked, nothing to report. `data_error`: no clean source is left, or the data could not be loaded; no alerts are produced |
 | `checked` | object | How many metrics and regions were checked |
 | `alerts` | list | AlertSummary items, at most 3 |
 | `weak_signals` | integer | Count of signals held back by the gate. They appear only in the audit log |
 | `data_error` | object or null | Set only when `state` is `data_error` |
+| `data_notes` | list of strings | Optional. One plain sentence for each source that failed the quality check and was excluded. Empty when all sources are clean. The other sources still ran, so `state` can be `alerts` or `quiet` with notes present |
 | `speech.audio_url` | string | Points to `GET /speech/{log_id}` for this brief |
 
-Second example, a data error (the quality check stopped the run, so nothing was checked):
+Second example, a data error (the only source failed the quality check and no clean source is left, so nothing was checked):
 
 ```json
 {
@@ -112,6 +114,7 @@ Second example, a data error (the quality check stopped the run, so nothing was 
   "alerts": [],
   "weak_signals": 0,
   "data_error": {"file": "sales_daily.csv", "error_type": "missing_day", "detail": "Thiếu ngày 09/11"},
+  "data_notes": ["Nguồn doanh số bị loại: thiếu ngày 09/11."],
   "speech": {
     "text": "Dữ liệu doanh số bị thiếu ngày 09/11 nên hôm nay không có cảnh báo.",
     "audio_url": "/api/v1/speech/B-20261111-02"
@@ -490,3 +493,4 @@ Response, with illustrative numbers:
 
 - 14/11/2026: first proposal.
 - 14/11/2026: accepted; week labels and `understood` shape corrected.
+- 17/11/2026: additive: `data_notes`; `data_error` now only when no clean source remains.

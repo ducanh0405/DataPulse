@@ -1,6 +1,6 @@
 # kb/
 
-Fictional company documents for the demo (work item C7, feature F9). ALL OF THEM ARE SYNTHETIC: each starts with "TÀI LIỆU GIẢ LẬP CHO DEMO", and none is a Nestlé document. Ask answers questions about them and names the document it used (the search is `app/docs.py`; `app/doc_answer.py` quotes the best section word for word, the model writes nothing).
+Fictional company documents for the demo (work item C7, feature F9). ALL OF THEM ARE SYNTHETIC: each starts with "TÀI LIỆU GIẢ LẬP CHO DEMO", and none is a Nestlé document. Ask answers questions about them and names the document it used (the search is `app/ask/docs.py`; `app/ask/doc_answer.py` quotes the best section word for word, the model writes nothing).
 
 | File | What | How it is made |
 |---|---|---|

@@ -77,7 +77,7 @@ Lịch ghi các chương trình đến hết ngày 11/11/2026. Sau ngày đó ch
 |---|---|---|---|---|---|---|---|
 | P101 | 09/09/2026 | 09/09/2026 | Thương mại điện tử | Toàn quốc | Tất cả sản phẩm | Ngày đôi trên sàn | 20% |
 | P102 | 18/09/2026 | 01/10/2026 | Kênh hiện đại | Toàn quốc | Milo lon 240 ml | Mua kèm tặng (quy ra mức giảm) | 15% |
-| P103 | 25/09/2026 | 01/10/2026 | Kênh truyền thống | TP.HCM, Miền Tây | Sữa uống liền (4 sản phẩm) | Giảm giá trực tiếp | 19% |
+| P103 | 25/09/2026 | 01/10/2026 | Kênh truyền thống | Miền Tây | Sữa uống liền (4 sản phẩm) | Giảm giá trực tiếp | 19% |
 
 ## Tháng 10/2026
 

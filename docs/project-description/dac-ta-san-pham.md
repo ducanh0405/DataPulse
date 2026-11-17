@@ -45,7 +45,7 @@ Mức ưu tiên cho demo: **Phải có** (thiếu thì không nộp), **Nên có
 - **Vào:** các file CSV trong `data/`.
 - **Ra:** bảng trong DuckDB, hoặc báo lỗi dữ liệu.
 - **Kiểm tra:** thiếu ngày, dòng trùng, số âm hoặc vô lý, mã vùng hoặc SKU không có trong danh mục.
-- **Xong khi:** file sạch nạp được; file có lỗi cài sẵn bị dừng và báo đúng loại lỗi, đúng dòng.
+- **Xong khi:** file sạch nạp được; file có lỗi cài sẵn bị loại và báo đúng loại lỗi, đúng dòng.
 
 ### F2. Từ điển chỉ số
 
