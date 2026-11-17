@@ -19,7 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from app.tools import metric_list  # noqa: E402
+from app.share.tools import metric_list  # noqa: E402
 
 PROMOTIONS = ROOT / "data" / "raw" / "promotions.csv"
 CALENDAR = ROOT / "kb" / "lich-khuyen-mai-2026.md"

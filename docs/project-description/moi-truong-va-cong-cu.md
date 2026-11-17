@@ -27,7 +27,6 @@ Thư viện chỉ được thêm vào `pyproject.toml` khi bước dùng tới n
 | `google-genai` | Gọi Gemini: tool calling và chép giọng nói | Bước 6 |
 | `python-dotenv` | Đọc key từ `.env` | Bước 6 |
 | `edge-tts` | Đọc câu trả lời thành tiếng | Bước 8 |
-| `pandas`, `numpy` | Sinh dữ liệu, chỉ cho `scripts/make_data.py` | Khi viết script sinh dữ liệu |
 
 Cần kiểm khi cài: `google-genai` nhận file âm thanh cho mô hình định dùng; `edge-tts` có giọng `vi-VN-HoaiMyNeural`.
 
@@ -40,4 +39,4 @@ Cây thư mục nằm ở [README.md](../../README.md). Danh sách module nằm 
 - Không commit `.env`, key, hay dữ liệu thật của bất kỳ ai.
 - Dữ liệu demo sinh bằng script với hạt giống cố định; ai clone repo cũng sinh lại được đúng dữ liệu đó.
 - Mỗi dịch vụ ngoài nằm trong một file (`llm.py`, `speech.py`) để đổi sang Azure khi pilot.
-- Cách chạy: `uv sync`, sinh dữ liệu bằng `uv run python scripts/make_data.py`, rồi chạy API. Lệnh cụ thể sẽ ghi vào README khi có bản chạy đầu tiên.
+- Cách chạy: `uv sync`, sinh dữ liệu bằng `uv run python scripts/gendata.py`, rồi chạy API. Lệnh cụ thể sẽ ghi vào README khi có bản chạy đầu tiên.

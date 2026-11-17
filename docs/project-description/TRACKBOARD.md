@@ -80,7 +80,7 @@ Nothing in parts A to E starts without Bảo's go-ahead for Bảo's items.
 
 ## Phase 2 — Synthetic data (done)
 
-Output: `scripts/make_data.py`, `config/` (settings and planted incidents), `data/raw/`, `data/answer_key/`. Schema in `data/README.md`.
+Output: `scripts/gendata.py`, `config/gendata.toml` (settings and planted incidents), `data/raw/`, `data/answer_key/`. Schema in `data/README.md`.
 
 - [x] Decide the data shape: 6 regions, 4 channels (TT, MT, eCommerce, OOH), 7 SKUs, 1 Jan 2024 to 12 Nov 2026
 - [x] Daily sales, distribution, rate of sale and price (150,768 rows)
@@ -104,10 +104,10 @@ Every piece of work is listed once, with the pipeline step or document it comes 
 
 | ID | Work | Comes from | Owner | Days | State |
 |---|---|---|---|---|---|
-| A1 | Synthetic data and answer key | `scripts/make_data.py`, `config/`, `data/` | Bảo | — | Done |
+| A1 | Synthetic data and answer key | `scripts/gendata.py`, `config/gendata.toml`, `data/` | Bảo | — | Done |
 | A2 | Metric list: each number's Vietnamese and English name, other names people use, formula, allowed filters, how often it updates; mapped to the real columns | Ask step "Validate"; F2; DataPulse `tu-dien-chi-so.md`; `docs/research/assumptions_register.md` Part 3 | Bảo | 0.5 | Done: `app/metrics.yaml` (15 metrics), `config/refusals.yaml`, tests; branch `feat/ask-core` |
-| A3 | Loader: reads the data files into one place for both pipelines | Step "Load" in both; F1 | Đức Anh | 0.25 | First version by Bảo for Ask: `app/store.py` (load and read, no quality checks yet); Đức Anh to take over |
-| A4 | Record of every alert and every answer, traceable to source rows | Step "Audit log" in both; F13 | Bảo | 0.25 | In progress: Ask writes one JSON line per question to `logs/` (`app/audit.py`), with the queries behind each answer; the gate (A5) can call the same writer |
+| A3 | Loader: reads the data files into one place for both pipelines | Step "Load" in both; F1 | Đức Anh | 0.25 | First version by Bảo for Ask: `app/share/store.py` (load and read; quality checks now live in the same file, see B1); Đức Anh to take over |
+| A4 | Record of every alert and every answer, traceable to source rows | Step "Audit log" in both; F13 | Bảo | 0.25 | In progress: Ask writes one JSON line per question to `logs/` (`app/share/audit.py`), with the queries behind each answer; the gate (A5) can call the same writer |
 | A5 | "Sure enough?" rule: when to send, when to stay silent, when to refuse | Step "Gate" in both; DataPulse `datapulse.md` §3 | Đức Anh | 0.5 | Not started |
 
 ### Part B — Morning check (the first pipeline)
@@ -116,7 +116,7 @@ The rows below are what the morning check has to deliver, taken from the agreed 
 
 | ID | Work | Comes from | Owner | Days | State |
 |---|---|---|---|---|---|
-| B1 | Quality check: missing days, days loaded twice, impossible values; on failure stop and report a data problem | Step "Quality check"; F1 | Đức Anh | 0.5 | Not started |
+| B1 | Quality check: missing days, days loaded twice, impossible values, unknown codes; on failure exclude the faulty source and report it in one line; clean sources keep running | Step "Quality check"; F1 | Đức Anh | 0.5 | Done: `check_quality` and `quality_gate` in `app/share/store.py`, tests in `tests/test_quality.py`. Policy is to exclude the faulty source and report it in one line while clean sources keep running; this follows `scripts/dac-ta-ban-tin-sang.md`. Not wired to a runner yet (no Watch runner exists). I04 late load and Q3 unit mix-up cannot be detected from rows |
 | B2 | Day-by-day runner that sees only the past, and the normal level for each series: weekday, Tết by lunar date, school calendar, recorded promotions, price changes | Step "Compare"; F3 | Đức Anh | 1 | Not started |
 | B3 | Scoring against the answer key, built before the flagging rules | Answer key (`data/answer_key/`) | Đức Anh | 0.5 | Not started |
 | B4 | Flagging unusual moves: one-day, several-day, slow drift | Step "Flag"; F3 | Đức Anh | 1 | Not started |
@@ -132,13 +132,13 @@ The rows below are what the morning check has to deliver, taken from the agreed 
 
 | ID | Work | Comes from | Owner | Days | State |
 |---|---|---|---|---|---|
-| C1 | Number lookup: one tested function that answers "this number, this period, these filters, compared with what" | Step "Run tool"; F7 | Bảo | 1 | Done: `query_metric` (`app/tools.py`) for all 15 metrics: sums, ratios, levels read on the last day, numeric distribution, monthly panel and share (worked out again from values, latest published month by default); `to_answer` (`app/answer.py`) gives the contract's Answer shape with a template sentence; 129 tests |
+| C1 | Number lookup: one tested function that answers "this number, this period, these filters, compared with what" | Step "Run tool"; F7 | Bảo | 1 | Done: `query_metric` (`app/share/tools.py`) for all 15 metrics: sums, ratios, levels read on the last day, numeric distribution, monthly panel and share (worked out again from values, latest published month by default); `to_answer` (`app/ask/answer.py`) gives the contract's Answer shape with a template sentence; 129 tests |
 | C2 | "Why did it change?": calls the cause split from B5 for any region, channel or product | Step "Run tool"; F4 | Bảo | 0.5 | One shared cause split for Watch and Ask proposed in ADR 0006; waiting for Đức Anh |
-| C3 | Understanding the question: the model picks a tool and fills in a form; follow-up questions keep the earlier context | Step "Understand"; F7 | Bảo | 0.75 | Done for the demo: the model (`gemini-3.1-flash-lite`, free tier, synthetic data only) fills a form whose fields are fixed lists from `metrics.yaml` (`app/understand.py`, `app/llm.py`); follow-ups merge with the previous turn (`app/assistant.py`). Score on the 32 test questions: 32 of 32 after fixes made by looking at them (`tests/eval/results/`); a fresh set of 10 is next for an honest score |
+| C3 | Understanding the question: the model picks a tool and fills in a form; follow-up questions keep the earlier context | Step "Understand"; F7 | Bảo | 0.75 | Done for the demo: the model (`gemini-3.1-flash-lite`, free tier, synthetic data only) fills a form whose fields are fixed lists from `metrics.yaml` (`app/ask/understand.py`, `app/share/llm.py`); follow-ups merge with the previous turn (`app/ask/assistant.py`). Score on the 32 test questions: 32 of 32 after fixes made by looking at them (`tests/eval/results/`); a fresh set of 10 is next for an honest score |
 | C4 | Refusals with a reason: outside the project's data, unknown metric or filter, weak evidence | Steps "Refuse"; F12 | Bảo | 0.25 | Done for the demo: refusals in three parts from `config/refusals.yaml` (new kind `not_measured`), questions back with `clarify` (ADR 0007 item 7), the closest question offered first, `service_unavailable` when the model is down |
-| C5 | Chart rules written in code: line over time, bars by category, waterfall for causes, one big number | Step "Answer"; F8 | Bảo | 0.5 | In progress: `number` and `bar_h` in `app/charts.py`; `line` and `waterfall` not started |
+| C5 | Chart rules written in code: line over time, bars by category, waterfall for causes, one big number | Step "Answer"; F8 | Bảo | 0.5 | In progress: `number` and `bar_h` in `app/share/charts.py`; `line` and `waterfall` not started |
 | C6 | Chat screen: what was understood, the answer, table, chart, source | Step "Answer"; F7 | Bảo | 0.5 | Not started |
-| C7 | Fictional company documents (brand plan, promotion calendar, region list, metric definitions) and questions about them, answered with the document name | F9; DataPulse `dac-ta-du-lieu-demo.md` §6 | Bảo | 0.5 | In progress (16 Nov): two documents in `kb/` (promotion calendar, metric definitions); search by section in plain code (`app/docs.py`), the best section quoted word for word with its name (`app/doc_answer.py`). Not written: brand plan, region list. Not scored yet on fresh document questions |
+| C7 | Fictional company documents (brand plan, promotion calendar, region list, metric definitions) and questions about them, answered with the document name | F9; DataPulse `dac-ta-du-lieu-demo.md` §6 | Bảo | 0.5 | In progress (16 Nov): two documents in `kb/` (promotion calendar, metric definitions); search by section in plain code (`app/ask/docs.py`), the best section quoted word for word with its name (`app/ask/doc_answer.py`). Not written: brand plan, region list. Not scored yet on fresh document questions |
 | C8 | On-demand report, such as a weekly page for one region | F11 | Bảo | 0.5 | Optional; first to be cut |
 
 #### Bảo's plan for Ask (the order Part C is built in)
@@ -151,7 +151,7 @@ Agreed with Bảo, 15 Nov. One step at a time; each step is explained, then done
 | 1 | Metric list | A2 | Done: `app/metrics.yaml`, `config/refusals.yaml` |
 | 2 | Number lookup | C1 | Done: `query_metric` for all 15 metrics, `to_answer` |
 | 3 | About 30 test questions, written before the harness | — | Done: 32 in `tests/eval/ask_questions.yaml`, each with `expected` |
-| 4 | Harness: the model fills a form, code checks it, runs the lookup, answers, asks back or refuses; audit log | C3, C4, A4 | Done for the demo: `app/assistant.py`, `app/understand.py`, `app/llm.py`, `app/audit.py` |
+| 4 | Harness: the model fills a form, code checks it, runs the lookup, answers, asks back or refuses; audit log | C3, C4, A4 | Done for the demo: `app/ask/assistant.py`, `app/ask/understand.py`, `app/share/llm.py`, `app/share/audit.py` |
 | 5 | Score and fix | — | 32 of 32 on the first set after fixes (flattering). Honest score on 10 fresh questions: **5 of 10** (15 Nov, `tests/eval/results/holdout-20261115-1952.md`); 2 of the 5 misses showed a wrong number. Fixes in `tests/eval/fix_plan_holdout.md`: 1 (time check), 2 (named dates), 3 (no guessing), 4 (keep the turn), 5 (several values named) 5b (wording of rows) all 10 done 15 Nov, plus 5b (wording of rows) and 5c (changes from the figures as shown). Next: 10 more fresh questions for a new honest score (D-c) |
 | 6 | Voice trial | D1, D2 | Not started |
 | 7 | Company documents | C7 | In progress: search and quoting built 16 Nov; fresh questions and a score next |
@@ -205,7 +205,7 @@ D7 is open, so nothing here is fixed. It has to be settled before both sides bui
 
 What can start before D7 is settled: A2 and C1 need only the data; B1 to B3 need only the data and the answer key.
 
-The data generator is in this repo, so each person runs `python3 scripts/make_data.py` and builds against identical data.
+The data generator is in this repo, so each person runs `python3 scripts/gendata.py` and builds against identical data.
 
 ## Day by day
 

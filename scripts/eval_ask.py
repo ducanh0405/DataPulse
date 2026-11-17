@@ -34,14 +34,16 @@ from pathlib import Path
 
 import yaml
 
+from app.share import settings
+
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from app import audit, settings  # noqa: E402
-from app.answer import audit as lookup_audit  # noqa: E402
-from app.assistant import Assistant, Form, tidy  # noqa: E402
-from app.periods import month, quarter  # noqa: E402
-from app.tools import metric_list, query_metric  # noqa: E402
+from app.ask.answer import audit as lookup_audit  # noqa: E402
+from app.ask.assistant import Assistant, Form, tidy  # noqa: E402
+from app.share import audit  # noqa: E402
+from app.share.periods import month, quarter  # noqa: E402
+from app.share.tools import metric_list, query_metric  # noqa: E402
 
 QUESTIONS = ROOT / "tests" / "eval" / "ask_questions.yaml"
 RESULTS = ROOT / "tests" / "eval" / "results"

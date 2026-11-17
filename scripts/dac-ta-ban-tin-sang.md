@@ -13,7 +13,7 @@ Ask và giọng nói nằm ngoài tài liệu này.
 
 Toàn bộ dữ liệu là dữ liệu tự tạo, không phải số liệu thật của Nestlé hay của thị trường.
 
-`scripts/make_data.py` giữ nguyên cho lần nộp 16/11/2026. `gendata.py` thay nó sau lần nộp đó.
+`scripts/gendata.py` đã thay `make_data.py` cũ, đã xóa sau lần nộp 16/11/2026.
 
 ## 2. Dữ liệu
 
@@ -150,5 +150,5 @@ Demo chạy tay cho một ngày cố định.
 
 - Tên kênh chuẩn. Tài liệu này dùng TT/MT/eCommerce/OOH.
 - D7: định dạng file vấn đề.
-- Các tài liệu cũ còn ghi "19 vấn đề" hoặc nhắc `make_data.py` sẽ sửa sau lần nộp. Cần cập nhật.
+- Các tài liệu cũ còn ghi "19 vấn đề". Cần cập nhật.
 - Luồng dữ liệu thật của Nestlé. Cần hỏi Nestlé.
