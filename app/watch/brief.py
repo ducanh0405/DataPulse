@@ -21,10 +21,10 @@ from app.watch.baseline import (
     L4W_WINDOW,
     MIN_L4W,
     NAMES,
-    WATCHED,
     is_tet_week,
     run_series,
     scope_weeks,
+    weekly_scope,
 )
 from app.watch.cause import CauseSplit, _actions, explain_change
 
@@ -260,10 +260,9 @@ def _data_lines(report, week_start: date, week_end: date) -> list[str]:
         else:
             older += 1
     scopes = dict.fromkeys(
-        " ".join(e.series.values()) or say("Toàn bộ dữ liệu bán hàng", "All sales data")
+        " ".join(scope.values()) or say("Toàn bộ dữ liệu bán hàng", "All sales data")
         for e in report.excluded
-        if e.source == "sales_daily" and not e.by_distributor and e.spoils(WATCHED)
-        and _in_week(e.days, week_start, week_end)
+        if (scope := weekly_scope(e)) is not None and _in_week(e.days, week_start, week_end)
     )  # fmt: skip
     shown += [
         say(

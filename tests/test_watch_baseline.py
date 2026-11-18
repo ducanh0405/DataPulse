@@ -230,14 +230,41 @@ def test_scope_weeks_drops_whole_weeks_of_a_scope_level_exclusion(tmp_path):
         assert list(out[("Central", "MT", sku)]) == [MON1]
         assert list(out[("Hanoi", "MT", sku)]) == [MON1, MON2]
 
-    # Read around, not left out: a day loaded twice (one copy is kept), an outlet overlap
-    # (Watch does not read outlets) and an unknown code.
+    # Read around, not left out: a day loaded twice (one copy is kept) and an outlet overlap
+    # (Watch does not read outlets).
     for harmless in (
         Excluded("sales_daily", "loaded_twice", "", series, [DAYS[9]]),
         Excluded(
             "sales_daily", "impossible_value", "x", series, [DAYS[9]], ("active_outlets_28d",)
         ),
-        Excluded("sales_daily", "unknown_code", "sku", {**series, "sku": "X"}, [DAYS[9]]),
     ):
         out = scope_weeks(store, DAYS[0], DAYS[-1], excluded=[harmless])
         assert list(out[("Central", "MT", "RTD-180")]) == [MON1, MON2]
+
+
+def test_scope_weeks_drops_the_weeks_that_hold_an_unknown_code_of_the_scope(tmp_path):
+    # NPP A of Central TT sends its RTD-180 on day 9 as the code X: no SKU can be given the volume,
+    # so Central TT (every SKU, both distributors) cannot be compared that week, and only that week.
+    rows = [
+        f"{d},{region},{ch},{sku},{npp},100,5,2"
+        for d in DAYS
+        for region, ch, npp in [
+            ("Central", "TT", "A"),
+            ("Central", "TT", "B"),
+            ("Central", "MT", ""),
+            ("Hanoi", "TT", "A"),
+        ]
+        for sku in ("RTD-180", "RTD-110")
+    ]
+    store = make_store(tmp_path, rows)
+    series = {"region": "Central", "channel": "TT", "npp_id": "A", "sku": "X"}
+    unknown = Excluded("sales_daily", "unknown_code", "sku", series, [DAYS[9]])
+
+    out = scope_weeks(store, DAYS[0], DAYS[-1], excluded=[unknown])
+
+    for sku in ("RTD-180", "RTD-110"):
+        assert list(out[("Central", "TT", sku)]) == [MON1]  # the week of day 9 is not compared
+        assert list(out[("Central", "MT", sku)]) == [MON1, MON2]  # another channel: as before
+        assert list(out[("Hanoi", "TT", sku)]) == [MON1, MON2]  # another region: as before
+    # the weeks that stay are whole, nothing of NPP A or B is taken out of them
+    assert out[("Central", "TT", "RTD-180")][MON1]["net_value_vnd"] == 1400

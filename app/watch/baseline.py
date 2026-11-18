@@ -61,18 +61,18 @@ def scope_weeks(
     """{(region, channel, sku): {monday: {"net_value_vnd", "buying_outlets", "units": totals}}}.
 
     `excluded` is QualityReport.excluded, sales_daily only, and only what spoils the columns read
-    (Excluded.spoils: a day loaded twice, an unknown code or an outlet overlap does not):
+    (Excluded.spoils: a day loaded twice or an outlet overlap does not):
     - a faulty series that names a distributor is left out over the whole range, not only on its
       bad days, so every week is compared on the same set of distributors;
     - a faulty series without one (a region and channel) loses only the whole weeks that hold
-      its bad days.
+      its bad days; so does the region and channel of an unknown code (`weekly_scope`).
     """
     drop = [e for e in excluded if e.source == "sales_daily" and e.spoils(WATCHED)]
     by_npp = [e for e in drop if "npp_id" in e.series]
     by_week = [
-        (e.series, {d - timedelta(days=d.weekday()) for d in e.days if isinstance(d, date)})
-        for e in drop
-        if "npp_id" not in e.series
+        (scope, {d - timedelta(days=d.weekday()) for d in e.days if isinstance(d, date)})
+        for e in excluded
+        if (scope := weekly_scope(e)) is not None
     ]
     group = ["date", "region", "channel", "sku"] + (["npp_id"] if by_npp else [])
     rows = store.aggregate("sales_daily", WATCHED, start, end, group_by=group)
@@ -91,6 +91,21 @@ def scope_weeks(
         week["buying_outlets"] += r["buying_outlets"]
         week["units"] += r["units"]
     return out
+
+
+def weekly_scope(e) -> dict[str, str] | None:
+    """The (region, channel) whose whole weeks holding a bad day of `e` Watch leaves out, or None.
+
+    An unknown code (a distributor sending its product under a code not in the list) is read
+    around by Ask, but its volume belongs to no SKU, so no SKU of its scope is right that week.
+    shortcut: the whole scope, every SKU and distributor, as no table maps the code to its SKU;
+    upgrade when the pilot data has one (then give the volume back to the SKU).
+    """
+    if e.source != "sales_daily":
+        return None
+    if e.rule == "unknown_code":
+        return {k: v for k, v in e.series.items() if k not in ("npp_id", "sku")}
+    return e.series if "npp_id" not in e.series and e.spoils(WATCHED) else None
 
 
 def matches(series: dict[str, str], row: dict) -> bool:

@@ -12,3 +12,4 @@ Architecture decision records. One file per decision, named `NNNN-short-title.md
 | [0006](0006-shared-cause-split.md) | One cause split shared by Watch and Ask | Accepted, 18/11/2026 |
 | [0007](0007-answer-contract-additions.md) | Small additions to the Answer shape for Ask | Proposed by Bảo, 15/11/2026 |
 | [0008](0008-answer-language.md) | An optional `lang` field in the Answer | Proposed by Bảo, 16/11/2026 |
+| [0009](0009-issue-file-format.md) | Issue file format (resolves D7) | Accepted, 18/11/2026 |
