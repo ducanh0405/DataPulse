@@ -1,7 +1,7 @@
-# Watch scorecard 2026-11-18
+# Watch scorecard 2026-11-19
 
 ALL DATA IS SYNTHETIC. Replay of `build_brief` against `data/answer_key/`.
-Compared weeks 2025-04-07 to 2026-11-09 (84); run dates built in all: 89 (the rest: planted and Tet weeks outside the range).
+Compared weeks 2025-04-07 to 2026-11-09 (84); run dates built in all: 88 (the rest: planted and Tet weeks outside the range).
 Not replayable run dates: none (every build succeeded).
 
 ## Metrics
@@ -11,9 +11,9 @@ Not replayable run dates: none (every build succeeded).
 | Planted incidents detected (uncapped brief) | 12/13 (92%) |
 | Still in the top 3 (capped brief) | 8/13 (62%) |
 | Clean weeks with at least 1 false alarm (bad: lower is better), capped | 6/6 (100%) of 6 eligible quiet Mondays |
-| Tet run cases with at least 1 false alarm (bad: lower is better), capped | 5/8 (62%) |
+| Tet run cases with at least 1 false alarm (bad: lower is better), capped | 5/6 (83%) |
 | Clean weeks with at least 1 false alarm (bad: lower is better), uncapped | 6/6 (100%) of 6 eligible quiet Mondays |
-| Tet run cases with at least 1 false alarm (bad: lower is better), uncapped | 5/8 (62%) |
+| Tet run cases with at least 1 false alarm (bad: lower is better), uncapped | 5/6 (83%) |
 | Precision of incidents shown, capped (data faults excluded) | 35/252 (14%) |
 | Precision of incidents shown, uncapped (data faults excluded) | 49/782 (6%) |
 | Wider clean weeks with at least 1 false alarm (bad: lower is better), capped | 27/27 (100%) of 27 eligible weeks |
@@ -23,7 +23,7 @@ Not replayable run dates: none (every build succeeded).
 | Cause correct, of matched incidents | 11/21 (52%) |
 | Cause not clear enough | 10/21 (48%) |
 | Cause wrong | 0/21 (0%) |
-| Traps passed (uncapped) | 13/18 (72%) |
+| Traps passed (uncapped) | 11/16 (69%) |
 
 ## Failing weeks
 
@@ -76,13 +76,12 @@ Skipped (drivers pipeline or data_quality, not a cause Watch splits): 9 key rows
 - PASS: eCommerce double day 2026-10-10 not an alert
 - PASS: eCommerce double day 2026-11-11 not an alert
 - FAIL: Tet 2025 build-up (week 2025-01-20) no false alarm
-- PASS: Tet 2025 tet (week 2025-01-27) no false alarm
 - PASS: Tet 2025 recovery1 (week 2025-02-10) no false alarm
 - FAIL: Tet 2025 recovery2 (week 2025-02-17) no false alarm
 - FAIL: Tet 2026 build-up (week 2026-02-09) no false alarm
-- PASS: Tet 2026 tet (week 2026-02-16) no false alarm
 - FAIL: Tet 2026 recovery1 (week 2026-03-02) no false alarm
 - FAIL: Tet 2026 recovery2 (week 2026-03-09) no false alarm
+- NOT APPLICABLE: Tet week itself (offset 0, 2 cases: 2025/0, 2026/0): Watch gives no alerts in a Tet week by design, so the cases are left out of the counts
 - NOT SCORED: Q4 (see caveats)
 
 ## Self-check against the existing xfail tests
@@ -93,6 +92,7 @@ Skipped (drivers pipeline or data_quality, not a cause Watch splits): 9 key rows
 - ok: I18 detected uncapped
 - ok: I18 not in the capped top 3 as a price driver
 - ok: the 5 TET_ALARMS cases raise a false alarm (uncapped)
+- ok: the 5 TET_ALARMS cases are all scored, none at offset 0
 - ok: the 6 QUIET_ALARMS dates raise a false alarm (uncapped)
 
 ## Caveats
@@ -107,5 +107,5 @@ Skipped (drivers pipeline or data_quality, not a cause Watch splits): 9 key rows
 
 ## Timing
 
-- capped: 2.8 s per build_brief call
-- uncapped: 2.9 s per build_brief call
+- capped: 3.7 s per build_brief call
+- uncapped: 3.7 s per build_brief call

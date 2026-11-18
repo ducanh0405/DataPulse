@@ -50,7 +50,10 @@ BUSINESS = [c if isinstance(c, str) else c.values[0] for c in wi.DETECTED] + [
 ]
 EXPECTED_CAUSE = {"distribution": "outlets", "rate_of_sale": "per_outlet", "price": "price"}
 CLASSES = ("correct", "not clear enough", "wrong")
-TET_CASES = [(y, o) for y in (2025, 2026) for o in wi.TET_OFFSETS]
+# Offset 0 is the Tet week itself: build_brief gives no alert there (brief.py, tet_week), so the
+# case always passes and is left out of every count.
+TET_CASES = [(y, o) for y in (2025, 2026) for o in wi.TET_OFFSETS if o != 0]
+TET_SKIPPED = [(y, 0) for y in (2025, 2026)]
 CAVEATS = [
     "Quiet weeks exclude only tet, back_to_school and ecom_double_day "
     "(test_watch_incidents.py:349): summer_holiday, list_price_change and promotions weeks can "
@@ -308,6 +311,9 @@ def score(get: Replay, store: Store, runs: list[date]) -> dict:
         f"the {len(wi.TET_ALARMS)} TET_ALARMS cases raise a false alarm (uncapped)": all(
             alarms["uncapped"]["tet"][f"{y}/{o}"] for y, o in wi.TET_ALARMS
         ),
+        f"the {len(wi.TET_ALARMS)} TET_ALARMS cases are all scored, none at offset 0": all(
+            case in TET_CASES and case[1] != 0 for case in wi.TET_ALARMS
+        ),
         f"the {len(wi.QUIET_ALARMS)} QUIET_ALARMS dates raise a false alarm (uncapped)": all(
             alarms["uncapped"]["quiet"].get(str(w), 0) for w in wi.QUIET_ALARMS
         ),
@@ -324,6 +330,7 @@ def score(get: Replay, store: Store, runs: list[date]) -> dict:
         "precision": {m: precision(get, m) for m in CAPS},
         "cause": {c: dict(n) for c, n in cause.items()},
         "traps": trap_list,
+        "tet_not_applicable": [f"{y}/{o}" for y, o in TET_SKIPPED],
         "self_check": check,
         "seconds_per_build": {m: sum(s) / len(s) for m, s in get.secs.items() if s},
     }
@@ -448,6 +455,9 @@ def report(res: dict, today: date) -> str:
         "## Traps",
         "",
         *(f"- {'PASS' if ok else 'FAIL'}: {name}" for name, ok in res["traps"]),
+        f"- NOT APPLICABLE: Tet week itself (offset 0, {len(res['tet_not_applicable'])} cases: "
+        f"{', '.join(res['tet_not_applicable'])}): Watch gives no alerts in a Tet week by design, "
+        "so the cases are left out of the counts",
         "- NOT SCORED: Q4 (see caveats)",
         "",
         "## Self-check against the existing xfail tests",
@@ -464,7 +474,13 @@ def report(res: dict, today: date) -> str:
 
 
 def main(argv: list[str]) -> int:
-    limit = int(argv[argv.index("--limit") + 1]) if "--limit" in argv else None
+    limit = None
+    if "--limit" in argv:
+        value = argv[argv.index("--limit") + 1 :][:1]
+        if not value or not value[0].isdecimal() or int(value[0]) < 1:
+            print("--limit needs a whole number of run dates, 1 or more", file=sys.stderr)
+            return 2
+        limit = int(value[0])
     weeks = [FIRST + timedelta(weeks=k) for k in range((LAST - FIRST).days // 7 + 1)]
     runs = [w + timedelta(days=7) for w in weeks]
     today = date.today()

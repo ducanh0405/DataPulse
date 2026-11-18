@@ -13,7 +13,7 @@ from app.watch.cause import CauseSplit
 from app.watch.issues import issue_file, write_issue_file
 
 WEEK = date(2026, 11, 9)
-CLEAR = CauseSplit(0.8, 0.1, "outlets", True, "Check stock and delivery", "Regional RSM/ASM", 0.1)
+CLEAR = CauseSplit(0.5, 0.2, "outlets", True, "Check stock and delivery", "Regional RSM/ASM", 0.3)
 UNCLEAR = CauseSplit(0.5, 0.3, None, False, None, None, 0.2)
 
 
@@ -58,8 +58,8 @@ def test_clear_cause_value_incident():
     assert a["deviation_pct"] == pytest.approx(-47.0)
     assert a["baselines"] == {"agree": 2, "total": 3, "agreed": ["yoy", "seasonal"]}
     assert a["cause"] == {
-        "main": "outlets", "clear": True, "outlets_share": 0.8, "per_outlet_share": 0.1,
-        "price_share": 0.1,
+        "main": "outlets", "clear": True, "outlets_share": 0.5, "per_outlet_share": 0.2,
+        "price_share": 0.3,
     }  # fmt: skip
     assert a["action"] == {"text": "Check stock and delivery", "recipient": "Regional RSM/ASM"}
     assert (a["start_week"], a["week_start"]) == ("2026-10-05", "2026-11-09")
@@ -71,6 +71,8 @@ def test_unclear_cause_has_the_shares_and_no_action():
     (a,) = issue_file(brief(incident(cause=UNCLEAR)))["alerts"]
     assert a["cause"]["clear"] is False and a["cause"]["main"] is None
     assert a["cause"]["outlets_share"] == 0.5
+    assert a["cause"]["per_outlet_share"] == 0.3
+    assert a["cause"]["price_share"] == 0.2
     assert a["action"] is None
 
 
