@@ -1,8 +1,9 @@
 import pytest
 
+from app.share.wording import use
 from app.watch.cause import explain_change
 
-ACTION_OUTLETS = "Kiểm tra tồn kho và giao hàng của NPP đó"
+ACTION_OUTLETS = "Kiểm tra tồn kho và giao hàng"  # where to check is added by the brief
 RECIPIENT_OUTLETS = "RSM/ASM vùng"
 ACTION_PER_OUTLET = "Kiểm tra khuyến mãi đối thủ, giá bán tại điểm bán"
 RECIPIENT_PER_OUTLET = "ASM, brand team"
@@ -113,3 +114,25 @@ def test_non_positive_input_is_not_computable_and_does_not_raise(bad, field, whi
 def test_unsupported_metric_raises():
     with pytest.raises(ValueError):
         explain_change("units", mk(0.9), BASE)
+
+
+@pytest.mark.parametrize(
+    ("factors", "action", "recipient"),
+    [
+        (dict(outlets=0.8), "Check stock and delivery", "Regional RSM/ASM"),
+        (
+            dict(per_outlet=0.85),
+            "Check competitor promotions and shelf prices at outlets",
+            "ASM, brand team",
+        ),
+        (
+            dict(price=0.85),
+            "Check list price, discount level and running promotions",
+            "ASM, brand team",
+        ),
+    ],
+)
+def test_the_approved_action_in_english(factors, action, recipient):
+    with use("en"):
+        r = explain_change("net_value_vnd", mk(**factors), BASE)
+    assert (r.action, r.recipient) == (action, recipient)

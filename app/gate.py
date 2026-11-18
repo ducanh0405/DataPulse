@@ -1,4 +1,5 @@
-"""Confidence gate (ADR 0002) and the promotion check; the audit log is not here yet."""
+"""Confidence gate (ADR 0002) and the promotion check. The audit log is not written here: Watch
+(app/watch/brief.py) and Ask write it through app/share/audit.py."""
 
 from __future__ import annotations
 

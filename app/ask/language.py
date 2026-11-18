@@ -16,8 +16,8 @@ from functools import cache
 import yaml
 
 from app.share import settings
+from app.share.wording import LANGUAGES
 
-LANGUAGES = ("vi", "en")
 WORDS_FILE = settings.ROOT / "config" / "language.yaml"
 
 
@@ -32,7 +32,7 @@ def _words() -> dict:
 
 
 def default() -> str:
-    return settings.config()["language"]["default"]
+    return settings.default_language()
 
 
 def switch_asked(text: str) -> str | None:

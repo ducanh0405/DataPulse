@@ -8,11 +8,14 @@ functions of this package, never from a language model.
 from __future__ import annotations
 
 import statistics
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, replace
 from datetime import date, timedelta
+from pathlib import Path
 
 from app.gate import load_promotions, promo_expected, promo_overlaps
-from app.share.wording import day, number, say, use
+from app.share import audit, settings
+from app.share.tools import metric_list
+from app.share.wording import LANGUAGES, day, label, number, say, use
 from app.watch.baseline import (
     L4W_WEEKS,
     L4W_WINDOW,
@@ -23,18 +26,16 @@ from app.watch.baseline import (
     run_series,
     scope_weeks,
 )
-from app.watch.cause import _ACTIONS, CauseSplit, explain_change
+from app.watch.cause import CauseSplit, _actions, explain_change
 
 MAX_INCIDENTS = 3
 YEARS_BACK = 2 * 52  # the seasonal baseline looks up to two years back
 MAX_OPEN_WEEKS = 12  # how far back "open since" looks
-PHRASE = {
-    "outlets": "số điểm bán có mua",
-    "per_outlet": "sản lượng mỗi điểm bán",
-    "price": "giá bán thuần mỗi đơn vị",
-}
-NOT_CLEAR = "Nguyên nhân chưa đủ chắc để kết luận"
-TET_LINE = "Tuần Tết: không so sánh doanh số tuần này."
+SHOWN_WEAK = 3  # weak-signal codes printed; the brief record in the log holds all of them
+# The daily tables whose numbers the brief reads (baseline.scope_weeks reads sales_daily only);
+# promotions and dim_date are calendars, not data to go stale, and there is no monthly source.
+# Each is named by the metric of metrics.yaml it feeds.
+SOURCES = (("sales_daily", "sales"),)
 
 
 @dataclass(frozen=True)
@@ -52,7 +53,8 @@ class Incident:
     cause: CauseSplit | None  # None for price, or when there are too few clean weeks or a zero
     skus: tuple[str, ...]
     start_week: date  # Monday of the first week of the run of flagged weeks ending at week_start
-    text: str  # the Vietnamese sentence
+    text: str  # the sentence, in the language of the brief
+    log_id: str = ""  # "W-..." of its record in the audit log
 
 
 @dataclass(frozen=True)
@@ -64,6 +66,10 @@ class Brief:
     incidents: tuple[Incident, ...]  # at most 3, by gap_vnd descending
     expected: tuple[str, ...]  # moves matched to a promotion: recorded, not alerted
     text: str  # the whole brief, ready to print
+    weak_signals: int = 0  # series one baseline flagged and the gate held back: logged, not alerted
+    log_id: str = ""  # "B-..."
+    sources: tuple[dict, ...] = ()  # {name, label, through, stale}: what the brief read
+    lang: str = "vi"  # "vi" | "en": the language of every sentence above
 
 
 @dataclass(frozen=True)
@@ -83,8 +89,52 @@ class _Hit:
     clean: frozenset[date]  # Mondays of the series that are not dirty (usable as history)
 
 
+def _en(metric: str) -> str:
+    """A metric's English name from metrics.yaml, so one term reads the same in every sentence."""
+    return metric_list()["metrics"][metric]["label"]["en"]
+
+
+def _phrase() -> dict:
+    return {
+        "outlets": say("số điểm bán có mua", _en("outlet_purchases").lower()),
+        "per_outlet": say("sản lượng mỗi điểm bán", _en("rate_of_sale").lower()),
+        "price": say("giá bán thuần mỗi đơn vị", _en("net_price").lower()),
+    }
+
+
 def _span(start: date) -> str:
     return f"{day(start, False)}–{day(start + timedelta(days=6), False)}"
+
+
+def _recent(weeks: dict, week_start: date, clean: frozenset[date]) -> list[date]:
+    """The last L4W_WEEKS clean weeks among the L4W_WINDOW before `week_start`, newest first."""
+    back = (week_start - timedelta(weeks=i) for i in range(1, L4W_WINDOW + 1))
+    return [w for w in back if w in clean and w in weeks][:L4W_WEEKS]
+
+
+def _npp_behind(
+    store, region: str, channel: str, skus: tuple[str, ...], week_start: date,
+    recent: list[date], direction: int, span: list,
+) -> str | None:  # fmt: skip
+    """The distributor whose buying outlets (outlet-days) moved most in `direction` in
+    `week_start`, against the mean of the `recent` weeks; None when the rows name none (MT,
+    eCommerce, OOH). `span` is the read of scope_weeks, so a distributor it left out is left out."""
+    rows = store.aggregate(
+        "sales_daily", ["buying_outlets"], min(recent), week_start + timedelta(days=6),
+        {"region": [region], "channel": [channel], "sku": list(skus)},
+        group_by=["date", "npp_id"], span=span,
+    )  # fmt: skip
+    outlets: dict[str, dict[date, float]] = {}
+    for r in rows:
+        monday = r["date"] - timedelta(days=r["date"].weekday())
+        if r["npp_id"] and (monday == week_start or monday in recent):
+            weeks = outlets.setdefault(r["npp_id"], {})
+            weeks[monday] = weeks.get(monday, 0) + r["buying_outlets"]
+    change = {
+        npp: w.get(week_start, 0) - statistics.fmean(w.get(m, 0) for m in recent)
+        for npp, w in outlets.items()
+    }
+    return max(change, key=lambda npp: change[npp] * direction, default=None)
 
 
 def _cause(
@@ -93,8 +143,7 @@ def _cause(
     """The cause split against the mean of the last L4W_WEEKS clean weeks among the L4W_WINDOW
     before `week_start` (the l4w rule of baseline.py), and whether sales rose. None when fewer
     than MIN_L4W such weeks exist, the week is missing, or the split is not computable."""
-    back = (week_start - timedelta(weeks=i) for i in range(1, L4W_WINDOW + 1))
-    recent = [w for w in back if w in clean and w in weeks][:L4W_WEEKS]  # newest first
+    recent = _recent(weeks, week_start, clean)
     if len(recent) < MIN_L4W or week_start not in weeks:
         return None
     # shortcut: the split uses the clean l4w level, not the agreed baselines of the headline;
@@ -137,29 +186,62 @@ def _hit(key: tuple, metric: str, weeks: dict, evals: dict, week_start: date):
     )  # fmt: skip
 
 
-def _sentence(region, channel, skus, week_start, start_week, direction, change_pct, found) -> str:
-    word = lambda up: "tăng" if up else "giảm"  # noqa: E731
+def _sentence(
+    region, channel, skus, week_start, start_week, direction, change_pct, found, npp=None
+) -> str:
+    word = lambda up: say("tăng", "rose") if up else say("giảm", "fell")  # noqa: E731
     which = f"{len(skus)} SKU" if len(skus) > 1 else skus[0]
-    text = (
+    pct = number(abs(change_pct) * 100, 1)
+    text = say(
         f"Doanh số {region} {channel} ({which}) tuần {_span(week_start)} {word(direction > 0)} "
-        f"{number(abs(change_pct) * 100, 1)}% so với mức nền"
+        f"{pct}% so với mức nền",
+        f"{_en('sales')} {region} {channel} ({which}), week {_span(week_start)}, "
+        f"{word(direction > 0)} {pct}% vs baseline",
     )
+    phrase = _phrase()
     if found is not None and found[0].clear:
-        text += f", chủ yếu do {PHRASE[found[0].main]} {word(found[1])}"
-    text += f", đang mở từ tuần {day(start_week, False)}"
-    if found is None or not found[0].clear:  # None: too few clean weeks before, or a zero value
-        return f"{text}. {NOT_CLEAR}."
-    return f"{text}. Việc gợi ý: {found[0].action} (gửi {found[0].recipient})."
+        text += say(
+            f", chủ yếu do {phrase[found[0].main]} {word(found[1])}",
+            f", mainly because {phrase[found[0].main]} {word(found[1])}",
+        )
+    text += say(
+        f", đang mở từ tuần {day(start_week, False)}",
+        f", open since the week of {day(start_week, False)}",
+    )
+    not_clear = say(
+        "Nguyên nhân chưa đủ chắc để kết luận", "The cause is not clear enough to conclude"
+    )
+    if found is None:  # too few clean weeks before, or a zero value: no split to show
+        return f"{text}. {not_clear}."
+    if not found[0].clear:
+        c = found[0]
+        names = (phrase["outlets"], phrase["per_outlet"], say("giá thuần", phrase["price"]))
+        shares = zip(names, (c.outlets_share, c.per_outlet_share, c.price_share), strict=True)
+        parts = ", ".join(f"{name} {number(s * 100, 1)}%" for name, s in shares)
+        return f"{text}. {not_clear} ({parts})."
+    action = found[0].action
+    if found[0].main == "outlets":  # the step is about one distributor, or has none to name
+        action += (
+            say(f" của {npp}", f" for {npp}")
+            if npp
+            else say(" tại đầu mối kênh", " at the channel's focal point")
+        )
+    to = say("gửi", "send to")
+    return f"{text}. {say('Việc gợi ý', 'Suggested action')}: {action} ({to} {found[0].recipient})."
 
 
 def _price_sentence(region, channel, skus, week_start, start_week, direction, change_pct) -> str:
     which = f"{len(skus)} SKU" if len(skus) > 1 else skus[0]
-    action, recipient = _ACTIONS["price"]
-    return (
-        f"Giá bán thuần {region} {channel} ({which}) tuần {_span(week_start)} "
-        f"{'tăng' if direction > 0 else 'giảm'} {number(abs(change_pct) * 100, 1)}% so với mức "
-        f"nền, ngoài lịch khuyến mãi, đang mở từ tuần {day(start_week, False)}. "
-        f"Việc gợi ý: {action} (gửi {recipient})."
+    action, recipient = _actions()["price"]
+    word = say("tăng", "rose") if direction > 0 else say("giảm", "fell")
+    pct = number(abs(change_pct) * 100, 1)
+    return say(
+        f"Giá bán thuần {region} {channel} ({which}) tuần {_span(week_start)} {word} {pct}% so "
+        f"với mức nền, ngoài lịch khuyến mãi, đang mở từ tuần {day(start_week, False)}. "
+        f"Việc gợi ý: {action} (gửi {recipient}).",
+        f"{_en('net_price')} {region} {channel} ({which}), week {_span(week_start)}, {word} "
+        f"{pct}% vs baseline, outside the promotion calendar, open since the week of "
+        f"{day(start_week, False)}. Suggested action: {action} (send to {recipient}).",
     )
 
 
@@ -194,14 +276,16 @@ def _data_lines(report, week_start: date, week_end: date) -> list[str]:
         shown.append(
             say(
                 f"Ngoài ra {older} lỗi dữ liệu cũ hơn đã được loại khỏi phép tính.",
-                f"Also, {older} older data problems were left out of the figures.",
+                f"Also, older data problems left out of the figures: {older}.",
             )
         )
     return shown
 
 
-def _hits(series: dict, week_start: date, tet, promos, cfg: dict) -> list[_Hit]:
-    out = []
+def _hits(series: dict, week_start: date, tet, promos, cfg: dict) -> tuple[list[_Hit], list]:
+    """The hits, and the weak signals as (key, metric, MetricEval): a baseline flagged, the gate
+    did not pass."""
+    out, weak = [], []
     for key, weeks in series.items():
         if week_start not in weeks:  # left out: every distributor, or a bad day this week
             continue
@@ -214,26 +298,43 @@ def _hits(series: dict, week_start: date, tet, promos, cfg: dict) -> list[_Hit]:
             min_pct=cfg["min_pct"], k_sigma=cfg["k_sigma"], sigma_weeks=cfg["sigma_weeks"],
             lam=cfg["lam"],
         )  # fmt: skip
-        for metric in evals[week_start].metrics:
+        for metric, this in evals[week_start].metrics.items():
             if hit := _hit(key, metric, weeks, evals, week_start):
                 out.append(hit)
-    return out
+            elif any(f.direction for f in this.flags):
+                weak.append((key, metric, this))
+    return out, weak
 
 
-def build_brief(store, run_date: date, cfg: dict) -> Brief:
+def _log(kind: str, log_dir: Path, content: str, params: dict, result: dict, passed: bool) -> str:
+    log_id = audit.new_id(kind, log_dir)  # counts the file's lines: write before the next id
+    record = dict(log_id=log_id, type=kind, content=content, params=params, result=result)
+    audit.write({**record, "passed_gate": passed}, log_dir)
+    return log_id
+
+
+def build_brief(
+    store, run_date: date, cfg: dict, log_dir: Path = audit.LOG_DIR, lang: str | None = None
+) -> Brief:
+    """`lang`: "vi" or "en"; None takes `[language] default` of the configuration, as Ask does."""
+    lang = settings.default_language() if lang is None else lang
+    if lang not in LANGUAGES:
+        raise ValueError(f"unknown language {lang!r}: use one of {LANGUAGES}")
     week_end = run_date - timedelta(days=run_date.weekday() + 1)  # the Sunday before run_date
     week_start = week_end - timedelta(days=6)
-    report = store.quality_gate()
+    excluded = store.quality_gate().excluded  # its sentences are made below, in `lang`
     tet = store.tet_dates()
     tet_week = is_tet_week(week_start, tet)
 
     groups: dict[tuple, list[_Hit]] = {}
     expected_groups: dict[tuple, list[_Hit]] = {}
+    weak: list = []
     if not tet_week:  # no alerts in a Tết week: nothing to compare
         start = week_start - timedelta(weeks=cfg["sigma_weeks"] + MAX_OPEN_WEEKS + YEARS_BACK + 4)
-        series = scope_weeks(store, start, week_end, report.excluded)
+        series = scope_weeks(store, start, week_end, excluded)
         promos = load_promotions(store)  # once per build
-        for hit in _hits(series, week_start, tet, promos, cfg):
+        hits, weak = _hits(series, week_start, tet, promos, cfg)
+        for hit in hits:
             excused = promo_expected(
                 promos, hit.metric, hit.direction, hit.region, hit.channel, hit.sku,
                 week_start, week_end,
@@ -245,13 +346,33 @@ def build_brief(store, run_date: date, cfg: dict) -> Brief:
                 groups.setdefault((*key, hit.start_week), []).append(hit)
 
     incidents, expected = [], []
-    with use("vi"):
+    with use(lang):
+        # stale: ends before the day before run_date (the Sunday the brief is about, on a Monday)
+        sources = [
+            {
+                "name": n,
+                "label": label(metric_list()["metrics"][metric]),
+                "through": t,
+                "stale": t < run_date - timedelta(days=1),
+            }
+            for n, metric in SOURCES
+            for t in [store.latest(n)]
+        ]
         for (region, channel, metric, *_), hits in expected_groups.items():
             change_pct = sum(h.actual for h in hits) / sum(h.baseline for h in hits) - 1
-            what = "doanh số tăng" if metric == "value" else "giá bán thuần giảm"
+            what = (
+                say("doanh số tăng", f"{_en('sales').lower()} up")
+                if metric == "value"
+                else say("giá bán thuần giảm", f"{_en('net_price').lower()} down")
+            )
+            pct = number(abs(change_pct) * 100, 1)
             expected.append(
-                f"{region} {channel} tuần {_span(week_start)}: {what} "
-                f"{number(abs(change_pct) * 100, 1)}% khớp với khuyến mãi đang chạy, chỉ ghi nhận."
+                say(
+                    f"{region} {channel} tuần {_span(week_start)}: {what} {pct}% khớp với khuyến "
+                    f"mãi đang chạy, chỉ ghi nhận.",
+                    f"{region} {channel} week {_span(week_start)}: {what} {pct}% in line with a "
+                    f"running promotion, recorded only.",
+                )
             )
         for (region, channel, metric, direction, start_week), hits in groups.items():
             actual = sum(h.actual for h in hits)
@@ -268,9 +389,17 @@ def build_brief(store, run_date: date, cfg: dict) -> Brief:
                 }
                 clean = frozenset.intersection(*(h.clean for h in hits))  # clean for every SKU
                 found = _cause(summed, week_start, clean, cfg["clear_share"])
+                npp = None
+                if found and found[0].main == "outlets":
+                    recent = _recent(summed, week_start, clean)
+                    span = [(start, week_end)]  # the read of scope_weeks above
+                    npp = _npp_behind(
+                        store, region, channel, skus, week_start, recent, direction, span
+                    )
                 text = _sentence(
-                    region, channel, skus, week_start, start_week, direction, change_pct, found
-                )
+                    region, channel, skus, week_start, start_week, direction, change_pct, found,
+                    npp,
+                )  # fmt: skip
             else:
                 text = _price_sentence(
                     region, channel, skus, week_start, start_week, direction, change_pct
@@ -284,19 +413,108 @@ def build_brief(store, run_date: date, cfg: dict) -> Brief:
                 )
             )  # fmt: skip
         incidents = sorted(incidents, key=lambda i: i.gap_vnd, reverse=True)[:MAX_INCIDENTS]
+        incidents = [
+            replace(
+                i,
+                log_id=_log(
+                    "alert", log_dir, i.text,
+                    {
+                        "region": i.region, "channel": i.channel, "metric": i.metric,
+                        "week_start": i.week_start, "direction": i.direction, "skus": i.skus,
+                        "start_week": i.start_week, "agreed": i.agreed,
+                    },
+                    {
+                        "actual": i.actual, "baseline": i.baseline, "change_pct": i.change_pct,
+                        "gap_vnd": i.gap_vnd, "cause": i.cause and asdict(i.cause),
+                    },
+                    True,
+                ),
+            )
+            for i in incidents
+        ]  # fmt: skip
+        weak_ids = [
+            _log(
+                "weak_signal", log_dir, f"{' '.join(key)} {metric}",
+                {"key": key, "metric": metric, "week_start": week_start},
+                {"actual": this.actual, "flags": [asdict(f) for f in this.flags], "gate": 0},
+                False,
+            )
+            for key, metric, this in weak
+        ]  # fmt: skip
 
-        data_lines = _data_lines(report, week_start, week_end)
-        lines = [f"Bản tin sáng {day(run_date)} — tuần {_span(week_start)}/{week_end.year}", ""]
-        lines += [*data_lines, ""] if data_lines else []
+        data_lines = _data_lines(store.quality_gate(), week_start, week_end)
+        stale = [s for s in sources if s["stale"]]
+        lines = [
+            say(
+                f"Bản tin sáng {day(run_date)} — tuần {_span(week_start)}/{week_end.year}",
+                f"Morning brief {day(run_date)} — week {_span(week_start)} {week_end.year}",
+            ),
+            say("Nguồn: ", "Source: ")
+            + " · ".join(
+                say(
+                    f"{s['label']} đến {day(s['through'], False)}",
+                    f"{s['label']} through {day(s['through'], False)}",
+                )
+                for s in sources
+            ),
+            "",
+        ]
+        lines += [
+            say(
+                f"{s['label']}: dữ liệu chưa cập nhật, mới đến {day(s['through'], False)}.",
+                f"{s['label']}: data not up to date, only through {day(s['through'], False)}.",
+            )
+            for s in stale
+        ]
+        lines += [*data_lines, ""] if data_lines or stale else []
         if tet_week:
-            lines.append(TET_LINE)
+            lines.append(
+                say(
+                    "Tuần Tết: không so sánh doanh số tuần này.",
+                    "Tet week: no comparison of this week's sales.",
+                )
+            )
         else:
-            lines += [f"{n}. {i.text}" for n, i in enumerate(incidents, 1)] or [
-                "Không có sự cố nào qua cổng tin cậy."
+            # with stale data "no incident" cannot be claimed
+            none = [
+                say(
+                    "Không có sự cố nào qua cổng tin cậy.",
+                    "No incident passed the confidence gate.",
+                )
+            ]
+            lines += [f"{n}. {i.text}" for n, i in enumerate(incidents, 1)] or (
+                [] if stale else none
+            )
+        if weak_ids:  # not in the alert list: the codes lead to the log
+            more = say(" … xem nhật ký", " … see log") if len(weak_ids) > SHOWN_WEAK else ""
+            codes = ", ".join(weak_ids[:SHOWN_WEAK])
+            lines += [
+                "",
+                say(
+                    f"{len(weak_ids)} tín hiệu chưa đủ chắc, mã nhật ký {codes}{more}",
+                    f"Weak signals not alerted: {len(weak_ids)}, log IDs {codes}{more}",
+                ),
             ]
         if expected:  # at the end, under its own heading: not alerts
-            lines += ["", "Đã ghi nhận, không cảnh báo (khớp khuyến mãi):", *expected]
+            lines += [
+                "",
+                say(
+                    "Đã ghi nhận, không cảnh báo (khớp khuyến mãi):",
+                    "Recorded, not alerted (matches a running promotion):",
+                ),
+                *expected,
+            ]
+    text = "\n".join(lines)
+    log_id = _log(
+        "brief", log_dir, text,
+        {
+            "run_date": run_date, "week_start": week_start, "week_end": week_end, "lang": lang,
+            "sources": [{**s, "through": s["through"].isoformat()} for s in sources],
+        },
+        {"alerts": [i.log_id for i in incidents], "weak_signals": weak_ids},
+        True,
+    )  # fmt: skip
     return Brief(
         run_date, week_start, week_end, tuple(data_lines), tuple(incidents),
-        tuple(expected), "\n".join(lines),
+        tuple(expected), text, len(weak_ids), log_id, tuple(sources), lang,
     )  # fmt: skip

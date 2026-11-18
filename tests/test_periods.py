@@ -5,7 +5,7 @@ import pytest
 from app.share import periods
 from app.share.periods import Period, compare_periods, iso_week, month, resolve, touches_tet
 
-LATEST = date(2026, 11, 12)  # Thursday; last day in the synthetic data
+LATEST = date(2026, 11, 12)  # a Thursday inside the data (it ends 15/11/2026); pinned
 TET = [date(2024, 2, 10), date(2025, 1, 29), date(2026, 2, 17)]
 
 

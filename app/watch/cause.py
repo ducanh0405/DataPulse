@@ -7,12 +7,34 @@ Signature follows docs/adr/0006-shared-cause-split.md so Ask can share it later.
 from dataclasses import dataclass
 from math import log
 
-# Approved action and recipient per cause (tu-dien-chi-so.md, section 4).
-_ACTIONS = {
-    "outlets": ("Kiểm tra tồn kho và giao hàng của NPP đó", "RSM/ASM vùng"),
-    "per_outlet": ("Kiểm tra khuyến mãi đối thủ, giá bán tại điểm bán", "ASM, brand team"),
-    "price": ("Kiểm tra giá niêm yết, mức chiết khấu và khuyến mãi đang chạy", "ASM, brand team"),
-}
+from app.share.wording import say
+
+
+def _actions() -> dict:
+    """Approved action and recipient per cause (tu-dien-chi-so.md, section 4), in the current
+    language."""
+    return {
+        # + where: brief.py names it
+        "outlets": (
+            say("Kiểm tra tồn kho và giao hàng", "Check stock and delivery"),
+            say("RSM/ASM vùng", "Regional RSM/ASM"),
+        ),
+        "per_outlet": (
+            say(
+                "Kiểm tra khuyến mãi đối thủ, giá bán tại điểm bán",
+                "Check competitor promotions and shelf prices at outlets",
+            ),
+            "ASM, brand team",
+        ),
+        "price": (
+            say(
+                "Kiểm tra giá niêm yết, mức chiết khấu và khuyến mãi đang chạy",
+                "Check list price, discount level and running promotions",
+            ),
+            "ASM, brand team",
+        ),
+    }
+
 
 _SHARE_EPS = 1e-9  # a factor that is exactly 1 in theory can show a share of -1e-17 from rounding
 
@@ -58,5 +80,5 @@ def explain_change(
     lead = max(range(3), key=lambda i: shares[i])
     if min(shares) < -_SHARE_EPS or shares[lead] < clear_share:
         return _unclear(shares)
-    action, recipient = _ACTIONS[names[lead]]
+    action, recipient = _actions()[names[lead]]
     return CauseSplit(*shares[:2], names[lead], True, action, recipient, shares[2])

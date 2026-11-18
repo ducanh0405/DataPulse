@@ -1,8 +1,7 @@
 """Turn a `Lookup` from tools.py into the Answer shape of the API contract.
 
-`text` here is the template sentence. It is the fallback when the model's wording fails
-the number check (design rule 1), and its figures are the only ones that check accepts:
-`fmt` is the single way a number is written for the user.
+`text` here is a template sentence written by code, not by the model. Its figures come from
+the lookup, and `fmt` is the single way a number is written for the user.
 
 The harness adds what a lookup cannot know: `conversation_id`, `log_id`, `speech` and
 `understood.changed`. Refusals and questions back are built by the harness (step 4).

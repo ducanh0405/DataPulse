@@ -410,7 +410,7 @@ def test_numeric_distribution_by_channel(store, sales, universe):
 
 # -- monthly: one published month, "as of" that month ----------------------------------
 
-SEPT = (date(2026, 9, 1), date(2026, 9, 30))  # latest month published on 12/11/2026
+SEPT = (date(2026, 9, 1), date(2026, 9, 30))  # latest month published; October is not out yet
 
 
 def panel(rows, column, period_end, **match):

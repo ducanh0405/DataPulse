@@ -4,8 +4,9 @@
 
 `understand` turns the question into a `Form`: which metric, period, comparison, filters
 and breakdown, or which kind of refusal. The model only fills this form; every value it
-may use comes from app/metrics.yaml and config/refusals.yaml. This version takes the form
-as given (tests and the eval set); step 4b adds the model that fills it.
+may use comes from app/metrics.yaml and config/refusals.yaml. `ask` takes a form as given
+(tests and the eval set); without one, `understand` (app/ask/understand.py) has the model
+fill it, through `fill_form` (default `llm.fill_form`, app/share/llm.py; tests pass a fake).
 
 `check` merges a follow-up with the previous turn of the same conversation. `run` calls
 `query_metric` at most twice. A refusal is built only from config/refusals.yaml, in three

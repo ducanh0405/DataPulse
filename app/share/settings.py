@@ -22,6 +22,11 @@ def config() -> dict:
         return tomllib.load(f)
 
 
+def default_language() -> str:
+    """The language when nothing says otherwise: `[language] default`, "vi" when not set."""
+    return config().get("language", {}).get("default", "vi")
+
+
 def secret(name: str) -> str | None:
     """A secret from the environment, or else from .env. None when it is not set."""
     if os.environ.get(name):
