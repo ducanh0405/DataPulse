@@ -24,7 +24,7 @@ Thư viện chỉ được thêm vào `pyproject.toml` khi bước dùng tới n
 | `pyyaml` | Đọc `metrics.yaml` | Bước 2 và 3 |
 | `pydantic` | Kiểm tra tham số có cấu trúc | Bước 2 và 3 |
 | `fastapi`, `uvicorn` | API cho phần xử lý | Bước 5 |
-| `google-genai` | Gọi Gemini: tool calling và chép giọng nói | Bước 6 |
+| `google-genai` | Gọi Gemini: điền form có cấu trúc (structured output) và chép giọng nói | Bước 6 |
 | `python-dotenv` | Đọc key từ `.env` | Bước 6 |
 | `edge-tts` | Đọc câu trả lời thành tiếng | Bước 8 |
 

@@ -1,6 +1,6 @@
 # Đặc tả sản phẩm DataPulse (bản demo)
 
-Cập nhật 12/11/2026. Tài liệu này định nghĩa demo phải làm gì và thế nào là xong. Thiết kế kỹ thuật nằm ở [demo-tro-ly-giong-noi.md](demo-tro-ly-giong-noi.md), định nghĩa chỉ số ở [tu-dien-chi-so.md](tu-dien-chi-so.md), dữ liệu ở [dac-ta-du-lieu-demo.md](dac-ta-du-lieu-demo.md).
+Cập nhật 12/11/2026. Tài liệu này định nghĩa demo phải làm gì và thế nào là xong. Thiết kế kỹ thuật nằm ở [demo-tro-ly-giong-noi.md](demo-tro-ly-giong-noi.md), định nghĩa chỉ số ở [tu-dien-chi-so.md](tu-dien-chi-so.md), dữ liệu ở [dac-ta-ban-tin-sang.md](../../scripts/dac-ta-ban-tin-sang.md) (đặc tả [dac-ta-du-lieu-demo.md](dac-ta-du-lieu-demo.md) là bộ cũ).
 
 ## 1. Mục tiêu
 
@@ -56,12 +56,12 @@ Mức ưu tiên cho demo: **Phải có** (thiếu thì không nộp), **Nên có
 
 - **Vào:** dữ liệu đã nạp, ngày chạy.
 - **Ra:** danh sách cảnh báo: chỉ số, phạm vi (vùng, kênh, SKU), mức lệch, các mức nền đồng ý.
-- **Xong khi:** bắt đủ các bất thường cài sẵn trong file đáp án; không gắn cờ tuần Tết; không gắn cờ đợt tăng nằm trong lịch khuyến mãi.
+- **Xong khi:** bắt đủ các sự cố cài sẵn trong file đáp án `data/answer_key/incidents.csv` (bộ hiện hành); không gắn cờ tuần Tết; không gắn cờ đợt tăng nằm trong lịch khuyến mãi.
 
 ### F4. Giải thích nguyên nhân
 
 - **Ra:** phân rã doanh số thành số điểm bán × sản lượng mỗi điểm bán × giá thuần, rồi theo vùng, kênh, SKU, NPP; chỉ ra phần đóng góp lớn nhất.
-- **Xong khi:** với mỗi bất thường cài sẵn, phần đóng góp lớn nhất trùng với nguyên nhân ghi trong file đáp án.
+- **Xong khi:** với mỗi bất thường cài sẵn, phần đóng góp lớn nhất trùng với nguyên nhân ghi trong file đáp án `data/answer_key/incidents.csv`.
 
 ### F5. Gợi ý việc nên làm
 

@@ -15,7 +15,7 @@ These are proposed defaults; change them by pull request.
 
 - Use synthetic data only. Never commit real customer or Nestlé data.
 - Never commit keys or `.env`. List variable names in `.env.example`.
-- Every number shown to a user must come from tested code. The language model only picks metrics and writes explanations.
+- Every number shown to a user must come from tested code. The language model only fills a form that picks metrics, scope and period; code writes the sentences.
 - Data that fails a quality check never becomes an alert.
 - Do not add a dependency, feature or abstraction nobody asked for.
 - Record a real technical decision as a short file in [docs/adr/](docs/adr/README.md).
@@ -48,7 +48,7 @@ These are proposed defaults; change them by pull request.
 - A failing test, or one skipped for the wrong reason, is never a reason to push. Fix the cause. Do not delete or weaken a test to make the suite green.
 - If CI turns red after a push, fixing it comes before new work.
 - The feature meets its "Xong khi" condition in [dac-ta-san-pham.md](docs/project-description/dac-ta-san-pham.md).
-- A change to a prompt, a threshold or `metrics.yaml` re-runs the evaluation set (the planted-anomaly answer key and the sample questions), and the pull request states the scores before and after.
+- A change to a prompt, a threshold or `metrics.yaml` re-runs the evaluation set (the answer key of planted incidents and the sample questions), and the pull request states the scores before and after.
 - Docs that describe the changed behaviour are updated in the same change.
 
 ## Documentation

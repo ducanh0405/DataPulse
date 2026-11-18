@@ -1,6 +1,6 @@
 # Đặc tả dữ liệu demo
 
-> Đã cũ từ 15/11/2026: dữ liệu demo mới đặc tả ở [scripts/dac-ta-ban-tin-sang.md](../../scripts/dac-ta-ban-tin-sang.md).
+> Đã cũ từ 15/11/2026. Tài liệu này mô tả bộ dữ liệu cũ A1–A6 (5 vùng, kênh GT/MT/eCom, 11/11/2024 đến 10/11/2026); bộ đó không còn file nào trên đĩa. Dữ liệu hiện hành chạy từ 01/01/2024 đến Chủ nhật 15/11/2026, có 18 sự cố kinh doanh và 5 vấn đề dữ liệu Q1–Q5. Xem [scripts/dac-ta-ban-tin-sang.md](../../scripts/dac-ta-ban-tin-sang.md) mục 2 và [data/README.md](../../data/README.md).
 
 Cập nhật 12/11/2026. Toàn bộ dữ liệu demo là **dữ liệu tự tạo**, không phải số liệu thật của Nestlé hay của thị trường. Tên SKU, NPP và mọi con số chỉ để minh họa. Định nghĩa chỉ số theo [tu-dien-chi-so.md](tu-dien-chi-so.md).
 

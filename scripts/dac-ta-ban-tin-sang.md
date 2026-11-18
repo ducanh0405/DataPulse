@@ -106,7 +106,7 @@ Sau đó đào theo vùng, kênh, SKU, NPP.
 
 ### 3.4 Gom thành sự cố
 
-Gom các cảnh báo cùng (vùng, kênh, chỉ số, hướng, tuần bắt đầu) thành một sự cố, trước khi xếp hạng; khóa gom không có nguyên nhân (đổi 17/11). Ví dụ: I17 chạm 3 SKU là một sự cố. Nguyên nhân tính một lần ở cấp nhóm, trên số cộng của các SKU trong nhóm; nếu chưa rõ hoặc thiếu tuần nền thì in "Nguyên nhân chưa đủ chắc để kết luận." và không in việc gợi ý (đổi 17/11). Các dòng "Đã ghi nhận, không cảnh báo" (khớp khuyến mãi) gom theo (vùng, kênh, chỉ số, hướng).
+Gom các cảnh báo cùng (vùng, kênh, chỉ số, hướng, tuần bắt đầu) thành một sự cố, trước khi xếp hạng; khóa gom không có nguyên nhân (đổi 17/11). Ví dụ: I17 chạm 3 SKU là một sự cố. Nguyên nhân tính một lần ở cấp nhóm, trên số cộng của các SKU trong nhóm; nếu chưa rõ thì in "Nguyên nhân chưa đủ chắc để kết luận" kèm tỷ trọng từng nhân tố (số điểm bán có mua, sản lượng mỗi điểm bán, giá thuần, theo phần trăm), vẫn không in việc gợi ý (đổi 18/11); nếu thiếu tuần nền thì in "Nguyên nhân chưa đủ chắc để kết luận." không kèm tỷ trọng vì chưa tính được, và không in việc gợi ý (đổi 17/11). Các dòng "Đã ghi nhận, không cảnh báo" (khớp khuyến mãi) gom theo (vùng, kênh, chỉ số, hướng).
 
 ### 3.5 Xếp hạng
 
@@ -128,8 +128,15 @@ Gom các cảnh báo cùng (vùng, kênh, chỉ số, hướng, tuần bắt đ�
 ### 3.8 Lời cảnh báo
 
 - Là đoạn mẫu điền số, không dùng LLM.
+- Bản tin ra tiếng Việt hoặc tiếng Anh (đổi 18/11): chọn bằng tham số `lang` của `build_brief`; không truyền thì lấy `[language] default` trong `config/demo.toml` (cùng nguồn với Ask), thiếu thì `vi`; giá trị khác `vi`/`en` thì báo lỗi. Con số giống hệt nhau ở hai ngôn ngữ, chỉ chữ khác. Ngôn ngữ ghi trong `Brief.lang` và `params.lang` của bản ghi `B-`.
 - Ví dụ: "Doanh số {phạm vi} tuần {tuần} giảm {x}% so với mức nền, chủ yếu do {nhân tố}. Việc gợi ý: {việc}."
 - Việc gợi ý tra từ bảng nguyên nhân → việc.
+- Khi nguyên nhân chưa rõ: "Doanh số {phạm vi} tuần {tuần} giảm {x}% so với mức nền, đang mở từ tuần {tuần bắt đầu}. Nguyên nhân chưa đủ chắc để kết luận (số điểm bán có mua {a}%, sản lượng mỗi điểm bán {b}%, giá thuần {c}%)." Không có việc gợi ý (đổi 18/11).
+- Bản tiếng Anh (`lang="en"`), nguyên văn từ code:
+  - Có nguyên nhân rõ: "Sales value {phạm vi} ({SKU}), week {tuần}, fell {x}% vs baseline, mainly because outlet purchases fell, open since the week of {tuần bắt đầu}. Suggested action: Check stock and delivery at the channel's focal point (send to Regional RSM/ASM)."
+  - Chưa rõ: "Sales value {phạm vi} ({SKU}), week {tuần}, fell {x}% vs baseline, open since the week of {tuần bắt đầu}. The cause is not clear enough to conclude (outlet purchases {a}%, rate of sale {b}%, average net price {c}%)."
+  - Dòng đầu, nguồn và tín hiệu yếu: "Morning brief 16 Nov 2026 — week 9 Nov–15 Nov 2026", "Source: Sales value through 15 Nov", "Weak signals not alerted: 74, log IDs W-…, W-…, W-… … see log".
+  - Việc gợi ý (bảng ở `tu-dien-chi-so.md` mục 4) nằm trong `app/watch/cause.py` (`_actions`); số kiểu Anh (1,066.5), ngày "9 Nov".
 
 ### 3.9 Cách chạy
 

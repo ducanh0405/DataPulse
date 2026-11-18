@@ -16,4 +16,4 @@ The docs said: send when p > λ/(1+λ), with λ = 2 giving 2/3, and p estimated 
 - The share of agreeing baselines is not a calibrated probability. λ and the thresholds are to be calibrated with Nestlé on historical data in the pilot.
 
 ## Consequences
-`gate.py` implements both paths and logs every decision, including the silent ones.
+`gate.py` decides; it does not write. Watch (`app/watch/brief.py`) and Ask write one audit record for each decision, including the silent ones (weak signals), through `app/share/audit.py`.

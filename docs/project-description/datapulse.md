@@ -59,7 +59,7 @@ Từ điển chỉ số định nghĩa mỗi chỉ số một lần (tên tiến
 Ba nguyên lý giữ thiết kế đứng vững:
 
 1. **Ngưỡng do chi phí quyết định.** Cảnh báo giả làm người dùng mất tin, bỏ sót thì trễ một vấn đề thật. Chỉ gửi cảnh báo khi xác suất bất thường thật p ≥ λ/(1 + λ), với λ là chi phí tương đối của một cảnh báo giả. Trong bản demo, p là tỷ lệ mức nền đồng ý, nên với λ = 2 cảnh báo được gửi khi ít nhất 2 trong 3 mức nền đồng ý (xem [ADR 0002](../adr/0002-confidence-gate.md)).
-2. **Hàm tính, mô hình diễn giải.** Mọi con số do hàm đã kiểm thử tính. Mô hình chỉ chọn chỉ số và viết lời giải thích. Mỗi cảnh báo truy ngược được về số gốc.
+2. **Hàm tính, mô hình diễn giải.** Mọi con số do hàm đã kiểm thử tính. Mô hình chỉ điền form chọn chỉ số, phạm vi và kỳ; lời văn (cả Ask lẫn bản tin) là mẫu câu trong code, số điền từ hàm. Mỗi cảnh báo truy ngược được về số gốc.
 3. **Nguồn lỗi bị loại, nguồn sạch vẫn chạy.** Ngày thiếu hoặc số vô lý thì nguồn đó không được tính chỉ số và được báo thành một dòng; các nguồn sạch vẫn chạy và bản tin vẫn ra.
 
 Các điểm giữ cho hệ thống ổn định: chạy lại được và không ghi trùng khi lỗi giữa chừng, gộp cảnh báo trùng, đặt ngưỡng tối thiểu, ghi log và có báo cáo trạng thái mỗi lần chạy.

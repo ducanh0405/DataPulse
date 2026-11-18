@@ -13,7 +13,11 @@ Automated checks. Run them with `uv run pytest`.
 | `test_tools.py` | `query_metric` returns the right numbers, checked against plain sums of the CSV | Exists |
 | `test_answer.py` | `to_answer`: the Answer shape, number formatting, and that every figure is the lookup's | Exists |
 | `test_quality.py` | Data quality check (B1): small fixtures for missing days, days loaded twice, impossible values and unknown codes; `quality_gate` names only the faulty series and days, one sentence each, and changes no data; `aggregate` reads around each problem as agreed (one copy of a day loaded twice, only the spoiled column); the planted incidents in `data/raw` are found (skipped when `data/raw` is absent) | Exists |
-| `test_watch.py` | Catches A1, A2, A5; reports A6 as a data issue; does not flag A3 or A4 | Planned |
+| `test_watch.py` | The morning brief on the real data: the incidents I16, I17 and I18 open in the week 09-15/11/2026 are found; the missing days of NPP-HCMC-01 (Q1) are reported as data, not as a drop; at most three incidents; the Tết week of 2026 gives none (skipped when `data/raw` or `data/answer_key` is absent) | Exists |
+| `test_watch_baseline.py` | Watch baselines: the three expected values for a week and a flag against each, a noisy history raises the threshold, and weeks flagged before, in a promotion or in Tết are left out of the history | Exists |
+| `test_watch_cause.py` | The three-factor split of a change (outlets, units per outlet, price): when one factor leads clearly, the action and who gets it, and when the cause is not clear | Exists |
+| `test_gate.py` | The confidence gate (needs the same direction from enough baselines) and the promotion check: an expected spike or price drop is not alerted (the promotion tests are skipped when `data/raw` is absent) | Exists |
+| `test_watch_brief.py` | The brief on small copies of the data: planted drops become at most three incidents ranked by money, with the cause only when clear; promotions, Tết, bad days and days loaded twice are handled; one run on the real data (skipped when `data/raw` is absent) | Exists |
 | `eval/` | The Ask question set and the prompt used to draft it | Exists |
 | `test_assistant.py` | The Ask harness given a filled form: answers, follow-ups, questions back, refusals in three parts, the audit log | Exists |
 | `test_understand.py` | The form the model fills, its instructions, and the fallback when the model is down; one live check with `DATAPULSE_LIVE=1` | Exists |

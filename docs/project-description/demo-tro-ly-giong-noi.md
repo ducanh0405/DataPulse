@@ -8,7 +8,7 @@ Người dùng nói hoặc gõ câu hỏi bằng tiếng Việt. Trợ lý:
 
 - **Hỏi số liệu:** tự truy vấn dữ liệu, trả lời ngắn bằng giọng nói, đồng thời hiện bảng số, biểu đồ và nguồn trên màn hình.
 - **Hỏi thông tin công ty:** trả lời từ tài liệu nội bộ của dự án (kế hoạch thương hiệu, lịch khuyến mãi, định nghĩa chỉ số), có trích tên tài liệu.
-- **Tạo báo cáo theo yêu cầu:** gộp nhiều truy vấn và biểu đồ thành một trang báo cáo ngắn.
+- **Tạo báo cáo theo yêu cầu (dự kiến, chưa làm):** gộp nhiều truy vấn và biểu đồ thành một trang báo cáo ngắn.
 - **Câu hỏi ngoài phạm vi hoặc không đủ chắc:** nói rõ là không trả lời được và vì sao.
 
 Ví dụ câu hỏi:
@@ -17,15 +17,15 @@ Ví dụ câu hỏi:
 |---|---|---|
 | Số liệu | "Doanh số Milo miền Tây tuần này so với cùng kỳ năm trước thế nào?" | Truy vấn, đọc kết quả, vẽ biểu đồ đường theo tuần |
 | Số liệu, hỏi tiếp | "Còn miền Bắc thì sao?" | Giữ chỉ số và thời gian của câu trước, đổi vùng |
-| Giải thích | "Vì sao độ phủ ở Cần Thơ giảm?" | Phân rã theo kênh và SKU, chỉ ra phần giảm lớn nhất |
+| Giải thích | "Vì sao độ phủ ở Đông Nam Bộ giảm?" | Phân rã theo kênh, SKU và NPP, chỉ ra phần giảm lớn nhất (dự kiến: tách nguyên nhân chưa nối vào Ask) |
 | Thông tin công ty | "Tháng này Milo có chương trình khuyến mãi nào?" | Trả lời từ lịch khuyến mãi, ghi tên tài liệu |
-| Báo cáo | "Làm báo cáo tuần cho miền Tây" | Một trang: 4 chỉ số, cảnh báo, 2–3 biểu đồ |
+| Báo cáo | "Làm báo cáo tuần cho Đông Nam Bộ" | Một trang: 4 chỉ số, cảnh báo, 2–3 biểu đồ (dự kiến, chưa làm) |
 | Ngoài phạm vi | "Giá cổ phiếu Nestlé hôm nay bao nhiêu?" | Từ chối: không có trong dữ liệu dự án |
 
 ## 2. Quy tắc
 
 1. **Chỉ dùng thông tin của dự án.** Mỗi câu trả lời phải dựa trên một kết quả truy vấn hoặc một đoạn tài liệu của dự án. Không có thì từ chối, không dùng kiến thức chung của mô hình.
-2. **Hàm tính, mô hình diễn giải.** Mô hình không tự viết SQL tự do. Mô hình chỉ điền tham số có cấu trúc (chỉ số, thời gian, vùng, kênh, SKU, kiểu so sánh), được kiểm tra với từ điển chỉ số, rồi hàm đã kiểm thử dựng truy vấn và tính số.
+2. **Hàm tính, mô hình chỉ điền form.** Mô hình không tự viết SQL tự do và không viết câu trả lời. Mô hình chỉ điền một form có trường cố định (chỉ số, thời gian, vùng, kênh, SKU, kiểu so sánh), mã kiểm lại với từ điển chỉ số, rồi hàm đã kiểm thử `query_metric` tính số. Câu trả lời là mẫu câu trong code, số lấy từ kết quả truy vấn.
 3. **Biểu đồ vẽ từ số đã tính.** Mô hình không vẽ và không bịa số trên biểu đồ.
 4. **Nói ngắn, màn hình đầy đủ.** Giọng nói đọc 1–3 câu với số đã làm tròn. Màn hình hiện số đầy đủ, biểu đồ và nguồn.
 5. **Nhắc lại câu đã hiểu.** Trước câu trả lời, trợ lý hiện (và đọc nhanh) câu hỏi đã nhận dạng, ví dụ "Doanh số, miền Tây, tuần 45 so với tuần 45 năm ngoái". Người dùng thấy ngay nếu nhận dạng sai.
@@ -38,31 +38,33 @@ Ví dụ câu hỏi:
       |
   Nhận dạng giọng nói (STT)  ->  văn bản
       |
-  Mô hình phân loại + điền tham số (tool calling)
+  Mô hình điền form có cấu trúc (structured output, Gemini); mã kiểm lại
       |
    +--------------------+----------------------+-----------------+
    | Hỏi số liệu        | Hỏi thông tin công ty | Ngoài phạm vi   |
-   | kiểm tham số với   | đọc tài liệu dự án    | từ chối có lý do|
+   | kiểm tham số với   | tìm bằng BM25         | từ chối có lý do|
    | từ điển chỉ số     | trích tên tài liệu    |                 |
    | hàm dựng truy vấn  |                       |                 |
    | DuckDB tính số     |                       |                 |
    | luật chọn biểu đồ  |                       |                 |
    +--------------------+----------------------+-----------------+
       |
-  Mô hình viết câu trả lời từ số và đoạn tài liệu
+  Mã dựng câu trả lời từ mẫu câu, số lấy từ kết quả truy vấn (không qua mô hình)
       |
   Màn hình: câu trả lời + bảng + biểu đồ + nguồn
   Loa: bản ngắn đọc bằng TTS
 ```
 
-Mô hình có bốn công cụ (tool):
+Mô hình không gọi công cụ. Mô hình chỉ điền form (`app/ask/understand.py`, qua `app/share/llm.py`); từ form, mã chọn đường đi và gọi các hàm sau:
 
-| Công cụ | Đầu vào | Đầu ra |
-|---|---|---|
-| `query_metric` | chỉ số, khoảng thời gian, bộ lọc (vùng, kênh, SKU), chiều nhóm, kiểu so sánh | Bảng số |
-| `explain_change` | chỉ số, khoảng thời gian, bộ lọc | Phân rã theo vùng, kênh, SKU: phần nào đóng góp nhiều nhất |
-| `search_docs` | câu hỏi | Đoạn tài liệu kèm tên file |
-| `make_report` | vùng, khoảng thời gian | Danh sách truy vấn và biểu đồ cho một trang báo cáo |
+| Hàm | Đầu vào | Đầu ra | Trạng thái |
+|---|---|---|---|
+| `query_metric` | chỉ số, khoảng thời gian, bộ lọc (vùng, kênh, SKU), chiều nhóm, kiểu so sánh | Bảng số | Có |
+| `explain_change` | chỉ số, khoảng thời gian, bộ lọc | Phân rã theo vùng, kênh, SKU: phần nào đóng góp nhiều nhất | Lõi tách nguyên nhân có ở `app/watch/cause.py`; chưa nối vào Ask (dự kiến) |
+| Tìm tài liệu (`app/ask/docs.py`, `doc_answer.py`) | câu hỏi | Đoạn tài liệu trích nguyên văn, kèm tên file; tìm bằng BM25, không qua mô hình | Có |
+| `make_report` | vùng, khoảng thời gian | Danh sách truy vấn và biểu đồ cho một trang báo cáo | Dự kiến, chưa làm |
+
+Khi mô hình lỗi (không có key, hết hạn mức, mạng) thì Ask từ chối với lý do `service_unavailable`.
 
 Luật chọn biểu đồ (viết bằng code, không để mô hình chọn):
 
@@ -84,7 +86,7 @@ Chọn thứ dựng nhanh nhất. Mỗi dịch vụ ngoài nằm trong một fil
 | Mô hình ngôn ngữ | Gemini | Azure OpenAI |
 | Nhận dạng giọng nói | Gemini nhận file âm thanh gửi qua API, chép lại thành văn bản | Azure AI Speech (STT) |
 | Đọc thành tiếng | `edge-tts`, giọng vi-VN-HoaiMyNeural | Azure AI Speech (TTS) |
-| Tài liệu công ty | Ít file, đưa thẳng vào prompt | Tìm kiếm tài liệu (Azure AI Search) khi tài liệu nhiều |
+| Tài liệu công ty | Cắt theo tiêu đề, xếp hạng bằng BM25 (`app/ask/docs.py`), không qua mô hình | Tìm kiếm tài liệu (Azure AI Search) khi tài liệu nhiều |
 
 Ghi chú:
 
@@ -94,15 +96,15 @@ Ghi chú:
 
 ## 5. Dữ liệu demo
 
-Đặc tả đầy đủ ở [dac-ta-du-lieu-demo.md](dac-ta-du-lieu-demo.md): 2 năm dữ liệu tự tạo (doanh số theo ngày, độ phủ theo tuần, tỷ lệ hộ mua và thị phần theo tháng), 6 bất thường cài sẵn có file đáp án, và 4 tài liệu công ty giả lập. Dữ liệu sinh bằng script, không lấy bộ FMCG của datastorm vì giấy phép bộ đó chưa rõ.
+Đặc tả hiện hành ở [dac-ta-ban-tin-sang.md](../../scripts/dac-ta-ban-tin-sang.md) mục 2 (bộ cũ A1–A6 ở [dac-ta-du-lieu-demo.md](dac-ta-du-lieu-demo.md) đã bỏ): 2 năm 10 tháng dữ liệu tự tạo (01/01/2024 đến 15/11/2026: doanh số theo ngày, sell-in và tồn kho NPP, thị phần và tỷ lệ hộ mua theo tháng), 18 sự cố kinh doanh và 5 vấn đề dữ liệu Q1–Q5 với file đáp án `data/answer_key/incidents.csv`, và các tài liệu công ty giả lập trong `kb/`. Dữ liệu sinh bằng script, không lấy bộ FMCG của datastorm vì giấy phép bộ đó chưa rõ.
 
 ## 6. Kịch bản demo khoảng 3 phút
 
-1. Mở app: bản tin sáng hiện 2 cảnh báo, trợ lý đọc tóm tắt.
-2. Nói: "Vì sao độ phủ miền Tây giảm?" → biểu đồ thác nước, chỉ ra hộp 180ml và một nhà phân phối.
+1. Mở app (ngày chạy 16/11/2026): bản tin sáng hiện tối đa 3 sự cố (I16, I17, I18) và một dòng lỗi dữ liệu (NPP-HCMC-01 thiếu 14–15/11), trợ lý đọc tóm tắt.
+2. Nói: "Vì sao độ phủ Đông Nam Bộ giảm?" → biểu đồ thác nước, chỉ ra hộp 180ml và NPP-Southeast-01 (I17, hết hàng từ 06/11).
 3. Nói: "So với cùng kỳ năm ngoái thì sao?" → biểu đồ đường, hỏi tiếp không cần nhắc lại vùng.
-4. Nói: "Tháng này có khuyến mãi gì ở miền Tây?" → trả lời từ lịch khuyến mãi, có tên tài liệu.
-5. Nói: "Làm báo cáo tuần cho miền Tây" → một trang báo cáo.
+4. Nói: "Tháng này có khuyến mãi gì ở Đông Nam Bộ?" → trả lời từ lịch khuyến mãi, có tên tài liệu.
+5. Nói: "Làm báo cáo tuần cho Đông Nam Bộ" → một trang báo cáo (dự kiến).
 6. Nói: "Giá cổ phiếu Nestlé hôm nay?" → từ chối, giải thích là ngoài dữ liệu dự án.
 
 ## 7. Cấu trúc code dự kiến
@@ -120,6 +122,6 @@ Nếu không kịp: bỏ `make_report` trước, rồi đến bản đọc thàn
 | Rủi ro | Cách xử lý |
 |---|---|
 | Nhận dạng sai tên SKU, vùng, số | Nhắc lại câu đã hiểu; đưa danh sách tên trong từ điển chỉ số vào prompt nhận dạng |
-| Mô hình bịa số | Mô hình không có đường nào để tự tính: mọi số đi qua `tools.py` |
+| Mô hình bịa số | Mô hình không viết câu trả lời và không tính: mọi số đi qua `tools.py`, câu trả lời là mẫu câu trong code |
 | Mạng chậm khi demo trực tiếp | Quay video dự phòng; bật cache cho TTS các câu trong kịch bản |
 | Demo trễ, không kịp quay video và viết đơn | Demo phải xong 19/11; 20–22/11 dành cho video và đơn |

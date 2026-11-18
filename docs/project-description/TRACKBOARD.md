@@ -1,6 +1,6 @@
 # MILO-2 trackboard
 
-Last updated: 15 Nov 2026, night (Bảo's rows, the decisions and Bảo's plan for Ask; Đức Anh's rows unchanged). Mark a task done by changing `[ ]` to `[x]`.
+Last updated: 18 Nov 2026 (Watch status in Part B and A5, the data set, decisions D9 and D10, B11, C2 and the Ask score; the Owner and Days columns are unchanged). Mark a task done by changing `[ ]` to `[x]`.
 
 Two people: **Bảo** and **Đức Anh**. "milo2" below means Bảo's earlier local folder; everything from it except the transcript and slides is now in this repo. From 15 Nov milo2 is no longer used: all work and tracking happen here. The work list below gives every piece of work an ID (A1, B4, …), where it comes from, an owner and a state. Đức Anh has not yet confirmed the split.
 
@@ -13,8 +13,8 @@ Fixed dates: early submission 16 Nov 23:59 ICT, final deadline 22 Nov 23:59 ICT 
 | — | Questions to Nestlé | Bảo | Sent 13 Nov; waiting for answers |
 | — | Team setup and decisions | Both | Partly decided |
 | A | Shared base | Both | In progress: A2 done, A3 first version by Bảo |
-| B | Morning check | Đức Anh | Not started; Đức Anh writes his own plan |
-| C | Questions | Bảo | In progress: C1, C3, C4 done for the demo; C5 started; C6, C7 next; C2 waits for Đức Anh |
+| B | Morning check | Đức Anh | In progress (18 Nov): B1 done; B4, B5, B7 done for the demo; B2, B3, B6, B10 in progress; B8, B9 not started; B11 changed to a template; the core is in app/watch/, no runner or API yet; Đức Anh has not yet written his own plan |
+| C | Questions | Bảo | In progress: C1, C3, C4 done for the demo; C5 started; C6, C7 next; C2: explain_change exists in app/watch/cause.py but is not wired into Ask yet |
 | D | Voice | Bảo | Not started |
 | E | Proof and proposal | Both | Not started |
 
@@ -39,13 +39,14 @@ Nothing in parts A to E starts without Bảo's go-ahead for Bảo's items.
 - [x] A rise or fall with no comparison named ("sao tụt vậy", "tăng hay giảm") is answered against both the same period last year and the previous period; the answer says when they disagree (Bảo, 15 Nov)
 - [x] Demo language model: Gemini `gemini-3.1-flash-lite` on the AI Studio free tier, synthetic data only; Azure-hosted model by design (Bảo, 15 Nov)
 - [x] Monthly numbers: a question without a month gets the latest published month, says so and offers other months; a change in a % number is said in points (Bảo, 15 Nov)
-- [x] D9 how Ask says no: every refusal gives why not, the closest thing it can show, and where the information might be (from a fixed table, marked "(ví dụ)" in the demo). A cause is named only when one driver explains at least half the change (Bảo, 15 Nov)
+- [x] D9 how Ask says no: every refusal gives why not, the closest thing it can show, and where the information might be (from a fixed table, marked "(ví dụ)" in the demo). A cause is named only when the largest driver explains at least 60% of the change and no driver points the other way (Bảo, 15 Nov; "at least half" changed to 60% on 18 Nov, ADR 0006 accepted 18 Nov)
 - [x] Fixes after the honest score (`tests/eval/fix_plan_holdout.md`): when the time in a question does not match the period Ask chose, it confirms first and never answers; "3 tháng gần đây" means the last 3 complete months, and the answer names them; a new set of 10 fresh questions gives the next honest score (Bảo, 15 Nov)
 - [x] Every change Ask says is worked out from the figures as shown (at least 3 significant digits), so a reader's own sum gives the same number; the exact values stay in the audit log (Bảo, 15 Nov). Asked of Đức Anh in ADR 0007 item 8
+- [x] D10 Alert wording is a template, no model; unclear cause shows factor shares; Ask uses the model only to fill a form (18 Nov)
 - [ ] D7 issue file format: left open; blocks C2, B10, B11
 - [ ] Đức Anh writes his own plan for the morning check, including how flagging works underneath (`README.md` §10, item 4)
 - [ ] Decide where shared code lives until the merge
-- [ ] Decide whether to submit early on 16 Nov
+- [ ] Decide whether to submit early on 16 Nov (date has passed on 18 Nov; confirm and tick)
 - [ ] Choose new names for "Watch" and "Ask"
 - [x] Get collaborator access to the DataPulse repo (write access, 15 Nov)
 - [x] Reduce the Markdown files from 14 to 7 kept up to date, plus frozen sources (13 Nov)
@@ -74,7 +75,7 @@ Nothing in parts A to E starts without Bảo's go-ahead for Bảo's items.
 - [x] Join the WhatsApp group
 - [x] Send the email and post the WhatsApp message (13 Nov)
 - [ ] Find out where on BeyondPilot use-case questions are posted
-- [ ] Read Nestlé's written answers, expected around Sun 15 Nov
+- [ ] Read Nestlé's written answers, expected around Sun 15 Nov (date has passed on 18 Nov; confirm and tick)
 - [ ] Update Parts 1, 2 and 3 of `docs/research/assumptions_register.md` together for each answer
 - [ ] Attend Final Briefing Day (19 or 20 Nov, tentative)
 
@@ -82,13 +83,13 @@ Nothing in parts A to E starts without Bảo's go-ahead for Bảo's items.
 
 Output: `scripts/gendata.py`, `config/gendata.toml` (settings and planted incidents), `data/raw/`, `data/answer_key/`. Schema in `data/README.md`.
 
-- [x] Decide the data shape: 6 regions, 4 channels (TT, MT, eCommerce, OOH), 7 SKUs, 1 Jan 2024 to 12 Nov 2026
-- [x] Daily sales, distribution, rate of sale and price (150,768 rows)
+- [x] Decide the data shape: 6 regions, 4 channels (TT, MT, eCommerce, OOH), 7 SKUs, 1 Jan 2024 to 15 Nov 2026
+- [x] Daily sales, distribution, rate of sale and price (195,125 rows in `sales_daily.csv`, from `data/raw/manifest.json`)
 - [x] Daily sell-in and distributor stock for TT
 - [x] Monthly penetration and share, each with its publication date
 - [x] Tết and school-year seasonality
 - [x] Promotions calendar (109 promotions) and planned price changes
-- [x] Plant incidents: 19, three still open on the last day
+- [x] Plant incidents: 18 business incidents (I01 to I18 without I13, plus S01) and 5 data problems Q1 to Q5, 23 answer-key rows in `data/answer_key/incidents.csv`; four still open on the last day (I16, I17, I18, Q1)
 - [x] Separate answer key for the incidents, plus a list of normal events that must not be flagged
 - [x] Label every file as synthetic
 - [x] Sanity check: generator self-checks pass; Tết, stock-out, late load and share patterns inspected by hand
@@ -107,8 +108,8 @@ Every piece of work is listed once, with the pipeline step or document it comes 
 | A1 | Synthetic data and answer key | `scripts/gendata.py`, `config/gendata.toml`, `data/` | Bảo | — | Done |
 | A2 | Metric list: each number's Vietnamese and English name, other names people use, formula, allowed filters, how often it updates; mapped to the real columns | Ask step "Validate"; F2; DataPulse `tu-dien-chi-so.md`; `docs/research/assumptions_register.md` Part 3 | Bảo | 0.5 | Done: `app/metrics.yaml` (15 metrics), `config/refusals.yaml`, tests; branch `feat/ask-core` |
 | A3 | Loader: reads the data files into one place for both pipelines | Step "Load" in both; F1 | Đức Anh | 0.25 | First version by Bảo for Ask: `app/share/store.py` (load and read; quality checks now live in the same file, see B1); Đức Anh to take over |
-| A4 | Record of every alert and every answer, traceable to source rows | Step "Audit log" in both; F13 | Bảo | 0.25 | In progress: Ask writes one JSON line per question to `logs/` (`app/share/audit.py`), with the queries behind each answer; the gate (A5) can call the same writer |
-| A5 | "Sure enough?" rule: when to send, when to stay silent, when to refuse | Step "Gate" in both; DataPulse `datapulse.md` §3 | Đức Anh | 0.5 | Not started |
+| A4 | Record of every alert and every answer, traceable to source rows | Step "Audit log" in both; F13 | Bảo | 0.25 | In progress: Ask writes one JSON line per question to `logs/` (`app/share/audit.py`), with the queries behind each answer; Watch writes its alerts, weak signals and brief through the same writer (`app/watch/brief.py`) |
+| A5 | "Sure enough?" rule: when to send, when to stay silent, when to refuse | Step "Gate" in both; DataPulse `datapulse.md` §3 | Đức Anh | 0.5 | In progress (18 Nov): `app/gate.py` has the gate (λ = 2, at least 2 of the 3 baselines agree) and `promo_overlaps` and `promo_expected`, used by Watch (`app/watch/baseline.py`, `app/watch/brief.py`); Watch writes the audit log (alert, weak_signal and brief records, `app/watch/brief.py` through `app/share/audit.py`); `gate.py` only decides |
 
 ### Part B — Morning check (the first pipeline)
 
@@ -116,24 +117,24 @@ The rows below are what the morning check has to deliver, taken from the agreed 
 
 | ID | Work | Comes from | Owner | Days | State |
 |---|---|---|---|---|---|
-| B1 | Quality check: missing days, days loaded twice, impossible values, unknown codes; on failure exclude the faulty source and report it in one line; clean sources keep running | Step "Quality check"; F1 | Đức Anh | 0.5 | Done: `check_quality` and `quality_gate` in `app/share/store.py`, tests in `tests/test_quality.py`. Policy is to exclude the faulty source and report it in one line while clean sources keep running; this follows `scripts/dac-ta-ban-tin-sang.md`. Not wired to a runner yet (no Watch runner exists). I04 late load cannot be detected from rows; Q3 unit mix-up is caught by the unit-price rule (price over 5x the median) |
-| B2 | Day-by-day runner that sees only the past, and the normal level for each series: weekday, Tết by lunar date, school calendar, recorded promotions, price changes | Step "Compare"; F3 | Đức Anh | 1 | Not started |
-| B3 | Scoring against the answer key, built before the flagging rules | Answer key (`data/answer_key/`) | Đức Anh | 0.5 | Not started |
-| B4 | Flagging unusual moves: one-day, several-day, slow drift | Step "Flag"; F3 | Đức Anh | 1 | Not started |
-| B5 | Cause split: fewer shops buying, less sold per shop, or price; then by region, channel, product | Step "Explain"; F4 | Đức Anh | 0.5 | Not started |
-| B6 | Merge related alerts into one issue, rank by money at stake, write the daily issue file | Step "Morning brief" | Đức Anh | 0.5 | Not started |
-| B7 | Suggested next step for each kind of cause, from a fixed table | Step "Morning brief"; F5; DataPulse `tu-dien-chi-so.md` §4 | Đức Anh | 0.25 | Not started |
+| B1 | Quality check: missing days, days loaded twice, impossible values, unknown codes; on failure exclude the faulty source and report it in one line; clean sources keep running | Step "Quality check"; F1 | Đức Anh | 0.5 | Done: `check_quality` and `quality_gate` in `app/share/store.py`, tests in `tests/test_quality.py`. Each fault is read around by kind and reported in one line (agreed 17 Nov, docstring of `app/share/store.py`): a day loaded twice keeps one copy; an unknown code keeps its rows in totals and leaves them out only of a read by that code; an impossible value or units written as cartons spoil only their own columns; a faulty distributor goes out of the whole read; a faulty region or channel loses its bad days. Used by `build_brief` (`app/watch/brief.py`); no runner or API yet. I04 late load cannot be detected from rows; Q3 unit mix-up is caught by the unit-price rule (price over 5x the median) |
+| B2 | Day-by-day runner that sees only the past, and the normal level for each series: weekday, Tết by lunar date, school calendar, recorded promotions, price changes | Step "Compare"; F3 | Đức Anh | 1 | In progress (18 Nov): `app/watch/baseline.py` has the three baselines (yoy Tết to Tết, l4w, seasonal), Tết weeks left out of history, weeks with a promotion kept out of history, and the net price watched as its own series (`app/watch/brief.py`). Missing: the school calendar (nothing in `app/watch/`) and a day-by-day runner; `build_brief` takes the last full week before the run date. `min_pct`, `k_sigma` and `sigma_weeks` in `config/demo.toml` are placeholders until Đức Anh confirms |
+| B3 | Scoring against the answer key, built before the flagging rules | Answer key (`data/answer_key/`) | Đức Anh | 0.5 | In progress (18 Nov): `tests/test_watch.py` checks that I16, I17 and I18 are found in the brief for the week 9 to 15 Nov, at most 3 incidents, no incident in the Tết 2026 week, and that the missing NPP-HCMC-01 data is reported as data, not as a drop; no separate scorecard script yet |
+| B4 | Flagging unusual moves: one-day, several-day, slow drift | Step "Flag"; F3 | Đức Anh | 1 | Done for the demo: weekly comparison against the three baselines with the threshold max(min_pct, k_sigma × sigma) (`app/watch/baseline.py`) and the 2-of-3 gate (`app/gate.py`); no one-day or slow-drift detection yet |
+| B5 | Cause split: fewer shops buying, less sold per shop, or price; then by region, channel, product | Step "Explain"; F4 | Đức Anh | 0.5 | Done for the demo (core): `explain_change` in `app/watch/cause.py` splits a change into outlets buying, units per buying outlet and net price; the cause is clear when the largest share is at least 60% and no share is negative (ADR 0006 accepted 18 Nov); no split by region, channel, product or NPP yet (`by` is not used) |
+| B6 | Merge related alerts into one issue, rank by money at stake, write the daily issue file | Step "Morning brief" | Đức Anh | 0.5 | In progress (18 Nov): `build_brief` (`app/watch/brief.py`) merges flagged series of one region, channel, metric, direction and start week into one incident, ranks by `gap_vnd`, keeps at most 3 and says "đang mở từ tuần X" (looks back at most 12 weeks); no issue file is written (D7 still open); money at stake is one week's gap, not multiplied by days open |
+| B7 | Suggested next step for each kind of cause, from a fixed table | Step "Morning brief"; F5; DataPulse `tu-dien-chi-so.md` §4 | Đức Anh | 0.25 | Done for the demo: the table `_ACTIONS` in `app/watch/cause.py` (from `tu-dien-chi-so.md` §4), used by `app/watch/brief.py`; when the cause is not clear no suggested step is printed. The step for fewer buying outlets now names the distributor with the largest move in buying outlets (TT, `_npp_behind`), or says "tại đầu mối kênh" when the rows name none (MT, eCommerce, OOH; the 16 Nov brief does so for Hanoi MT); fixed 18 Nov. The 16 Nov brief prints no distributor code yet: the Southeast TT incident (I17) is held back by the cause rule (units per buying outlet −0,5%), so it carries no step; `_npp_behind` itself returns NPP-Southeast-01 for it, as in the answer key (`tests/test_watch.py`) |
 | B8 | Monthly share and penetration handled apart from daily numbers, always shown "as of" their period | Slow numbers are monthly (`CLAUDE.md`, facts) | Đức Anh | 0.25 | Not started |
 | B9 | Early warning when distributor stock is running out (the SC-3 part) | `data/README.md` fit check; `README.md` §8 | Đức Anh | 0.5 | Not started |
-| B10 | Brief on screen: at most three issues, each with cause, evidence, suggested step | Step "Morning brief"; F6 | Đức Anh | 0.75 | Not started |
-| B11 | Wording of alerts by the language model, and a check that every figure in the text matches the computed one; Vietnamese and English | milo2 Phase 4; rule "numbers from code, words from the model" | Đức Anh | 1 | Not started |
+| B10 | Brief on screen: at most three issues, each with cause, evidence, suggested step | Step "Morning brief"; F6 | Đức Anh | 0.75 | In progress (18 Nov): `build_brief` returns the brief text (`Brief.text`, `app/watch/brief.py`) with at most 3 incidents, each with cause and suggested step (or the shares of the three factors when the cause is not clear), data-problem lines, a source line ("Nguồn: Doanh số đến 15/11") with a "dữ liệu chưa cập nhật" warning when the data is stale (no "no incident" claim then), a line counting the weak signals with the first 3 log codes, and moves matched to a promotion; the text shows no evidence list; no screen, runner or API (the interface is not chosen, `demo-tro-ly-giong-noi.md`) |
+| B11 | Wording of alerts by the language model, and a check that every figure in the text matches the computed one; Vietnamese and English | milo2 Phase 4; rule "numbers from code, words from the model" | Đức Anh | 1 | Changed 18 Nov: alert wording is a fill-in-the-numbers template, no language model (`scripts/dac-ta-ban-tin-sang.md` section 3.8; `app/watch/brief.py`); the brief comes out in Vietnamese or English, chosen by the `lang` argument of `build_brief` or `[language] default` in the config (the same source as Ask), default `vi`; the text is still a template, no model (18 Nov: this reverses the earlier "Vietnamese only" decision, at the project user's request; Đức Anh and Bảo to confirm); when the cause is not clear the sentence shows the share of each factor. Ask uses the model only to fill a form |
 
 ### Part C — Questions (the second pipeline)
 
 | ID | Work | Comes from | Owner | Days | State |
 |---|---|---|---|---|---|
 | C1 | Number lookup: one tested function that answers "this number, this period, these filters, compared with what" | Step "Run tool"; F7 | Bảo | 1 | Done: `query_metric` (`app/share/tools.py`) for all 15 metrics: sums, ratios, levels read on the last day, numeric distribution, monthly panel and share (worked out again from values, latest published month by default); `to_answer` (`app/ask/answer.py`) gives the contract's Answer shape with a template sentence; 129 tests |
-| C2 | "Why did it change?": calls the cause split from B5 for any region, channel or product | Step "Run tool"; F4 | Bảo | 0.5 | One shared cause split for Watch and Ask proposed in ADR 0006; waiting for Đức Anh |
+| C2 | "Why did it change?": calls the cause split from B5 for any region, channel or product | Step "Run tool"; F4 | Bảo | 0.5 | In progress (18 Nov): `explain_change` and `CauseSplit` exist in `app/watch/cause.py` (ADR 0006 accepted 18 Nov); it works on totals given by the caller, with no split by region, channel or product. Not wired into Ask: `_why_note` in `app/ask/assistant.py` still returns a stand-in sentence. Wiring into Ask still open |
 | C3 | Understanding the question: the model picks a tool and fills in a form; follow-up questions keep the earlier context | Step "Understand"; F7 | Bảo | 0.75 | Done for the demo: the model (`gemini-3.1-flash-lite`, free tier, synthetic data only) fills a form whose fields are fixed lists from `metrics.yaml` (`app/ask/understand.py`, `app/share/llm.py`); follow-ups merge with the previous turn (`app/ask/assistant.py`). Score on the 32 test questions: 32 of 32 after fixes made by looking at them (`tests/eval/results/`); a fresh set of 10 is next for an honest score |
 | C4 | Refusals with a reason: outside the project's data, unknown metric or filter, weak evidence | Steps "Refuse"; F12 | Bảo | 0.25 | Done for the demo: refusals in three parts from `config/refusals.yaml` (new kind `not_measured`), questions back with `clarify` (ADR 0007 item 7), the closest question offered first, `service_unavailable` when the model is down |
 | C5 | Chart rules written in code: line over time, bars by category, waterfall for causes, one big number | Step "Answer"; F8 | Bảo | 0.5 | In progress: all four types (`number`, `bar_h`, `line`, `waterfall`) exist in `app/share/charts.py`; Watch does not call them yet |
@@ -152,11 +153,11 @@ Agreed with Bảo, 15 Nov. One step at a time; each step is explained, then done
 | 2 | Number lookup | C1 | Done: `query_metric` for all 15 metrics, `to_answer` |
 | 3 | About 30 test questions, written before the harness | — | Done: 32 in `tests/eval/ask_questions.yaml`, each with `expected` |
 | 4 | Harness: the model fills a form, code checks it, runs the lookup, answers, asks back or refuses; audit log | C3, C4, A4 | Done for the demo: `app/ask/assistant.py`, `app/ask/understand.py`, `app/share/llm.py`, `app/share/audit.py` |
-| 5 | Score and fix | — | 32 of 32 on the first set after fixes (flattering). Honest score on 10 fresh questions: **5 of 10** (15 Nov, `tests/eval/results/holdout-20261115-1952.md`); 2 of the 5 misses showed a wrong number. Fixes in `tests/eval/fix_plan_holdout.md`: 1 (time check), 2 (named dates), 3 (no guessing), 4 (keep the turn), 5 (several values named) 5b (wording of rows) all 10 done 15 Nov, plus 5b (wording of rows) and 5c (changes from the figures as shown). Next: 10 more fresh questions for a new honest score (D-c) |
+| 5 | Score and fix | — | 32 of 32 on the first set after fixes (flattering). Honest score on 10 fresh questions: **5 of 10** (15 Nov, `tests/eval/results/holdout-20261115-1952.md`); 2 of the 5 misses showed a wrong number. Fixes in `tests/eval/fix_plan_holdout.md`: 1 (time check), 2 (named dates), 3 (no guessing), 4 (keep the turn), 5 (several values named) 5b (wording of rows) all 10 done 15 Nov, plus 5b (wording of rows) and 5c (changes from the figures as shown). Next: 10 more fresh questions for a new honest score (D-c). Latest score: **17 of 20** on `tests/eval/holdout_questions.yaml` (16 Nov 21:10, `tests/eval/results/holdout-20261116-211041.md`); its 3 misses (h05, h06, h11) are harness gaps that showed a wrong number |
 | 6 | Voice trial | D1, D2 | Not started |
 | 7 | Company documents | C7 | In progress: search and quoting built 16 Nov; fresh questions and a score next |
 
-Also needed for the demo, after step 5: the chat screen (C6) and the chart rules still missing (C5). C2 ("why" split) waits for Đức Anh's answer on ADR 0006; until then Ask shows the numbers and says the split is not built yet.
+Also needed for the demo, after step 5: the chat screen (C6) and the chart rules still missing (C5). C2 ("why" split): `explain_change` exists in `app/watch/cause.py` (ADR 0006 accepted 18 Nov) but is not wired into Ask; wiring into Ask still open. Until then Ask shows the numbers and says the split is not in this version.
 
 ### Part D — Voice
 

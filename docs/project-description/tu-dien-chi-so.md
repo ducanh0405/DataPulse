@@ -126,9 +126,12 @@ Luật nháp: gắn cờ khi ít nhất 2 trong 3 mức nền cùng cho thấy c
 
 | Nguyên nhân phát hiện được | Việc gợi ý | Gửi ai |
 |---|---|---|
-| Số điểm bán giảm ở một NPP | Kiểm tra tồn kho và giao hàng của NPP đó | RSM/ASM vùng |
+| Số điểm bán giảm ở một NPP | Kiểm tra tồn kho và giao hàng của NPP-XXX-NN (mã NPP đóng góp lớn nhất) | RSM/ASM vùng |
+| Số điểm bán giảm ở kênh không có NPP (đề xuất, chờ duyệt) | Kiểm tra tồn kho và giao hàng tại đầu mối kênh | RSM/ASM vùng |
 | Sản lượng mỗi điểm bán giảm, số điểm bán giữ nguyên | Kiểm tra khuyến mãi đối thủ, giá bán tại điểm bán | ASM, brand team |
 | Giá thuần đổi | Kiểm tra giá niêm yết, mức chiết khấu và khuyến mãi đang chạy | ASM, brand team |
 | Thị phần giảm ở kênh MT | Rà chương trình trưng bày và khuyến mãi tại chuỗi | CDT, brand team |
 | Tỷ lệ hộ mua giảm | Rà truyền thông và chương trình dùng thử | Brand team |
 | Tăng đột biến khớp lịch khuyến mãi | Không cảnh báo; ghi là đúng kỳ vọng | Không gửi |
+
+Bản tiếng Việt trong bảng là bản chuẩn. Bản tiếng Anh của các việc gợi ý trong bản tin (số điểm bán, sản lượng mỗi điểm bán, giá thuần) nằm trong `app/watch/cause.py` (`_actions`).

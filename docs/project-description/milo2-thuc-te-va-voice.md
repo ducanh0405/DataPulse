@@ -80,7 +80,7 @@ Nếu đúng như vậy thì "phát hiện ngay trong ngày" chỉ áp dụng đ
 
 - **Hỏi rảnh tay.** Đang ở điểm bán hoặc dừng xe, hỏi: "Milo vùng Mekong tuần này so với mức nền thế nào?" Nghe câu trả lời ngắn kèm nguồn.
 - **Bản tin sáng bằng giọng nói.** Khoảng 60 giây: chỉ số nào lệch trong vùng mình, lý do chính, việc nên làm. Nghe trước khi ra thị trường.
-- **Ghi chú giọng nói về lý do.** Khi một cảnh báo về vùng mình, người bán hàng nói một câu: "đối thủ đang tặng kèm ly ở chợ Long Xuyên" hoặc "NPP Cần Thơ hết hàng hộp 180ml từ thứ Hai". Ghi chú này gắn vào cảnh báo như bằng chứng định tính, có ghi rõ là ý kiến người dùng, không phải số liệu. Dữ liệu một mình không giải thích được những lý do kiểu này.
+- **Ghi chú giọng nói về lý do.** Khi một cảnh báo về vùng mình, người bán hàng nói một câu: "đối thủ đang tặng kèm ly ở chợ Long Xuyên" hoặc "NPP Đông Nam Bộ hết hàng hộp 180ml từ 06/11". Ghi chú này gắn vào cảnh báo như bằng chứng định tính, có ghi rõ là ý kiến người dùng, không phải số liệu. Dữ liệu một mình không giải thích được những lý do kiểu này.
 
 ### 3.2 Người dùng phụ: team nhãn hàng ở văn phòng
 

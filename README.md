@@ -4,7 +4,7 @@ A daily, reliable view of brand performance that flags unusual moves, explains t
 
 DataPulse is our answer to **MILO-2 – AI Brand Performance Command Center** in the Nestlé Vietnam AI Reinvention programme (application deadline 22/11/2026).
 
-> **Status:** The core is Python. Ask mode (sales and company-document questions, Vietnamese and English), the shared code and the data quality check are built and tested; Watch mode, the API and speech are not built yet. The user interface technology is not chosen.
+> **Status:** The core is Python. Ask mode (sales and company-document questions, Vietnamese and English), the shared code and the data quality check are built and tested; the Watch core (baselines, cause split and the morning brief as text) is built and tested, but there is no runner or alert delivery yet; the API and speech are not built. The user interface technology is not chosen.
 
 Contributing: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -14,7 +14,7 @@ The Milo brand team (office) and the commercial team (RSM/ASM, in the field) gat
 
 ## How it works
 
-- **Watch mode (planned, not built yet):** every morning, check data quality, compare each metric with independent baselines (same period last year by lunar Tết, last four weeks, seasonality), flag a move only when at least two baselines agree, explain it, and send a short brief.
+- **Watch mode (core built, no runner or API yet):** every morning, check data quality, compare each metric with independent baselines (same period last year by lunar Tết, last four weeks, seasonality), flag a move only when at least two baselines agree, explain it, and send a short brief.
 - **Ask mode:** ask in Vietnamese or English by text; voice is planned. The assistant runs the query, answers briefly, and shows the numbers, a chart and the source.
 
 Rules: functions calculate and the model explains; speak only when sure; exclude and report a faulty source, keep clean ones running; log every answer; answer only from project data and documents.
@@ -52,7 +52,7 @@ uv run ruff format .
 
 ```
 .github/workflows/        CI on push and pull request: ruff check, ruff format --check, pytest
-app/                      Python core: share/ (shared code), ask/ (Ask mode), watch/ (not built yet), metrics.yaml; module plan in app/README.md
+app/                      Python core: share/ (shared code), ask/ (Ask mode), watch/ (core built, no runner or API yet), metrics.yaml; module plan in app/README.md
 config/                   settings and word lists: demo.toml, gendata.toml, language.yaml, refusals.yaml
 dashboard/                user interface; no code yet, only wireframes_EN/ and wireframes_VI/ (8 images each), technology not chosen
 data/                     raw/ answer_key/ interim/ processed/ layers; files not committed
