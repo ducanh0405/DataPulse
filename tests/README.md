@@ -11,6 +11,7 @@ Automated checks. Run them with `uv run pytest`.
 | `test_periods.py` | Period words and comparison periods | Exists |
 | `test_store.py` | Loading and reading the data | Exists |
 | `test_tools.py` | `query_metric` returns the right numbers, checked against plain sums of the CSV | Exists |
+| `test_voice.py` | Voice: the spoken text is short and speakable and adds no number; silence, clicks and flat tones never reach the model; the API routes (`/ask`, `/speech/transcribe`, `/speech/{log_id}`) with fakes; live round trips through edge-tts and the model only with `DATAPULSE_LIVE_VOICE=1` | Exists |
 | `test_answer.py` | `to_answer`: the Answer shape, number formatting, and that every figure is the lookup's | Exists |
 | `test_quality.py` | Data quality check (B1): small fixtures for missing days, days loaded twice, impossible values and unknown codes; `quality_gate` names only the faulty series and days, one sentence each, and changes no data; `aggregate` reads around each problem as agreed (one copy of a day loaded twice, only the spoiled column); the planted incidents in `data/raw` are found (skipped when `data/raw` is absent) | Exists |
 | `test_watch.py` | The morning brief on the real data: the incidents I16, I17 and I18 open in the week 09-15/11/2026 are found; the missing days of NPP-HCMC-01 (Q1) are reported as data, not as a drop; at most three incidents; the Tết week of 2026 gives none (skipped when `data/raw` or `data/answer_key` is absent) | Exists |

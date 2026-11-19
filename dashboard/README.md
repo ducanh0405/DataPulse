@@ -1,6 +1,8 @@
 # dashboard/
 
-The user interface. No code yet: the technology is not chosen (web, Flutter or Rust). Whatever is chosen will call the API in [`../app/`](../app/README.md) and hold no calculation logic.
+The user interface. The technology for the full dashboard is not chosen (web, Flutter or Rust). Whatever is chosen will call the API in [`../app/`](../app/README.md) and hold no calculation logic.
+
+`voice/` (19/11/2026) is a plain HTML page for asking by voice (ADR 0005's approach, for voice only): hold to talk, see what was heard and understood, hear the answer. Served by the API at `/voice/`; run `uv run uvicorn app.api:create_app --factory` and open http://localhost:8000/.
 
 ## wireframes_EN/ and wireframes_VI/
 

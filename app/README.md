@@ -1,6 +1,6 @@
 # app/
 
-The Python core of DataPulse: it loads data, calculates every number, runs the two modes and serves the results over an API. Code lives in `share/`, `ask/` and `watch/`, plus `gate.py`. The Watch core is built (baselines, cause split and the morning brief as text), but nothing runs it yet: there is no command-line runner. `schemas.py`, `api.py` and `speech.py` do not exist yet.
+The Python core of DataPulse: it loads data, calculates every number, runs the two modes and serves the results over an API. Code lives in `share/`, `ask/` and `watch/`, plus `gate.py`. The Watch core is built (baselines, cause split and the morning brief as text), but nothing runs it yet: there is no command-line runner. `api.py` serves Ask and speech only (voice, 19/11/2026); the brief and alert routes are not added yet. `schemas.py` does not exist yet.
 
 ## How a request flows
 
@@ -41,10 +41,10 @@ Each module needs only the ones listed before it, so they are built and tested i
 | 7 | `watch/` | Baselines (`baseline.py`), cause split with the cause-to-action lookup (`cause.py`), morning brief (`brief.py`); no runner or API yet | 5, 6 | F3, F5, F6 |
 | 8 | `share/charts.py` | Pick the chart type by rule and return a chart description | 5 | F8 |
 | 9 | `schemas.py` | Shapes of every API response; the contract in code (not yet) | | |
-| 10 | `api.py` | HTTP endpoints for the brief, questions and speech (not yet) | 7, 8, 9 | |
+| 10 | `api.py` | HTTP endpoints: Ask and speech built (19/11/2026); the brief, alert, status and log routes are Đức Anh's to add | 7, 8, 9 | |
 | 11 | `share/llm.py` | Language model calls | 1 | |
 | 12 | `ask/` | Ask loop: `assistant.py`, `understand.py`, `language.py`, `answer.py`, `docs.py`, `doc_answer.py`; the model fills a form, which is checked against `metrics.yaml` (see [`ask/README.md`](ask/README.md)) | 5, 6, 11 | F7, F9, F12 |
-| 13 | `speech.py` | Speech to text and text to speech (not yet) | 1 | F10 |
+| 13 | `share/speech.py`, `share/spoken.py` | Speech to text (the model, after a check that the recording holds speech) and text to speech (edge-tts for the demo); the short spoken version of an answer | 1 | F10 |
 
 Layout: `share/` is code both modes use ([`share/README.md`](share/README.md)), `ask/` is the Ask mode, `watch/` is the Watch mode (`baseline.py`, `cause.py`, `brief.py`), `metrics.yaml` stays here.
 

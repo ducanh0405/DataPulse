@@ -70,7 +70,7 @@
     "name": "dinh-nghia-chi-so.md"
    }
   ],
-  "speech_text": "Theo tài liệu \"Định nghĩa chỉ số\", mục \"Sản lượng mỗi lượt điểm bán\" (tài liệu giả lập):\nSản lượng chia cho lượt điểm bán có mua hàng (GIẢ ĐỊNH). Cho biết mỗi lần một điểm bán mua thì mua bao nhiêu, để tách thay đổi do có thêm hoặc mất điểm bán với thay đổi do sức mua.\nXem thêm: mục \"Tỷ lệ điểm bán có hàng\".",
+  "speech_text": "Theo tài liệu Định nghĩa chỉ số, mục Sản lượng mỗi lượt điểm bán (tài liệu giả lập): Sản lượng chia cho lượt điểm bán có mua hàng (GIẢ ĐỊNH). Cho biết mỗi lần một điểm bán mua thì mua bao nhiêu, để tách thay đổi do có thêm hoặc mất điểm bán với thay đổi do sức mua.",
   "status": "answered",
   "suggestions": [],
   "table": null,
@@ -128,7 +128,7 @@
     "name": "dinh-nghia-chi-so.md"
    }
   ],
-  "speech_text": "Theo tài liệu \"Định nghĩa chỉ số\", mục \"Quy ước chung\" (tài liệu giả lập):\n- Tuần tính từ thứ Hai đến Chủ nhật. \"Tuần này\" là tuần hiện tại đến ngày mới nhất có số liệu, so với cùng các ngày của tuần được so (GIẢ ĐỊNH).\n- Một kỳ chưa hết luôn được so với cùng số ngày của kỳ được so, không so với cả kỳ.\n- \"Cùng kỳ năm trước\" lùi 364 ngày cho cùng thứ trong tuần; tuần có Tết so với tuần có Tết năm trước theo lịch âm.\n- Thay đổi của một số phần trăm được nói bằng điểm phần trăm, tính từ hai số đã làm tròn hiển thị.\n- Vùng: TP.HCM, Đông Nam Bộ, Miền Tây, Miền Trung, Hà Nội, Miền Bắc (ngoài Hà Nội). \"Miền Nam\" gồm TP.HCM, Đông Nam Bộ, Miền Tây; \"Miền Bắc\" gồm Hà Nội và Miền Bắc (ngoài Hà Nội) (GIẢ ĐỊNH).\n- Kênh: kênh truyền thống (TT), kênh hiện đại (MT), thương mại điện tử (eCommerce), ngoài gia đình (OOH). Kênh ngoài gia đình chỉ bán sữa uống liền.",
+  "speech_text": "Theo tài liệu Định nghĩa chỉ số, mục Quy ước chung (tài liệu giả lập):",
   "status": "answered",
   "suggestions": [],
   "table": null,
@@ -184,7 +184,7 @@
   "lang": "vi",
   "refusal": null,
   "sources": [],
-  "speech_text": "Câu hỏi nhắc tới 09/09/2026, nhưng mình đang hiểu là 10/10/2026. Bạn muốn xem kỳ nào?",
+  "speech_text": "Câu hỏi nhắc tới 9 tháng 9 năm 2026, nhưng mình đang hiểu là 10 tháng 10 năm 2026. Bạn muốn xem kỳ nào?",
   "status": "answered",
   "suggestions": [
    "Sản lượng Thương mại điện tử Milo hộp 180 ml 09/09/2026",
@@ -228,7 +228,7 @@
     "name": "sales_daily"
    }
   ],
-  "speech_text": "Doanh số Miền Tây, Kênh truyền thống, Milo hộp 180 ml, Tuần 45/2026 (02/11–08/11/2026): 7,35 tỷ đồng. Tăng 1,1 phần trăm so với kỳ trước (7,27 tỷ đồng).",
+  "speech_text": "Doanh số Miền Tây, Kênh truyền thống, Milo hộp 180 mi li lít, tuần 45 năm 2026: 7,35 tỷ đồng. Tăng 1,1 phần trăm so với kỳ trước (7,27 tỷ đồng).",
   "status": "answered",
   "suggestions": [
    "Vì sao doanh số Miền Tây, Kênh truyền thống, Milo hộp 180 ml tăng?"
@@ -309,7 +309,7 @@
     "name": "share_monthly"
    }
   ],
-  "speech_text": "Thị phần Milo, Miền Bắc (gồm Hà Nội), Tháng 9/2026: 57,4 phần trăm. Giảm 1,8 điểm phần trăm so với cùng kỳ năm trước (59,2 phần trăm). Kênh hiện đại 61,1 phần trăm, tăng 1,4 điểm phần trăm so với cùng kỳ năm trước (59,7 phần trăm). Kênh truyền thống 55,2 phần trăm, giảm 3,7 điểm phần trăm so với cùng kỳ năm trước (58,9 phần trăm).",
+  "speech_text": "Thị phần Milo, Miền Bắc (gồm Hà Nội), tháng 9 năm 2026: 57,4 phần trăm. Giảm 1,8 điểm phần trăm so với cùng kỳ năm trước (59,2 phần trăm). Kênh hiện đại 61,1 phần trăm, tăng 1,4 điểm phần trăm so với cùng kỳ năm trước (59,7 phần trăm).",
   "status": "answered",
   "suggestions": [],
   "table": {
@@ -384,7 +384,7 @@
     "name": "sales_daily"
    }
   ],
-  "speech_text": "Độ phủ điểm bán TP.HCM, Kênh truyền thống, Milo bột gói 22 g, Tháng 11/2026 (01/11–15/11/2026, 15 ngày), tại ngày 13/11/2026: 19.764 điểm bán. Tăng 0,0 phần trăm so với kỳ trước (19.759 điểm bán). Ngày 14–15/11/2026 thiếu dữ liệu của NPP-HCMC-01 (TP.HCM, Kênh truyền thống), nên số liệu đọc tại ngày 13/11/2026.",
+  "speech_text": "Độ phủ điểm bán Thành phố Hồ Chí Minh, Kênh truyền thống, Milo bột gói 22 gam, tháng 11 năm 2026, tại ngày 13 tháng 11 năm 2026: 19.764 điểm bán. Tăng 0,0 phần trăm so với kỳ trước (19.759 điểm bán). Có ghi chú về dữ liệu trên màn hình.",
   "status": "answered",
   "suggestions": [],
   "table": {
@@ -478,7 +478,7 @@
     "name": "sellin_daily"
    }
   ],
-  "speech_text": "Số ngày tồn kho Miền Trung, 15/11/2026: không gộp được giữa các sản phẩm, nên mình liệt kê từng sản phẩm. Cao nhất là Milo lon 240 ml (8,70 ngày), thấp nhất là Milo hộp 180 ml ít đường (7,90 ngày). So với kỳ trước: giảm ở 7 trong 7 sản phẩm.",
+  "speech_text": "Số ngày tồn kho Miền Trung, 15 tháng 11 năm 2026: không gộp được giữa các sản phẩm, nên mình liệt kê từng sản phẩm. Cao nhất là Milo lon 240 mi li lít (8,70 ngày), thấp nhất là Milo hộp 180 mi li lít ít đường (7,90 ngày). So với kỳ trước: giảm ở 7 trong 7 sản phẩm.",
   "status": "answered",
   "suggestions": [],
   "table": {
@@ -569,7 +569,7 @@
   "lang": "vi",
   "refusal": null,
   "sources": [],
-  "speech_text": "Mình hiểu: sản lượng mỗi lượt điểm bán, Ngoài gia đình, Hà Nội, Milo lon 240 ml. Bạn muốn xem kỳ nào?",
+  "speech_text": "Mình hiểu: sản lượng mỗi lượt điểm bán, Ngoài gia đình, Hà Nội, Milo lon 240 mi li lít. Bạn muốn xem kỳ nào?",
   "status": "answered",
   "suggestions": [
    "Sản lượng mỗi lượt điểm bán Ngoài gia đình Hà Nội Milo lon 240 ml tuần rồi",
@@ -591,7 +591,7 @@
   "lang": "vi",
   "refusal": null,
   "sources": [],
-  "speech_text": "Mình hiểu: sản lượng mỗi lượt điểm bán, Kênh hiện đại, Hà Nội, Milo lon 240 ml, so với cùng kỳ năm trước. Bạn muốn xem kỳ nào?",
+  "speech_text": "Mình hiểu: sản lượng mỗi lượt điểm bán, Kênh hiện đại, Hà Nội, Milo lon 240 mi li lít, so với cùng kỳ năm trước. Bạn muốn xem kỳ nào?",
   "status": "answered",
   "suggestions": [
    "Sản lượng mỗi lượt điểm bán Kênh hiện đại Hà Nội Milo lon 240 ml tuần rồi",
@@ -615,7 +615,7 @@
     "name": "penetration_monthly"
    }
   ],
-  "speech_text": "Tỷ lệ hộ mua, Tháng 9/2026 (12 tuần 09/07–30/09/2026): không gộp được giữa các khu vực khảo sát hộ, nên mình liệt kê từng khu vực khảo sát hộ. Nông thôn 22,2 phần trăm, giảm 0,5 điểm phần trăm so với cùng kỳ năm trước (22,7 phần trăm). Thành thị 4 thành phố 34,3 phần trăm, giảm 2,1 điểm phần trăm so với cùng kỳ năm trước (36,4 phần trăm). Số lần mua mỗi hộ, Tháng 9/2026 (12 tuần 09/07–30/09/2026): không gộp được giữa các khu vực khảo sát hộ, nên mình liệt kê từng khu vực khảo sát hộ. Nông thôn 3,90 lần / hộ mua, bằng cùng kỳ năm trước (3,90 lần / hộ mua). Thành thị 4 thành phố 4,52 lần / hộ mua, giảm 2,6 phần trăm so với cùng kỳ năm trước (4,64 lần / hộ mua).",
+  "speech_text": "Tỷ lệ hộ mua, tháng 9 năm 2026: không gộp được giữa các khu vực khảo sát hộ, nên mình liệt kê từng khu vực khảo sát hộ. Nông thôn 22,2 phần trăm, giảm 0,5 điểm phần trăm so với cùng kỳ năm trước (22,7 phần trăm).",
   "status": "answered",
   "suggestions": [],
   "table": {
@@ -693,7 +693,7 @@
     "name": "sales_daily"
    }
   ],
-  "speech_text": "Doanh số Miền Bắc (gồm Hà Nội), Kênh hiện đại, Milo hộp 180 ml, Tháng 10/2026: 28,67 tỷ đồng. Tăng 1,1 phần trăm so với cùng kỳ năm trước (28,37 tỷ đồng).",
+  "speech_text": "Doanh số Miền Bắc (gồm Hà Nội), Kênh hiện đại, Milo hộp 180 mi li lít, tháng 10 năm 2026: 28,67 tỷ đồng. Tăng 1,1 phần trăm so với cùng kỳ năm trước (28,37 tỷ đồng).",
   "status": "answered",
   "suggestions": [
    "Doanh số Miền Bắc (gồm Hà Nội), Kênh hiện đại, Milo hộp 180 ml theo vùng",
@@ -790,7 +790,7 @@
   "lang": "vi",
   "refusal": null,
   "sources": [],
-  "speech_text": "Mình hiểu: giá bán bình quân, Kênh hiện đại, Milo bột bịch 285 g. Bạn muốn xem kỳ nào?",
+  "speech_text": "Mình hiểu: giá bán bình quân, Kênh hiện đại, Milo bột bịch 285 gam. Bạn muốn xem kỳ nào?",
   "status": "answered",
   "suggestions": [
    "Giá bán bình quân Kênh hiện đại Milo bột bịch 285 g tuần rồi",
@@ -819,7 +819,7 @@
     "name": "sales_daily"
    }
   ],
-  "speech_text": "Doanh số bán vào nhà phân phối Miền Tây, Milo bột lon 400 g, Tháng 10/2026: 9,05 tỷ đồng. Tăng 14,4 phần trăm so với cùng kỳ năm trước (7,91 tỷ đồng). Doanh số Miền Tây, Kênh truyền thống, Milo bột lon 400 g, Tháng 10/2026: 9,67 tỷ đồng. Tăng 9,8 phần trăm so với cùng kỳ năm trước (8,81 tỷ đồng).",
+  "speech_text": "Doanh số bán vào nhà phân phối Miền Tây, Milo bột lon 400 gam, tháng 10 năm 2026: 9,05 tỷ đồng. Tăng 14,4 phần trăm so với cùng kỳ năm trước (7,91 tỷ đồng). Doanh số Miền Tây, Kênh truyền thống, Milo bột lon 400 gam, tháng 10 năm 2026: 9,67 tỷ đồng.",
   "status": "answered",
   "suggestions": [],
   "table": {
@@ -946,7 +946,7 @@
     "name": "dim_region_channel"
    }
   ],
-  "speech_text": "Không có số liệu tỷ lệ điểm bán có hàng Kênh truyền thống, Milo hộp 180 ml ít đường trong 15/11/2026. Cao nhất là Hà Nội (24,3 phần trăm), thấp nhất là Đông Nam Bộ (18,9 phần trăm). So với cùng kỳ năm trước: tăng ở 4, giảm ở 1 trong 5 vùng. Không đưa ra số liệu TP.HCM, Kênh truyền thống của kỳ có ngày 14–15/11/2026, vì thiếu dữ liệu bán ra của NPP-HCMC-01.",
+  "speech_text": "Không có số liệu tỷ lệ điểm bán có hàng Kênh truyền thống, Milo hộp 180 mi li lít ít đường trong 15 tháng 11 năm 2026. Cao nhất là Hà Nội (24,3 phần trăm), thấp nhất là Đông Nam Bộ (18,9 phần trăm). So với cùng kỳ năm trước: tăng ở 4, giảm ở 1 trong 5 vùng. Có ghi chú về dữ liệu trên màn hình.",
   "status": "answered",
   "suggestions": [],
   "table": {
@@ -1066,7 +1066,7 @@
     "name": "penetration_monthly"
    }
   ],
-  "speech_text": "Chi tiêu mỗi hộ mua Thành thị 4 thành phố, Tháng 9/2026 (12 tuần 09/07–30/09/2026): 188.600 đồng / hộ mua. Giảm 1,1 phần trăm so với kỳ trước (190.700 đồng / hộ mua). Số này chỉ có theo 12 tuần, nên Quý 3/2026 được đọc bằng 12 tuần 09/07–30/09/2026, thiếu 01/07–08/07/2026. Quý 2/2026 được so bằng 12 tuần 08/04–30/06/2026.",
+  "speech_text": "Chi tiêu mỗi hộ mua Thành thị 4 thành phố, tháng 9 năm 2026: 188.600 đồng trên hộ mua. Giảm 1,1 phần trăm so với kỳ trước (190.700 đồng trên hộ mua). Số này chỉ có theo 12 tuần, nên quý 3 năm 2026 được đọc bằng 12 tuần 9 tháng 7 đến 30 tháng 9 năm 2026, thiếu 1 đến 8 tháng 7 năm 2026.",
   "status": "answered",
   "suggestions": [],
   "table": {
@@ -1124,7 +1124,7 @@
     "name": "penetration_monthly"
    }
   ],
-  "speech_text": "Chi tiêu mỗi hộ mua Nông thôn, Tháng 9/2026 (12 tuần 09/07–30/09/2026): 127.600 đồng / hộ mua. Tăng 1,1 phần trăm so với kỳ trước (126.200 đồng / hộ mua). Số này chỉ có theo 12 tuần, nên Quý 3/2026 được đọc bằng 12 tuần 09/07–30/09/2026, thiếu 01/07–08/07/2026. Quý 2/2026 được so bằng 12 tuần 08/04–30/06/2026.",
+  "speech_text": "Chi tiêu mỗi hộ mua Nông thôn, tháng 9 năm 2026: 127.600 đồng trên hộ mua. Tăng 1,1 phần trăm so với kỳ trước (126.200 đồng trên hộ mua). Số này chỉ có theo 12 tuần, nên quý 3 năm 2026 được đọc bằng 12 tuần 9 tháng 7 đến 30 tháng 9 năm 2026, thiếu 1 đến 8 tháng 7 năm 2026.",
   "status": "answered",
   "suggestions": [],
   "table": {
@@ -1217,7 +1217,7 @@
     "name": "sales_daily"
    }
   ],
-  "speech_text": "Giá bán bình quân Kênh hiện đại, Tháng 10/2026: không gộp được giữa các sản phẩm, nên mình liệt kê từng sản phẩm. Cao nhất là Milo bột lon 400 g (85.101 đồng / đơn vị), thấp nhất là Milo bột gói 22 g (3.382 đồng / đơn vị). So với cùng kỳ năm trước: tăng ở 4, giảm ở 3 trong 7 sản phẩm.",
+  "speech_text": "Giá bán bình quân Kênh hiện đại, tháng 10 năm 2026: không gộp được giữa các sản phẩm, nên mình liệt kê từng sản phẩm. Cao nhất là Milo bột lon 400 gam (85.101 đồng trên đơn vị), thấp nhất là Milo bột gói 22 gam (3.382 đồng trên đơn vị). So với cùng kỳ năm trước: tăng ở 4, giảm ở 3 trong 7 sản phẩm.",
   "status": "answered",
   "suggestions": [],
   "table": {
@@ -1356,7 +1356,7 @@
     "name": "sales_daily"
    }
   ],
-  "speech_text": "Doanh số Miền Tây, Tuần 46/2026 (09/11–15/11/2026): 34,76 tỷ đồng. Tăng 4,0 phần trăm so với cùng kỳ năm trước (33,43 tỷ đồng).",
+  "speech_text": "Doanh số Miền Tây, tuần 46 năm 2026: 34,76 tỷ đồng. Tăng 4,0 phần trăm so với cùng kỳ năm trước (33,43 tỷ đồng).",
   "status": "answered",
   "suggestions": [
    "Doanh số Miền Tây theo kênh",
@@ -1416,7 +1416,7 @@
     "name": "sales_daily"
    }
   ],
-  "speech_text": "Doanh số Miền Bắc (gồm Hà Nội), Tuần 46/2026 (09/11–15/11/2026): 79,07 tỷ đồng. Giảm 1,4 phần trăm so với cùng kỳ năm trước (80,16 tỷ đồng).",
+  "speech_text": "Doanh số Miền Bắc (gồm Hà Nội), tuần 46 năm 2026: 79,07 tỷ đồng. Giảm 1,4 phần trăm so với cùng kỳ năm trước (80,16 tỷ đồng).",
   "status": "answered",
   "suggestions": [
    "Doanh số Miền Bắc (gồm Hà Nội) theo vùng",
@@ -1477,7 +1477,7 @@
     "name": "sales_daily"
    }
   ],
-  "speech_text": "Sản lượng Kênh hiện đại, Milo hộp 180 ml, Tháng 10/2026: 10.836.539 đơn vị bán lẻ. Giảm 5,2 phần trăm so với kỳ trước (11.432.264 đơn vị bán lẻ).",
+  "speech_text": "Sản lượng Kênh hiện đại, Milo hộp 180 mi li lít, tháng 10 năm 2026: 10.836.539 đơn vị bán lẻ. Giảm 5,2 phần trăm so với kỳ trước (11.432.264 đơn vị bán lẻ).",
   "status": "answered",
   "suggestions": [
    "Sản lượng Kênh hiện đại, Milo hộp 180 ml theo vùng"
@@ -1532,7 +1532,7 @@
    ]
   },
   "sources": [],
-  "speech_text": "Thiếu quá nhiều dữ liệu để đưa ra con số này: phần bị loại vì lỗi dữ liệu chiếm hơn một nửa. Số liệu đã loại NPP-HCMC-01 (TP.HCM, Kênh truyền thống) do thiếu dữ liệu bán ra ngày 14–15/11/2026. Phần bị loại thường chiếm khoảng 60 phần trăm con số này.",
+  "speech_text": "Thiếu quá nhiều dữ liệu để đưa ra con số này: phần bị loại vì lỗi dữ liệu chiếm hơn một nửa. Số liệu đã loại nhà phân phối HCMC 01 (Thành phố Hồ Chí Minh, Kênh truyền thống) do thiếu dữ liệu bán ra ngày 14 đến 15 tháng 11 năm 2026. Phần bị loại thường chiếm khoảng 60 phần trăm con số này.",
   "status": "refused",
   "suggestions": [],
   "table": null,
@@ -1557,7 +1557,7 @@
     "name": "sales_daily"
    }
   ],
-  "speech_text": "Độ phủ điểm bán Miền Trung, Ngoài gia đình, Milo lon 240 ml, Tháng 10/2026, tại ngày 31/10/2026: 496 điểm bán. Tăng 11,2 phần trăm so với cùng kỳ năm trước (446 điểm bán).",
+  "speech_text": "Độ phủ điểm bán Miền Trung, Ngoài gia đình, Milo lon 240 mi li lít, tháng 10 năm 2026, tại ngày 31 tháng 10 năm 2026: 496 điểm bán. Tăng 11,2 phần trăm so với cùng kỳ năm trước (446 điểm bán).",
   "status": "answered",
   "suggestions": [],
   "table": {
@@ -1646,7 +1646,7 @@
     "name": "dim_region_channel"
    }
   ],
-  "speech_text": "Tỷ lệ điểm bán có hàng Hà Nội, Kênh hiện đại, Milo hộp 180 ml ít đường, Tuần 46/2026 (09/11–15/11/2026), tại ngày 15/11/2026: 86,6 phần trăm. Tăng 2,6 điểm phần trăm so với cùng kỳ năm trước (84,0 phần trăm).",
+  "speech_text": "Tỷ lệ điểm bán có hàng Hà Nội, Kênh hiện đại, Milo hộp 180 mi li lít ít đường, tuần 46 năm 2026, tại ngày 15 tháng 11 năm 2026: 86,6 phần trăm. Tăng 2,6 điểm phần trăm so với cùng kỳ năm trước (84,0 phần trăm).",
   "status": "answered",
   "suggestions": [],
   "table": {
@@ -1705,7 +1705,7 @@
     "name": "sales_daily"
    }
   ],
-  "speech_text": "Sản lượng mỗi lượt điểm bán Miền Bắc (ngoài Hà Nội), Kênh truyền thống, Milo bột gói 22 g, Tháng 11/2026 (01/11–15/11/2026, 15 ngày): 60,1 đơn vị / lượt điểm bán. Giảm 2,0 phần trăm so với cùng kỳ năm trước (61,3 đơn vị / lượt điểm bán).",
+  "speech_text": "Sản lượng mỗi lượt điểm bán Miền Bắc (ngoài Hà Nội), Kênh truyền thống, Milo bột gói 22 gam, tháng 11 năm 2026: 60,1 đơn vị trên lượt điểm bán. Giảm 2,0 phần trăm so với cùng kỳ năm trước (61,3 đơn vị trên lượt điểm bán).",
   "status": "answered",
   "suggestions": [],
   "table": {
@@ -1786,7 +1786,7 @@
     "name": "sales_daily"
    }
   ],
-  "speech_text": "Giá bán bình quân Thương mại điện tử, Milo bột bịch 285 g, Năm 2026 (01/01–15/11/2026, 319 ngày): 49.409 đồng / đơn vị. Tăng 3,2 phần trăm so với cùng kỳ năm trước (47.861 đồng / đơn vị). Dữ liệu bán ra của Đông Nam Bộ, Thương mại điện tử ngày 14/07/2026 bị nạp hai lần; chỉ tính một bản.",
+  "speech_text": "Giá bán bình quân Thương mại điện tử, Milo bột bịch 285 gam, Năm 2026: 49.409 đồng trên đơn vị. Tăng 3,2 phần trăm so với cùng kỳ năm trước (47.861 đồng trên đơn vị). Có ghi chú về dữ liệu trên màn hình.",
   "status": "answered",
   "suggestions": [
    "Giá bán bình quân Thương mại điện tử, Milo bột bịch 285 g theo vùng"
@@ -1846,7 +1846,7 @@
     "name": "sellin_daily"
    }
   ],
-  "speech_text": "Doanh số bán vào nhà phân phối Đông Nam Bộ, Tháng 10/2026: 85,66 tỷ đồng. Tăng 11,1 phần trăm so với cùng kỳ năm trước (77,12 tỷ đồng).",
+  "speech_text": "Doanh số bán vào nhà phân phối Đông Nam Bộ, tháng 10 năm 2026: 85,66 tỷ đồng. Tăng 11,1 phần trăm so với cùng kỳ năm trước (77,12 tỷ đồng).",
   "status": "answered",
   "suggestions": [],
   "table": {
@@ -1903,7 +1903,7 @@
     "name": "sales_daily"
    }
   ],
-  "speech_text": "Còn tùy so với kỳ nào: doanh số giảm so với kỳ trước, nhưng tăng so với cùng kỳ năm trước. Doanh số Miền Tây, Tháng 10/2026: 154,00 tỷ đồng. Tăng 7,2 phần trăm so với cùng kỳ năm trước (143,63 tỷ đồng). Giảm 3,3 phần trăm so với kỳ trước (159,26 tỷ đồng). Phần tách nguyên nhân (số điểm bán mua, sức bán, giá) chưa có trong bản này.",
+  "speech_text": "Còn tùy so với kỳ nào: doanh số giảm so với kỳ trước, nhưng tăng so với cùng kỳ năm trước. Doanh số Miền Tây, tháng 10 năm 2026: 154 tỷ đồng. Tăng 7,2 phần trăm so với cùng kỳ năm trước (144 tỷ đồng).",
   "status": "answered",
   "suggestions": [
    "Doanh số Miền Tây theo kênh",
@@ -1969,7 +1969,7 @@
     "name": "sellin_daily"
    }
   ],
-  "speech_text": "Tồn kho nhà phân phối Miền Tây, Milo hộp 110 ml, 15/11/2026: 775.608 đơn vị bán lẻ. Giảm 4,2 phần trăm so với kỳ trước (809.613 đơn vị bán lẻ).",
+  "speech_text": "Tồn kho nhà phân phối Miền Tây, Milo hộp 110 mi li lít, 15 tháng 11 năm 2026: 775.608 đơn vị bán lẻ. Giảm 4,2 phần trăm so với kỳ trước (809.613 đơn vị bán lẻ).",
   "status": "answered",
   "suggestions": [],
   "table": {
@@ -2048,7 +2048,7 @@
     "name": "sellin_daily"
    }
   ],
-  "speech_text": "Số ngày tồn kho Hà Nội, Milo bột lon 400 g, 15/11/2026: 8,08 ngày. Giảm 4,6 phần trăm so với kỳ trước (8,47 ngày).",
+  "speech_text": "Số ngày tồn kho Hà Nội, Milo bột lon 400 gam, 15 tháng 11 năm 2026: 8,08 ngày. Giảm 4,6 phần trăm so với kỳ trước (8,47 ngày).",
   "status": "answered",
   "suggestions": [],
   "table": {
@@ -2106,7 +2106,7 @@
     "name": "share_monthly"
    }
   ],
-  "speech_text": "Thị phần Milo, Miền Nam (TP.HCM, Đông Nam Bộ, Miền Tây), Kênh truyền thống, Sữa uống liền, Tháng 9/2026: 58,1 phần trăm. Giảm 0,5 điểm phần trăm so với kỳ trước (58,6 phần trăm).",
+  "speech_text": "Thị phần Milo, Miền Nam (Thành phố Hồ Chí Minh, Đông Nam Bộ, Miền Tây), Kênh truyền thống, Sữa uống liền, tháng 9 năm 2026: 58,1 phần trăm. Giảm 0,5 điểm phần trăm so với kỳ trước (58,6 phần trăm).",
   "status": "answered",
   "suggestions": [
    "Thị phần Milo, Miền Nam (TP.HCM, Đông Nam Bộ, Miền Tây), Kênh truyền thống, Sữa uống liền theo vùng"
@@ -2169,7 +2169,7 @@
     "name": "share_monthly"
    }
   ],
-  "speech_text": "Thị phần sản lượng Milo, Hà Nội, Kênh hiện đại, Sữa bột, Tháng 9/2026: 62,6 phần trăm. Tăng 1,4 điểm phần trăm so với cùng kỳ năm trước (61,2 phần trăm).",
+  "speech_text": "Thị phần sản lượng Milo, Hà Nội, Kênh hiện đại, Sữa bột, tháng 9 năm 2026: 62,6 phần trăm. Tăng 1,4 điểm phần trăm so với cùng kỳ năm trước (61,2 phần trăm).",
   "status": "answered",
   "suggestions": [],
   "table": {
@@ -2276,7 +2276,7 @@
     "name": "penetration_monthly"
    }
   ],
-  "speech_text": "Tỷ lệ hộ mua Nông thôn, Tháng 9/2026 (12 tuần 09/07–30/09/2026): 22,2 phần trăm. Giảm 0,5 điểm phần trăm so với cùng kỳ năm trước (22,7 phần trăm).",
+  "speech_text": "Tỷ lệ hộ mua Nông thôn, tháng 9 năm 2026: 22,2 phần trăm. Giảm 0,5 điểm phần trăm so với cùng kỳ năm trước (22,7 phần trăm).",
   "status": "answered",
   "suggestions": [],
   "table": {
@@ -2328,7 +2328,7 @@
     "name": "penetration_monthly"
    }
   ],
-  "speech_text": "Số lần mua mỗi hộ Thành thị 4 thành phố, Tháng 9/2026 (12 tuần 09/07–30/09/2026): 4,52 lần / hộ mua. Giảm 2,6 phần trăm so với cùng kỳ năm trước (4,64 lần / hộ mua). Chi tiêu mỗi hộ mua Thành thị 4 thành phố, Tháng 9/2026 (12 tuần 09/07–30/09/2026): 188.600 đồng / hộ mua. Tăng 1,6 phần trăm so với cùng kỳ năm trước (185.600 đồng / hộ mua).",
+  "speech_text": "Số lần mua mỗi hộ Thành thị 4 thành phố, tháng 9 năm 2026: 4,52 lần trên hộ mua. Giảm 2,6 phần trăm so với cùng kỳ năm trước (4,64 lần trên hộ mua). Chi tiêu mỗi hộ mua Thành thị 4 thành phố, tháng 9 năm 2026: 188.600 đồng trên hộ mua.",
   "status": "answered",
   "suggestions": [],
   "table": {
@@ -2425,7 +2425,7 @@
     "name": "sales_daily"
    }
   ],
-  "speech_text": "Doanh số, Tháng 10/2026: 1.062,03 tỷ đồng. Tăng 9,5 phần trăm so với cùng kỳ năm trước (969,82 tỷ đồng). Cao nhất là TP.HCM (226,40 tỷ đồng), thấp nhất là Đông Nam Bộ (144,29 tỷ đồng). So với cùng kỳ năm trước: tăng ở 6 trong 6 vùng.",
+  "speech_text": "Doanh số, tháng 10 năm 2026: 1.062 tỷ đồng. Tăng 9,5 phần trăm so với cùng kỳ năm trước (970 tỷ đồng). Cao nhất là Thành phố Hồ Chí Minh (226 tỷ đồng), thấp nhất là Đông Nam Bộ (144 tỷ đồng).",
   "status": "answered",
   "suggestions": [
    "Vì sao doanh số tăng?"
@@ -2556,7 +2556,7 @@
     "name": "sales_daily"
    }
   ],
-  "speech_text": "Doanh số, Tháng 10/2026: 1.062,03 tỷ đồng. Tăng 1,9 phần trăm so với kỳ trước (1.041,73 tỷ đồng). Cao nhất là TP.HCM (226,40 tỷ đồng), thấp nhất là Đông Nam Bộ (144,29 tỷ đồng). So với kỳ trước: tăng ở 4, giảm ở 2 trong 6 vùng.",
+  "speech_text": "Doanh số, tháng 10 năm 2026: 1.062 tỷ đồng. Tăng 1,9 phần trăm so với kỳ trước (1.042 tỷ đồng). Cao nhất là Thành phố Hồ Chí Minh (226 tỷ đồng), thấp nhất là Đông Nam Bộ (144 tỷ đồng).",
   "status": "answered",
   "suggestions": [
    "Vì sao doanh số tăng?"
@@ -2734,7 +2734,7 @@
     "name": "sales_daily"
    }
   ],
-  "speech_text": "Doanh số Thương mại điện tử, Tháng 10/2026: 57,78 tỷ đồng. Tăng 11,1 phần trăm so với cùng kỳ năm trước (52,03 tỷ đồng). Cao nhất là Milo bột lon 400 g (20,42 tỷ đồng), thấp nhất là Milo bột gói 22 g (1,21 tỷ đồng). So với cùng kỳ năm trước: tăng ở 7 trong 7 sản phẩm.",
+  "speech_text": "Doanh số Thương mại điện tử, tháng 10 năm 2026: 57,78 tỷ đồng. Tăng 11,1 phần trăm so với cùng kỳ năm trước (52,03 tỷ đồng). Cao nhất là Milo bột lon 400 gam (20,42 tỷ đồng), thấp nhất là Milo bột gói 22 gam (1,21 tỷ đồng).",
   "status": "answered",
   "suggestions": [
    "Vì sao doanh số Thương mại điện tử tăng?"
@@ -2901,7 +2901,7 @@
     "name": "dim_region_channel"
    }
   ],
-  "speech_text": "Tỷ lệ điểm bán có hàng Hà Nội, Kênh hiện đại, Tháng 10/2026, tại ngày 31/10/2026: không gộp được giữa các sản phẩm, nên mình liệt kê từng sản phẩm. Cao nhất là Milo hộp 110 ml (89,4 phần trăm), thấp nhất là Milo bột bịch 285 g (50,2 phần trăm). So với cùng kỳ năm trước: tăng ở 3, giảm ở 4 trong 7 sản phẩm. Bảng có thêm so sánh với kỳ trước. Dữ liệu không tách được nguyên nhân của số này, nên mình chỉ cho xem số liệu.",
+  "speech_text": "Tỷ lệ điểm bán có hàng Hà Nội, Kênh hiện đại, tháng 10 năm 2026, tại ngày 31 tháng 10 năm 2026: không gộp được giữa các sản phẩm, nên mình liệt kê từng sản phẩm. Cao nhất là Milo hộp 110 mi li lít (89,4 phần trăm), thấp nhất là Milo bột bịch 285 gam (50,2 phần trăm). So với cùng kỳ năm trước: tăng ở 3, giảm ở 4 trong 7 sản phẩm.",
   "status": "answered",
   "suggestions": [],
   "table": {
@@ -3018,7 +3018,7 @@
     "name": "lich-khuyen-mai-2026.md"
    }
   ],
-  "speech_text": "Theo tài liệu \"Lịch khuyến mãi Milo 2026\" (tài liệu giả lập):\nTài liệu giả lập, không phải lịch của Nestlé. Khớp với bảng `promotions.csv` của dữ liệu mô phỏng. Mức giảm là phần trăm trên giá bán; với \"mua kèm tặng\" là mức giảm quy đổi.\n\nLịch ghi các chương trình đến hết ngày 11/11/2026. Sau ngày đó chưa có chương trình nào trong lịch.",
+  "speech_text": "Theo tài liệu Lịch khuyến mãi Milo 2026 (tài liệu giả lập): Tài liệu giả lập, không phải lịch của Nestlé. Khớp với bảng `promotions.csv` của dữ liệu mô phỏng. Mức giảm là phần trăm trên giá bán; với mua kèm tặng là mức giảm quy đổi.",
   "status": "answered",
   "suggestions": [],
   "table": null,
@@ -3045,7 +3045,7 @@
     "name": "sales_daily"
    }
   ],
-  "speech_text": "Sản lượng mỗi lượt điểm bán, Tuần 46/2026 (09/11–15/11/2026): 53,7 đơn vị / lượt điểm bán. Giảm 3,4 phần trăm so với cùng kỳ năm trước (55,6 đơn vị / lượt điểm bán). Tăng 2,5 phần trăm so với kỳ trước (52,4 đơn vị / lượt điểm bán). Số liệu đã loại NPP-HCMC-01 (TP.HCM, Kênh truyền thống) do thiếu dữ liệu bán ra ngày 14–15/11/2026.",
+  "speech_text": "Sản lượng mỗi lượt điểm bán, tuần 46 năm 2026: 53,7 đơn vị trên lượt điểm bán. Giảm 3,4 phần trăm so với cùng kỳ năm trước (55,6 đơn vị trên lượt điểm bán). Tăng 2,5 phần trăm so với kỳ trước (52,4 đơn vị trên lượt điểm bán). Có ghi chú về dữ liệu trên màn hình.",
   "status": "answered",
   "suggestions": [
    "Sản lượng mỗi lượt điểm bán theo vùng",
@@ -3125,7 +3125,7 @@
     "name": "dinh-nghia-chi-so.md"
    }
   ],
-  "speech_text": "Theo tài liệu \"Định nghĩa chỉ số\", mục \"Sản lượng mỗi lượt điểm bán\" (tài liệu giả lập):\nSản lượng chia cho lượt điểm bán có mua hàng (GIẢ ĐỊNH). Cho biết mỗi lần một điểm bán mua thì mua bao nhiêu, để tách thay đổi do có thêm hoặc mất điểm bán với thay đổi do sức mua.\nXem thêm: mục \"Độ phủ điểm bán\".",
+  "speech_text": "Theo tài liệu Định nghĩa chỉ số, mục Sản lượng mỗi lượt điểm bán (tài liệu giả lập): Sản lượng chia cho lượt điểm bán có mua hàng (GIẢ ĐỊNH). Cho biết mỗi lần một điểm bán mua thì mua bao nhiêu, để tách thay đổi do có thêm hoặc mất điểm bán với thay đổi do sức mua.",
   "status": "answered",
   "suggestions": [],
   "table": null,

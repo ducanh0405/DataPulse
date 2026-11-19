@@ -15,7 +15,7 @@ Fixed dates: early submission 16 Nov 23:59 ICT, final deadline 22 Nov 23:59 ICT 
 | A | Shared base | Both | In progress: A2 done, A3 first version by Bảo |
 | B | Morning check | Đức Anh | In progress (18 Nov): B1 done; B4, B5, B7 done for the demo; B2, B3, B6, B10 in progress; B8, B9 not started; B11 changed to a template; the core is in app/watch/, no runner or API yet; Đức Anh has not yet written his own plan |
 | C | Questions | Bảo | In progress: C1, C3, C4 done for the demo; C5 started; C6, C7 next; C2: explain_change exists in app/watch/cause.py but is not wired into Ask yet |
-| D | Voice | Bảo | Not started |
+| D | Voice | Bảo | Built for the demo (19/11): D1, D2 on branch `feat/voice`; honest voice score waits for recordings |
 | E | Proof and proposal | Both | Not started |
 
 Nothing in parts A to E starts without Bảo's go-ahead for Bảo's items.
@@ -164,8 +164,8 @@ Also needed for the demo, after step 5: the chat screen (C6) and the chart rules
 
 | ID | Work | Comes from | Owner | Days | State |
 |---|---|---|---|---|---|
-| D1 | Spoken question to text, in Vietnamese; shows "what I understood" before answering | Step "Speech to text"; F10 | Bảo | 0.5 | Not started |
-| D2 | Short spoken answer | Step "Answer"; F10 | Bảo | 0.5 | Not started |
+| D1 | Spoken question to text, in Vietnamese; shows "what I understood" before answering | Step "Speech to text"; F10 | Bảo | 0.5 | Built for the demo (19/11): `POST /speech/transcribe`, Vietnamese and English; the page shows what was heard (editable) and understood before the answer |
+| D2 | Short spoken answer | Step "Answer"; F10 | Bảo | 0.5 | Built for the demo (19/11): `speech.text` (app/share/spoken.py) read by `GET /speech/{log_id}`, edge-tts, Vietnamese and English |
 
 ### Part E — Proof and proposal
 

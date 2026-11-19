@@ -41,3 +41,6 @@ Thumbs.db
 # Local copies for comparing the old and the new data generator
 data_old/
 data_new/
+
+# Voice recordings for the honest voice score: a person's voice, never committed.
+tests/eval/voice/
