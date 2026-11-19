@@ -16,9 +16,34 @@ VIETNAMESE = [
 ]
 
 
+ENGLISH = [
+    q["text"] for q in yaml.safe_load((EVAL / "english_questions.yaml").read_text(encoding="utf-8"))
+]
+
+
 @pytest.mark.parametrize("text", VIETNAMESE)
 def test_every_vietnamese_test_question_is_vietnamese(text):
     assert language.detect(text) == "vi"
+
+
+@pytest.mark.parametrize("text", ENGLISH)
+def test_every_english_test_question_is_english(text):
+    # e01, e03, e04 and e08 were answered in Vietnamese at the honest score (16/11): a
+    # Vietnamese name ("Mien Tay", "bột 285g", "Ha Noi", "hop 180 giam duong") counted as
+    # Vietnamese, or nothing counted at all ("wk45").
+    assert language.detect(text) == "en"
+
+
+@pytest.mark.parametrize(
+    ("text", "lang"),
+    [
+        ("sales Miền Tây last week", "en"),  # a name with accents is still only a name
+        ("doanh số Mien Tay tuan truoc", "vi"),  # the Vietnamese around the name decides
+        ("Hà Nội?", None),  # a name alone says nothing: the conversation's language stays
+    ],
+)
+def test_names_of_places_and_products_say_nothing_about_the_language(text, lang):
+    assert language.detect(text) == lang
 
 
 @pytest.mark.parametrize(
