@@ -2,6 +2,10 @@
 
 Status: proposed by Bảo, 15/11/2026, for Đức Anh to accept or change. Nothing in `docs/api-docs/api-contract.md` has been edited.
 
+Accepted in part, 19/11/2026 (Đức Anh): items 1 and 7; the rest stay proposed.
+
+Note, 19/11/2026: items 1 and 7 are now in the contract (ADR 0010); the sentence above, "nothing has been edited", described the state on 15/11.
+
 ## Context
 
 While building the number lookup for Ask (`query_metric` in `app/share/tools.py`), I checked its output against the Answer shape in the API contract. Most of it fits. A few things have no field yet, and a few examples use names that are not in `app/metrics.yaml`. All proposals below are optional new fields, which the contract allows within v1 ("only grows").

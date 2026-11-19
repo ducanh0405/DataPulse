@@ -10,6 +10,7 @@ Thứ tự đọc để nắm dự án trước khi code:
 4. [demo-tro-ly-giong-noi.md](demo-tro-ly-giong-noi.md): cách làm kỹ thuật.
 5. [dac-ta-du-lieu-demo.md](dac-ta-du-lieu-demo.md): dữ liệu demo.
 6. [moi-truong-va-cong-cu.md](moi-truong-va-cong-cu.md): việc chuẩn bị trước 15/11.
+7. [demo-watch.md](demo-watch.md): kế hoạch demo Watch (3 ngày chạy, màn 01 và 02).
 
 ## 1. Chủ đề đã chốt
 
