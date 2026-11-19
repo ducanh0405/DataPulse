@@ -96,7 +96,7 @@ def test_the_spoken_text_is_short_and_speakable(bot, question, form):
     said = a["speech"]["text"]
     assert said and len(said) < 400
     assert not re.search(r"\d/\d", said)  # dates said as words, not 09/11
-    assert "%" not in said and "|" not in said and "\n" not in said
+    assert "%" not in said and "|" not in said and "\n" not in said and "`" not in said
     assert "NPP-" not in said  # codes said as words
     for note in a.get("notes") or []:
         assert note not in said  # notes stay on screen, one pointer instead

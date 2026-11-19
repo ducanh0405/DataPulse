@@ -48,7 +48,7 @@ def aloud(answer: dict) -> str:
             "Part of this answer is in Vietnamese; it is on screen." if _vietnamese(s) else s
             for s in sentences
         ))  # fmt: skip
-    spoken = " ".join(sentences)
+    spoken = " ".join(sentences).replace("`", "")  # code marks in a quoted document
     spoken = _vi(spoken) if lang() == "vi" else _en(spoken)
     return re.sub(r"\s+", " ", spoken).strip()
 
