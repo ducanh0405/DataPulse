@@ -39,9 +39,9 @@ The wireframes (`dashboard/wireframes_EN/`) show older illustrative data: outlet
 | `GET /brief?date=&region=` | Morning brief | Alerts for one run date, or the quiet or data-error state. `region` is optional (decision 2, ADR 0010) | Issue file written; no route; no region filter |
 | `GET /alerts/{id}` | Alert detail | Baselines, charts, source rows | Issue file holds each alert with its detail; no route; no source rows |
 | `GET /alerts/{id}/evidence.csv` | Download button | Source rows as CSV | Not built |
-| `POST /ask` | Ask | Answer a question, or refuse with a reason | `Assistant.ask()`; no route |
-| `POST /speech/transcribe` | Ask bar, recording | Audio in, recognised text out | Not built |
-| `GET /speech/{log_id}` | Listen buttons | Audio for the brief or answer with that log id | Not built |
+| `POST /ask` | Ask | Answer a question, or refuse with a reason | Built 19/11/2026 (Bảo, `app/api.py`, branch `feat/voice`): `text` and `conversation_id`; `alert_id` and `form` not yet |
+| `POST /speech/transcribe` | Ask bar, recording | Audio in, recognised text out | Built 19/11/2026 (Bảo, `app/api.py`, `app/share/speech.py`) |
+| `GET /speech/{log_id}` | Listen buttons | Audio for the brief or answer with that log id | Built 19/11/2026 for Ask answers (Bảo). A brief can use it once its log record holds `result.speech` |
 | `POST /reports` | Report (nice to have, F11) | One-page report for a region and week | Not built |
 | `GET /logs` and `GET /logs/{log_id}` | Audit log | List and read log records | Records written; no route |
 
@@ -485,9 +485,13 @@ Example (c), insufficient evidence (not built yet: today the same case is a refu
 {"text": "Doanh số miền Tây tuần này thế nào", "duration_ms": 3200}
 ```
 
+Built 19/11/2026. `audio` is 16-bit mono WAV (the voice page records it; other formats the model reads are accepted, with `duration_ms` `null`). `text` is `""` when the recording holds no speech: too short, too quiet, or flat like a tone or a hum, which is never sent to the model (it writes down a made-up question for a tone). 400 `invalid_request` for a broken WAV or one longer than 30 s; 503 `service_unavailable` when the model is down. The text is written exactly as said, never translated: Ask then tells the language from it. Also returns `contrast` (number or `null`, additive): the recording's speech contrast, so the threshold `speech_contrast` in `config/demo.toml` can be checked on real microphones.
+
 ### Speech
 
 `GET /speech/{log_id}` returns `audio/mpeg`. It reads only text the system produced and logged; it does not accept free text. It returns 404 when that log record has no speech text.
+
+Built 19/11/2026 for Ask: the spoken text is `result.speech` of the log record (`speech.text` of the Answer: 1 to 3 short sentences made from `text`, numbers only rounded, dates and units in words, data notes pointed to rather than read), read in the voice of `params.lang` (demo: edge-tts, `vi-VN-HoaiMyNeural` and `en-US-AvaNeural`). Audio is kept by voice and text, so the same answer is made once. For the brief to be read aloud, its log record needs `result.speech` too (Đức Anh).
 
 ### Report
 

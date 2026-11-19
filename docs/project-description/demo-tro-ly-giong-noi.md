@@ -85,7 +85,7 @@ Chọn thứ dựng nhanh nhất. Mỗi dịch vụ ngoài nằm trong một fil
 | Dữ liệu | DuckDB trên file CSV tự tạo | DuckDB hoặc kết nối dữ liệu của Nestlé |
 | Mô hình ngôn ngữ | Gemini | Azure OpenAI |
 | Nhận dạng giọng nói | Gemini nhận file âm thanh gửi qua API, chép lại thành văn bản | Azure AI Speech (STT) |
-| Đọc thành tiếng | `edge-tts`, giọng vi-VN-HoaiMyNeural | Azure AI Speech (TTS) |
+| Đọc thành tiếng | `edge-tts`, giọng vi-VN-HoaiMyNeural (tiếng Việt) và en-US-AvaNeural (tiếng Anh) | Azure AI Speech (TTS) |
 | Tài liệu công ty | Cắt theo tiêu đề, xếp hạng bằng BM25 (`app/ask/docs.py`), không qua mô hình | Tìm kiếm tài liệu (Azure AI Search) khi tài liệu nhiều |
 
 Ghi chú:
@@ -93,6 +93,7 @@ Ghi chú:
 - `edge-tts` dùng dịch vụ đọc của trình duyệt Edge, không phải API chính thức. Đủ cho demo, không dùng cho pilot.
 - Dữ liệu demo là dữ liệu tự tạo, nên việc gửi lên Gemini không vi phạm cam kết bảo mật. Khi có dữ liệu thật của Nestlé thì phải đổi sang Azure trước.
 - Các điểm cần kiểm khi dựng: Gemini chép tiếng Việt có dấu đủ đúng không; ghi âm trong giao diện được chọn có chạy không.
+- Đã kiểm 19/11/2026 (`app/share/speech.py`, `tests/test_voice.py`): Gemini chép đúng từng chữ câu hỏi tiếng Việt có dấu và tiếng Anh, kể cả khi lẫn tiếng ồn; không dịch. Hai điều phải chặn bằng code: (1) với một tiếng "bíp" đều, Gemini tự bịa một câu hỏi, nên bản ghi không có nhịp lên xuống của tiếng nói thì không gửi cho mô hình; (2) đưa tên chỉ số và sản phẩm vào lời nhắc thì Gemini "sửa" lời người nói ("hộp 180" thành "RTD carton 180 ml"), nên chỉ đưa các từ viết tắt. `edge-tts` hay không trả âm thanh ở lần gọi đầu sau một lúc nghỉ: thử lại sau vài giây; âm thanh được giữ theo nội dung, nên chạy thử kịch bản demo một lần là có sẵn âm thanh khi quay; trang giọng nói đọc bằng giọng của trình duyệt nếu dịch vụ lỗi.
 
 ## 5. Dữ liệu demo
 

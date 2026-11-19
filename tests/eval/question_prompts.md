@@ -10,6 +10,7 @@ assistant you are allowed to use.
 | [2. Fresh Vietnamese](#2-fresh-vietnamese-questions-10) | `holdout_questions.yaml` | h01–h20 | Honest score, once |
 | [3. Fresh English](#3-fresh-english-questions-10) | `english_questions.yaml` | e01–e10 | Honest score, once (plan-english step E4) |
 | [4. Fresh document questions](#4-fresh-document-questions-10) | `document_questions.yaml` | d01–d10 | Honest score, once |
+| [5. Fresh voice questions](#5-fresh-voice-questions-10) | `voice_questions.yaml` | v01–v10 | Honest voice score, once (voice step V6) |
 
 Changed 17/11/2026: the data now ends Sunday 15/11/2026, so "today" in every prompt below moved
 from Thursday 12/11 to Sunday 15/11. The sets already drafted were written with 12/11; their
@@ -277,4 +278,45 @@ Return only YAML, a list, these fields exactly:
   follows: null
   who: ASM            # ASM, RSM, brand manager, trade marketing, sales director
   note: "short English note on what this tests and which document, if any, it needs"
+````
+
+## 5. Fresh voice questions (10)
+
+For the first honest voice score (`scripts/eval_voice.py`). Generated in a separate chat like
+the other sets; then **Bảo reads each one aloud** on the voice page (`/voice/`, "Save
+recording") and saves it as `tests/eval/voice/<id>.wav`. The recordings stay out of git.
+`expected` is written before the first run, as for every set.
+
+````text
+I am testing a voice assistant for the sales and marketing team of a milk-drink brand
+(Milo) in Vietnam. People ask it out loud, on the way to a store or in a meeting. Write 10
+NEW questions the way they would be SAID, not typed: spoken word order, filler words
+("ờ", "cho anh hỏi", "um", "so"), numbers and dates said as words or digits ("tuần
+trước", "tháng mười", "last week", "the second to the eighth of November"), jargon said
+aloud (MT, TT, SKU, ROS). 5 in Vietnamese and 5 in English; the English ones may name a
+Vietnamese place or product ("Miền Tây", "hộp 180"). No abbreviations that only work in
+writing (no "2/11", no "YoY" spelled oddly). Do not write answers or numbers that look like
+results.
+
+The scenario's "today" is Sunday 15 November 2026. The data is synthetic.
+
+What the data has: the same as section 3 above (daily sales, distribution, price, sell-in
+and stock by region, channel and product, 1 Jan 2024 to 15 Nov 2026; monthly share and
+penetration to September 2026; four fictional company documents).
+
+What it does not have: the same as section 3.
+
+The mix: 6 the data can answer (at least one in each language with a comparison), 1 that
+misses something the number needs, 2 the assistant must refuse (different reasons), 1 short
+spoken follow-up to the question just before it ("còn miền Bắc thì sao?", "and in MT?").
+
+Return only YAML, a list, these fields exactly:
+
+- id: v01
+  said: "..."         # the sentence to read aloud, exactly
+  lang: vi            # vi | en
+  type: answer        # answer | ask_back | refuse | why | follow_up | document
+  follows: null       # for a follow_up: the id of the question before it
+  who: ASM            # ASM, RSM, brand manager, trade marketing, sales director
+  note: "short English note on what this tests"
 ````
