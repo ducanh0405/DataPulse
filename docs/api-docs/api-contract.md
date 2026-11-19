@@ -1,6 +1,6 @@
 # API contract, version 1
 
-Status: accepted, 14/11/2026. This file is the design until `app/schemas.py` exists. After that, the pydantic models and the OpenAPI document FastAPI generates from them are the source of truth, and this file keeps only the rules and examples.
+Status: accepted, 14/11/2026; amended 19/11/2026 (ADR 0010, all additive). This file is the design until `app/schemas.py` exists. After that, the pydantic models and the OpenAPI document FastAPI generates from them are the source of truth, and this file keeps only the rules and examples.
 
 ## Rules
 
@@ -9,24 +9,41 @@ Status: accepted, 14/11/2026. This file is the design until `app/schemas.py` exi
 - Clients ignore fields they do not know.
 - Every response that logs a decision (an answer, a refusal, a brief, an alert, an error) carries `log_id`, which finds the record in the audit log. The id is `<A|W|B|E>-YYYYMMDD-NNNN`: A answer or refusal, W alert or weak signal, B brief, E data error; `NNNN` is four digits, the record's number in that day's log (`app/share/audit.py`). Read-only responses (status, transcription, report) have no `log_id`.
 - Dates are `YYYY-MM-DD`. Timestamps are ISO 8601 with offset `+07:00`. Numbers are raw; the interface formats them. `deviation_pct` is in percent units, for example `-35.0`.
-- Text meant for the user comes ready to display, in the language of the response (`lang`: `vi` or `en`). An Ask answer follows the language of the question (ADR 0008, proposed). The brief follows the `lang` argument of `build_brief`, or else `[language] default` in `config/demo.toml`, `vi` when unset. Most examples below are Vietnamese.
+- Text meant for the user comes ready to display, in the language of the response (`lang`: `vi` or `en`). An Ask answer follows the language of the question (ADR 0008, accepted 19/11/2026). The brief follows the `lang` argument of `build_brief`, or else `[language] default` in `config/demo.toml`, `vi` when unset. Most examples below are Vietnamese.
 - A week is Monday to Sunday (ISO). `this week` means a different thing in each mode: in Ask it is the week to date (Monday to today), compared with the same number of days, same weekdays, in the comparison period; Watch compares the latest complete week before the run date.
 - A refusal is a normal answer, HTTP 200 with a `status`. HTTP errors are for broken requests and broken services only.
 - No authentication in the demo, which runs on one machine. The pilot adds company sign-in and scope by region.
 
+## Screens and endpoints
+
+No HTTP API exists yet: `app/api.py` and `app/schemas.py` are not on disk. What does exist: Watch writes the issue file (`app/watch/issues.py`, ADR 0009), whose shape is that of `GET /brief` plus the alert detail fields; Ask answers through `Assistant.ask()` (`app/ask/assistant.py`). "Built" below means that code produces the fields, not that a route serves them.
+
+The wireframes (`dashboard/wireframes_EN/`) show older illustrative data: outlet coverage, Cần Thơ, NPP-CT-01, five regions. Watch produces sales and net-price alerts only, so those examples cannot appear until a coverage metric is added. Read the wireframes for layout, not for content.
+
+| Screen | Endpoint(s) | Elements and the fields that feed them | Status |
+|---|---|---|---|
+| 00 Navigation map | none | Links carry the alert `id` (brief to detail) and `log_id` (detail and Ask to audit log); `alert_id` of `AskRequest` carries an alert into Ask | Ids built; no endpoint |
+| 01 Morning brief | `GET /brief?date=&region=`, `GET /status`, `POST /ask`, `GET /speech/{log_id}` | Title "N alerts": `run_date`, length of `alerts`. "Checked N metrics across N regions": `checked`. Card: `metric.label`, `scope`, `deviation_pct`, `baselines.agree` of `total`, `cause`, `action`. "View explanation": `alerts[].id` to `GET /alerts/{id}`. "Ask follow-up": `POST /ask` with `alert_id`. Source strip: `sources` (or `GET /status`). "N signals not strong enough": `weak_signals`. Listen: `speech.audio_url`. Quiet and data-error states: `state`, `data_error`, `data_notes` | Partly: the issue file has alerts, `lang`, `sources`, `data_notes`, `weak_signals`; no `state`, `checked`, `data_error`, `speech`, region filter or route |
+| 02 Alert detail | `GET /alerts/{id}`, `GET /alerts/{id}/evidence.csv` | Header: AlertSummary. 12-week chart: `charts.trend`. "Three baselines" table: `baseline_items`. Waterfall: `charts.breakdown`. Source data table and Download CSV: `evidence`. Action box: `action`. Footer: `id` (log id) and `run_at` | Partly: `charts.trend`, `baseline_items`, `charts.breakdown` are in the issue file; `evidence`, `run_at` are not |
+| 03 Ask | `POST /ask`, `POST /speech/transcribe`, `GET /speech/{log_id}` | "Understood" chips and Edit: `understood`, and `form` of the next request. Sentence: `text`; Listen: `speech.audio_url`. Chart or Table toggle: `chart`, `table`. Source and log id: `sources`, `log_id`. Follow-up: `conversation_id`, `understood.changed`. Chips under the answer: `suggestions`. Recording: `POST /speech/transcribe` | Partly: `Assistant.ask()` returns the answer; no route, no `form` or `alert_id` input, no transcribe |
+| 04 Special states | `POST /ask`, `GET /brief` | Out of scope: `status: refused`, `refusal.reason`, `refusal.kind`, `refusal.message`, `refusal.suggestions`. Weak evidence: `status: insufficient_evidence` (not built yet) or `refusal.reason: weak_evidence`, with `table` for "View raw data". Data error: `state: data_error` and `data_error` (not built yet). No alerts: `state: quiet`, `checked` | Refusal built in Ask; the other three not built |
+| 05 Report | `POST /reports` | Four tiles: `tiles[]` (`through` is each tile's date). Alerts this week: `alerts`. Weekly sales line and sales by channel: `charts` | Not built (nice to have, F11) |
+| 06 Audit log | `GET /logs`, `GET /logs/{log_id}` | Filters: `type`, `date`, `region`. Columns: `time`, `type`, `content`, `params`, `result`, `passed_gate` | Records are written (`app/share/audit.py`); no route |
+| 07 Phone | `GET /brief?region=`, `POST /ask`, `GET /speech/{log_id}` | Region header: the `region` parameter. Listen to the brief: `speech.audio_url`. Card: as screen 01. "Heard" chips: `understood`. Big number: `headline`. One sentence: `text`. Small chart: `chart`. Read aloud: `speech.audio_url` | Not built: `headline` and the region filter are new; the rest as screens 01 and 03 |
+
 ## Endpoints
 
-| Method and path | Screen | Purpose |
-|---|---|---|
-| `GET /status` | data status strip | Run date and how fresh each source is |
-| `GET /brief?date=` | Morning brief | Alerts for one run date, or the quiet or data-error state |
-| `GET /alerts/{id}` | Alert detail | Baselines, charts, source rows |
-| `GET /alerts/{id}/evidence.csv` | Download button | Source rows as CSV |
-| `POST /ask` | Ask | Answer a question, or refuse with a reason |
-| `POST /speech/transcribe` | Ask bar, recording | Audio in, recognised text out |
-| `GET /speech/{log_id}` | Listen buttons | Audio for the brief or answer with that log id |
-| `POST /reports` | Report (nice to have, F11) | One-page report for a region and week |
-| `GET /logs` and `GET /logs/{log_id}` | Audit log | List and read log records |
+| Method and path | Screen | Purpose | Built |
+|---|---|---|---|
+| `GET /status` | data status strip | Run date and how fresh each source is | No route; the `sources` of the brief carry the same facts |
+| `GET /brief?date=&region=` | Morning brief | Alerts for one run date, or the quiet or data-error state. `region` is optional (decision 2, ADR 0010) | Issue file written; no route; no region filter |
+| `GET /alerts/{id}` | Alert detail | Baselines, charts, source rows | Issue file holds each alert with its detail; no route; no source rows |
+| `GET /alerts/{id}/evidence.csv` | Download button | Source rows as CSV | Not built |
+| `POST /ask` | Ask | Answer a question, or refuse with a reason | `Assistant.ask()`; no route |
+| `POST /speech/transcribe` | Ask bar, recording | Audio in, recognised text out | Not built |
+| `GET /speech/{log_id}` | Listen buttons | Audio for the brief or answer with that log id | Not built |
+| `POST /reports` | Report (nice to have, F11) | One-page report for a region and week | Not built |
+| `GET /logs` and `GET /logs/{log_id}` | Audit log | List and read log records | Records written; no route |
 
 ## Shapes
 
@@ -55,7 +72,9 @@ All examples use the demo scenario: run date 2026-11-16, data through Sunday 202
 
 ### Brief
 
-`GET /brief?date=2026-11-16`
+`GET /brief?date=2026-11-16`. Optional `region` (a region name, as in `scope.region`): a filter only, for the phone, where an RSM or ASM sees their own region. It keeps the alerts and data notes of that region and changes no computation. Not built yet.
+
+The JSON examples in this file are illustrative: they show the shape, and the figures in them are not guaranteed to match the current code or data. `skus` and `cause_split` (below) are left out of the brief examples for length; the alert detail example shows them.
 
 ```json
 {
@@ -114,8 +133,11 @@ All examples use the demo scenario: run date 2026-11-16, data through Sunday 202
 |---|---|---|
 | `lang` | string | `vi` or `en`: the language of every sentence of the brief (`Brief.lang`; also `params.lang` of the `B-` record). Optional for clients. There is no `lang` query parameter and no endpoint yet; the code takes it from the `lang` argument of `build_brief` or from `[language] default`, `vi` when unset. A `?lang=` parameter would be an additive change when the endpoint exists |
 | `state` | string | `alerts`: at least one alert passed the gate. `quiet`: checked, nothing to report. `data_error`: no clean source is left, or the data could not be loaded; no alerts are produced |
-| `checked` | object | How many metrics and regions were checked |
+| `checked` | object | How many metrics and regions were checked. Not built yet: the code has no source for it, and the example values are placeholders (open question 4) |
 | `alerts` | list | AlertSummary items, at most 3 |
+| `week_start`, `week_end` | string | Optional. First and last day of the week compared, `YYYY-MM-DD`. In the issue file; additive |
+| `recorded` | list of strings | Optional. The "recorded, not alerted" lines: moves that match a promotion (`Brief.expected`). In the issue file; additive |
+| `weak_signal_ids` | list of strings | Optional. The `W-` codes of the weak signals. Not in the issue file yet (it holds only the count, `weak_signals`); the `B-` record of the audit log has them. Additive |
 | `weak_signals` | integer | Count of signals the gate held back (one baseline flagged, fewer than two agreed). The brief text prints one summary line: the total and the first 3 `W-` codes, then "… xem nhật ký". The full list is in the `B-` record of the audit log; each signal has its own `W-` record |
 | `data_error` | object or null | Set only when `state` is `data_error` |
 | `data_notes` | list of strings | Optional. One plain sentence for each source that failed the quality check and was excluded. A region and channel that cannot be assessed this week (a bad day, or an unknown SKU code) gets one more sentence, "<region> <channel>: chưa đánh giá được tuần này vì lỗi dữ liệu." Empty when all sources are clean. The other sources still ran, so `state` can be `alerts` or `quiet` with notes present |
@@ -191,26 +213,40 @@ The alerts in the brief above (at most 3) are AlertSummary objects. Each one is 
 |---|---|---|
 | `id` | string | Alert id, used in `GET /alerts/{id}` |
 | `metric` | object | `key` is the stable name from `metrics.yaml`; `label` is the name in the language of the brief (`lang`) |
-| `scope` | object | Where the deviation is. A level that does not apply is `null` |
+| `scope` | object | Where the deviation is. A level that does not apply is `null`. `sku` is a string, or `null` when the alert covers several SKUs; `skus` (added 19/11/2026) is the list of every SKU of the alert, one or more |
 | `deviation_pct` | number | Percent units, negative when below the baseline |
 | `baselines` | object | How many of the baselines agree that the value is off, out of the total |
-| `cause` | string | Cause found by the calculation, ready to display. When no factor is clear, the sentence "Nguyên nhân chưa đủ chắc để kết luận" followed by the share of each factor in percent |
-| `action` | object or null | Suggested next step and who should take it. In the examples it is `null` when the cause is not clear, because the brief prints no action then (see Open questions) |
+| `cause` | string or null | Cause found by the calculation, ready to display. When no factor is clear, the sentence "Nguyên nhân chưa đủ chắc để kết luận" followed by the share of each factor in percent. `null` for a price alert, or when the split cannot be computed. Unchanged in v1 |
+| `cause_split` | object or null | Added 19/11/2026. The numbers behind `cause` (ADR 0006): `main` (`outlets`, `per_outlet`, `price` or `null`), `clear` (boolean), `outlets_share`, `per_outlet_share`, `price_share` (fractions of 1, not percent; they add up to 1). `null` when `cause` is `null` |
+| `action` | object or null | Suggested next step and who should take it. `null` when the cause is not clear, because the brief prints no action then, and for price alerts in the issue file |
+
+The issue file also holds, per alert, these fields (ADR 0009, ADR 0010); all are optional for clients:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `start_week` | string | Monday of the first week of the run of flagged weeks, for "open since" |
+| `week_start` | string | Monday of the week the alert is about |
+| `gap_vnd` | number | One week's gap in VND, summed over the SKUs; the money at stake, not multiplied by days open |
+| `actual` | number | The week's value in VND, summed over the SKUs |
+| `baseline` | number | Mean of the baselines that agreed, summed over the SKUs |
+| `text` | string | The alert sentence as printed in the brief, in the brief's language |
+| `baselines.agreed` | list of strings | Names of the baselines that agreed for at least one SKU (`yoy`, `l4w`, `seasonal`) |
 
 ### AlertDetail
 
 `GET /alerts/W-20261116-0003`
 
-AlertSummary plus the fields below. This example is the third alert of the brief above. The weekly figures, the baseline and the split of the change come from the demo data and the code; the `yoy` item is the same week of 2025 added up by hand, so treat it as illustrative. `baseline_items` has three items (`yoy`, `l4w`, `seasonal`); one is shown in full, and the other two have the same shape.
+AlertSummary plus the fields below. This example is the third alert of the brief above, cut to 7 of the 12 weeks of the trend. It is illustrative: the final week and the card figures come from the demo data and the code, the other weeks, the baseline values per week and the waterfall steps are made up, and `skus` and `cause_split` are shown here. `baseline_items` has three items (`yoy`, `l4w`, `seasonal`); one is shown in full, and the other two have the same shape.
 
 ```json
 {
   "id": "W-20261116-0003",
   "metric": {"key": "sales", "label": "Doanh số"},
-  "scope": {"region": "Hà Nội", "channel": "MT", "sku": "PWD-BAG285"},
+  "scope": {"region": "Hà Nội", "channel": "MT", "sku": "PWD-BAG285", "skus": ["PWD-BAG285"]},
   "deviation_pct": -47.0,
   "baselines": {"agree": 3, "total": 3},
   "cause": "Chủ yếu do số điểm bán có mua giảm",
+  "cause_split": {"main": "outlets", "clear": true, "outlets_share": 0.9756, "per_outlet_share": 0.0234, "price_share": 0.0010},
   "action": {"text": "Kiểm tra tồn kho và giao hàng tại đầu mối kênh", "recipient": "RSM/ASM vùng"},
   "run_at": "2026-11-16T07:00:12+07:00",
   "baseline_items": [
@@ -224,17 +260,17 @@ AlertSummary plus the fields below. This example is the third alert of the brief
       "categories": ["2026-W40", "2026-W41", "2026-W42", "2026-W43", "2026-W44", "2026-W45", "2026-W46"],
       "series": [
         {"name": "Thực tế", "values": [3432342517, 1604654442, 1714874800, 1674566926, 1984278338, 1627219916, 1650732265], "role": "actual"},
-        {"name": "Mức nền", "values": [null, null, null, null, null, null, 3115650327], "role": "baseline"}
+        {"name": "Mức nền", "values": [3280000000, 3190000000, 3150000000, 3120000000, 3100000000, 3110000000, 3115650327], "role": "baseline"}
       ]
     },
     "breakdown": {
       "type": "waterfall",
       "title": "Vì sao doanh số giảm",
       "unit": "VND",
-      "categories": ["Mức nền", "Số điểm bán có mua", "Sản lượng mỗi điểm bán", "Giá bán thuần", "Thực tế"],
+      "categories": ["Mức nền 4 tuần", "NPP-HN-01", "NPP khác", "Thực tế"],
       "series": [
-        {"name": "Tổng", "values": [3115650327, null, null, null, 1650732265], "role": "total"},
-        {"name": "Thay đổi", "values": [null, -1429241152, -34275406, -1401504, null], "role": "delta"}
+        {"name": "Tổng", "values": [2980000000, null, null, 1650732265], "role": "total"},
+        {"name": "Thay đổi", "values": [null, -1100000000, -229267735, null], "role": "delta"}
       ]
     }
   },
@@ -251,10 +287,15 @@ AlertSummary plus the fields below. This example is the third alert of the brief
 
 | Field | Type | Meaning |
 |---|---|---|
-| `run_at` | string | When the Watch run that produced the alert finished |
+| `run_at` | string | When the Watch run that produced the alert finished. Not in the issue file yet |
 | `baseline_items[].key` | string | `yoy` (same period last year), `l4w` (last four weeks) or `seasonal` |
-| `baseline_items[].agrees` | boolean | Whether this baseline sees a deviation large enough to flag |
-| `evidence.rows` | list | Source rows behind the alert, in the order of `columns` |
+| `baseline_items[].expected` | number or null | That baseline's value for the alert week, summed over the alert's SKUs; `null` when any SKU lacks it |
+| `baseline_items[].actual` | number | The alert's actual, the same in every item |
+| `baseline_items[].deviation_pct` | number or null | Percent units; `null` when `expected` is `null` or 0 |
+| `baseline_items[].agrees` | boolean | `true` only if this baseline flagged a deviation for every SKU of the alert. For an alert with several SKUs it can therefore show fewer agreeing items than `baselines.agree` of the card, which counts a baseline that agreed for at least one SKU |
+| `charts.trend` | Chart | A `line`: 12 weeks ending at the alert week. Series `actual` and one `baseline`: for each week the mean of the baselines available that week, summed over the alert's SKUs (`null` where none is available). `categories` are ISO weeks, `YYYY-Www`; unit `VND`. On the last point the baseline equals the card's baseline only when every available baseline agreed |
+| `charts.breakdown` | Chart or null | A `waterfall` of where the change comes from. The start bar is the clean 4-week level used by the cause split (label "Mức nền 4 tuần" / "4-week level"), not the card's baseline. One step for the top member: the distributor code, or the SKU code when the alert's rows have no distributor. One step "others" (omitted when there is no other member). The end bar is `actual`; the steps add up exactly. `null` for price alerts, or when the reference level is missing. Members are read with the same exclusions as the rest of Watch |
+| `evidence.rows` | list | Source rows behind the alert, in the order of `columns`. Not built yet |
 
 ### Chart
 
@@ -284,22 +325,22 @@ Line example:
   "categories": ["2026-W40", "2026-W41", "2026-W42", "2026-W43", "2026-W44", "2026-W45", "2026-W46"],
   "series": [
     {"name": "Thực tế", "values": [3432342517, 1604654442, 1714874800, 1674566926, 1984278338, 1627219916, 1650732265], "role": "actual"},
-    {"name": "Mức nền", "values": [null, null, null, null, null, null, 3115650327], "role": "baseline"}
+    {"name": "Mức nền", "values": [3280000000, 3190000000, 3150000000, 3120000000, 3100000000, 3110000000, 3115650327], "role": "baseline"}
   ]
 }
 ```
 
-Waterfall example. The `total` series holds the start and end bars; the `delta` series holds the steps between them.
+Waterfall example (illustrative figures; the steps add up: 2 980 000 000 - 1 100 000 000 - 229 267 735 = 1 650 732 265). The `total` series holds the start and end bars; the `delta` series holds the steps between them.
 
 ```json
 {
   "type": "waterfall",
   "title": "Vì sao doanh số giảm",
   "unit": "VND",
-  "categories": ["Mức nền", "Số điểm bán có mua", "Sản lượng mỗi điểm bán", "Giá bán thuần", "Thực tế"],
+  "categories": ["Mức nền 4 tuần", "NPP-HN-01", "NPP khác", "Thực tế"],
   "series": [
-    {"name": "Tổng", "values": [3115650327, null, null, null, 1650732265], "role": "total"},
-    {"name": "Thay đổi", "values": [null, -1429241152, -34275406, -1401504, null], "role": "delta"}
+    {"name": "Tổng", "values": [2980000000, null, null, 1650732265], "role": "total"},
+    {"name": "Thay đổi", "values": [null, -1100000000, -229267735, null], "role": "delta"}
   ]
 }
 ```
@@ -320,13 +361,19 @@ Number example (illustrative figures):
 
 | Field | Type | Meaning |
 |---|---|---|
+| `text` | string | The question |
 | `conversation_id` | string or null | `null` starts a new conversation; reuse the value from the previous answer for a follow-up |
+| `alert_id` | string, optional | Added 19/11/2026. The alert card the question was asked from ("Ask follow-up"); Ask reads the alert's metric, scope and week as the starting point. Not built yet |
+| `form` | object, optional | Added 19/11/2026. The `understood` parameters after the user edited the chips ("Edit"), in the same shape as `understood`. When present, Ask uses them instead of reading them from `text` again. Not built yet (`Assistant.ask()` takes a `form` of its own, the model's filled form for tests, which is a different object) |
 
 ### Answer
 
+The examples are illustrative. Fields marked "added 19/11/2026" are optional and additive (ADR 0010; ADR 0007 accepted in part, ADR 0008 accepted).
+
 | Field | Type | Meaning |
 |---|---|---|
-| `status` | string | `answered`, `refused` or `insufficient_evidence` |
+| `lang` | string | Added 19/11/2026 (ADR 0008, accepted): `vi` or `en`, the language of `text`, `speech.text`, `refusal.message` and `suggestions`. Built |
+| `status` | string | `answered`, `refused` or `insufficient_evidence`. `insufficient_evidence` is not built yet: today a weak-evidence case is a refusal with `refusal.reason` `weak_evidence` |
 | `understood` | object or null | How the system read the question, so the user can check it. `null` when refused as out of scope |
 | `understood.metric` | object | `key` is the stable name from `metrics.yaml`; `label` is the Vietnamese name, as in AlertSummary |
 | `understood.period` | object | `from` and `to` dates and a display `label` |
@@ -338,7 +385,9 @@ Number example (illustrative figures):
 | `chart` | Chart or null | |
 | `table` | object or null | `columns` and `rows` |
 | `sources` | list | Items of `kind` (`data` or `doc`), `name` and `detail` |
-| `refusal` | object or null | Set when `status` is not `answered`. `reason` is `out_of_scope`, `unknown_metric`, `no_data`, `weak_evidence` or `service_unavailable` |
+| `headline` | object, optional | Added 19/11/2026. For the phone: the big number next to the small chart: `value`, `unit`, `deviation_pct` (percent units). Computed by code from the same figures as `chart`. Not built yet |
+| `refusal` | object or null | Set when `status` is not `answered`. `reason` is `out_of_scope`, `unknown_metric`, `no_data`, `weak_evidence` or `service_unavailable`. `kind` (added 19/11/2026, ADR 0007 item 1, built) is the detailed value from `config/refusals.yaml`, for example `outside_project` or `forecast`; each kind maps to one `reason` |
+| `clarify` | object, optional | Added 19/11/2026 (ADR 0007 item 7, built). Present when the answer is a question back, with `status: answered`, the question in `text` and the choices in `suggestions`: `{"ask_for": ["region", "sku"]}`. A client that ignores it still shows the question and the choices |
 | `suggestions` | list | Follow-up questions the user can ask next |
 
 Example (a), answered:
@@ -346,6 +395,7 @@ Example (a), answered:
 ```json
 {
   "conversation_id": "C-0031",
+  "lang": "vi",
   "status": "answered",
   "understood": {
     "metric": {"key": "sales", "label": "Doanh số"},
@@ -356,6 +406,7 @@ Example (a), answered:
   },
   "text": "Doanh số miền Tây tuần này thấp hơn cùng kỳ khoảng 8%.",
   "speech": {"text": "Doanh số miền Tây tuần này thấp hơn cùng kỳ khoảng 8 phần trăm.", "audio_url": "/api/v1/speech/A-20261116-0142"},
+  "headline": {"value": 1840000000, "unit": "VND", "deviation_pct": -8.0},
   "chart": {"type": "number", "title": "Doanh số miền Tây, tuần 46", "unit": "VND", "value": 1840000000, "deviation_pct": -8.0},
   "table": null,
   "sources": [{"kind": "data", "name": "sales_daily", "detail": "09/11 đến 15/11/2026"}],
@@ -370,6 +421,7 @@ Example (b), refused. Question: "Giá cổ phiếu Nestlé hôm nay bao nhiêu?"
 ```json
 {
   "conversation_id": "C-0032",
+  "lang": "vi",
   "status": "refused",
   "understood": null,
   "text": "Mình không trả lời được câu này vì nó nằm ngoài dữ liệu và tài liệu của dự án.",
@@ -379,6 +431,7 @@ Example (b), refused. Question: "Giá cổ phiếu Nestlé hôm nay bao nhiêu?"
   "sources": [],
   "refusal": {
     "reason": "out_of_scope",
+    "kind": "outside_project",
     "message": "Mình không trả lời được câu này vì nó nằm ngoài dữ liệu và tài liệu của dự án.",
     "suggestions": ["Doanh số", "Độ phủ", "Tỷ lệ hộ mua", "Thị phần", "Khuyến mãi"]
   },
@@ -387,11 +440,12 @@ Example (b), refused. Question: "Giá cổ phiếu Nestlé hôm nay bao nhiêu?"
 }
 ```
 
-Example (c), insufficient evidence, with a table and no chart. Question: "Vì sao thị phần Milo miền Tây tháng 9 giảm?" The table numbers are illustrative.
+Example (c), insufficient evidence (not built yet: today the same case is a refusal with `reason: weak_evidence`), with a table and no chart. Question: "Vì sao thị phần Milo miền Tây tháng 9 giảm?" The table numbers are illustrative.
 
 ```json
 {
   "conversation_id": "C-0033",
+  "lang": "vi",
   "status": "insufficient_evidence",
   "understood": {
     "metric": {"key": "share", "label": "Thị phần"},
@@ -414,6 +468,7 @@ Example (c), insufficient evidence, with a table and no chart. Question: "Vì sa
   "sources": [{"kind": "data", "name": "share_monthly", "detail": "Tháng 9/2026"}],
   "refusal": {
     "reason": "weak_evidence",
+    "kind": "weak_evidence",
     "message": "Chưa đủ bằng chứng để kết luận. Chỉ 1 trong 3 mức nền thấy lệch.",
     "suggestions": ["Thị phần Milo miền Tây theo kênh"]
   },
@@ -546,12 +601,12 @@ Response, with illustrative numbers:
 
 ## Open questions
 
-For the project owner to decide. None of these changes a field yet; the examples above show the current output of the brief code (`app/watch/brief.py`) as closely as the contract allows.
+Questions 1 to 3 are closed (19/11/2026); question 4 stays open.
 
-- `cause` is a string. When no factor is clear, the string holds the sentence "Nguyên nhân chưa đủ chắc để kết luận" and the share of each factor in percent, and the brief prints no action. The examples send `action: null` then. Decide whether `null` is allowed, or whether a structured `cause` (main factor and three shares) is needed, which would be an additive field.
-- One alert can group several SKUs (the Southeast TT alert covers three). `scope` has one `sku`; the example sends `null`. Decide whether to add a list of SKUs.
-- The brief also prints "Đã ghi nhận, không cảnh báo" lines (moves that match a promotion, for example eCommerce in HCMC, Hanoi and Mekong, up 21,8%, 25,9% and 25,5%) and "đang mở từ tuần ..." for each incident. Neither has a field in the brief yet.
-- `checked` has no source in the brief code yet; the example values are placeholders.
+1. Closed. `cause` stays a string and may be `null`; the structured form is the additive `cause_split` (ADR 0009, ADR 0010). The brief prints no action when the cause is not clear, so `action` is `null` then.
+2. Closed. One alert can group several SKUs; `scope.sku` is the single SKU or `null`, and `scope.skus` lists them all (ADR 0009, ADR 0010).
+3. Closed. The "recorded, not alerted" lines are `recorded` and "open since week X" is `start_week` in the issue file (ADR 0009, ADR 0010).
+4. Open. `checked` has no source in the brief code yet; the example values are placeholders. It stays in the contract, marked not built.
 
 ## Changing this contract
 
@@ -567,3 +622,4 @@ For the project owner to decide. None of these changes a field yet; the examples
 - 18/11/2026: additive: brief `sources`. Ids follow `audit.py` (`<A|W|B|E>-YYYYMMDD-NNNN`); `log_id` removed from the read-only examples (status, transcription, report) because the code never writes such a record; `brief` added to the log types; `action.text` names the distributor (TT) or says "tại đầu mối kênh"; `weak_signals` now comes from the brief code (the example shows the real 74).
 - 18/11/2026: additive: brief `lang` (`vi` or `en`); the rule on language of user text corrected (it was "Vietnamese"): the response language, Ask by the question (ADR 0008, proposed), the brief by `lang` or `[language] default`. English brief example added; there is no `?lang=` parameter yet.
 - 18/11/2026: additive wording: a week holding a day with an unknown SKU code makes that region and channel (every SKU and distributor) "chưa đánh giá được" in `data_notes` and out of the baseline history; no field added. Ask is unchanged.
+- 19/11/2026: additive, ADR 0010 (every change is optional for clients; nothing renamed or removed): new section "Screens and endpoints" and a "Built" column per endpoint; AlertSummary `scope.skus` (list) and `cause_split` (object or null); `GET /brief` optional `region` filter; brief `week_start`, `week_end`, `recorded`, `weak_signal_ids`; alert `start_week`, `week_start`, `gap_vnd`, `actual`, `baseline`, `text`, `baselines.agreed`; AskRequest `alert_id` and `form`; Answer `headline`, `lang` (ADR 0008 accepted), `refusal.kind` and `clarify` (ADR 0007 accepted in part: items 1 and 7); AlertDetail `baseline_items` fields and `charts.trend` and `charts.breakdown` defined (12 weeks, 4-week-level waterfall by distributor or SKU); `checked` and `insufficient_evidence` marked not built; open questions 1 to 3 closed.

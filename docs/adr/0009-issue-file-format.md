@@ -40,4 +40,12 @@ This answers the open questions in `docs/api-docs/api-contract.md` ("Open questi
 
 ## Consequences
 - C2, B10 and B11 can be designed against a fixed shape.
-- B6 still has to write the file.
+- B6 still has to write the file. (Outdated, see the amendment of 19/11/2026: the writer exists.)
+
+## Amendment, 19/11/2026
+Field names follow ADR 0010 and the contract:
+- The cause is two fields: `cause`, the display sentence (string or `null`), and `cause_split`, the object (`main`, `clear`, `outlets_share`, `per_outlet_share`, `price_share`, or `null`). The mapping table above, "Cause split: `CauseSplit`...", now means `cause_split`.
+- A scope has `sku` (a string, `null` when the alert covers several SKUs) and `skus` (the list).
+- New per-alert fields: `baseline_items`, `charts.trend` and `charts.breakdown`; the definitions are in ADR 0010 (A to C).
+- The writer exists (`app/watch/issues.py`), so the Consequences line "B6 still has to write the file" is outdated. The history above is left as written.
+- Code note: when this amendment was written, `app/watch/issues.py` still wrote the `cause` object and `skus` only (no `sku`, no `cause_split`); the writer has to follow these names.

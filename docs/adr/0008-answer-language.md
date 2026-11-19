@@ -1,6 +1,8 @@
 # 0008. An optional `lang` field in the Answer
 
-Status: proposed by Bảo, 16/11/2026, for Đức Anh to accept or change. Nothing in `docs/api-docs/api-contract.md` has been edited.
+Status: accepted, 19/11/2026 (Đức Anh). Proposed by Bảo, 16/11/2026. `lang` is now in the contract (ADR 0010).
+
+Note, 19/11/2026: the line under "State on `feat/ask-core`" saying the text stays Vietnamese until step E2 may be stale, because `app/ask/answer.py` says each sentence has both forms. The rule text is not changed.
 
 ## Context
 
