@@ -21,6 +21,7 @@ from app.watch.baseline import (
     L4W_WINDOW,
     MIN_L4W,
     NAMES,
+    WATCHED,
     is_tet_week,
     run_series,
     scope_weeks,
@@ -31,11 +32,32 @@ from app.watch.cause import CauseSplit, _actions, explain_change
 MAX_INCIDENTS = 3
 YEARS_BACK = 2 * 52  # the seasonal baseline looks up to two years back
 MAX_OPEN_WEEKS = 12  # how far back "open since" looks
+TREND_POINTS = 12  # weeks in an incident's trend, the last being the week of the brief
 SHOWN_WEAK = 3  # weak-signal codes printed; the brief record in the log holds all of them
 # The daily tables whose numbers the brief reads (baseline.scope_weeks reads sales_daily only);
 # promotions and dim_date are calendars, not data to go stale, and there is no monthly source.
 # Each is named by the metric of metrics.yaml it feeds.
 SOURCES = (("sales_daily", "sales"),)
+
+
+@dataclass(frozen=True)
+class BaselineItem:
+    key: str  # "yoy" | "l4w" | "seasonal"
+    expected: float | None  # the baseline's value, summed over the SKUs; None if any lacks it
+    agrees: bool  # its direction is the gate's, for every SKU of the incident
+
+
+@dataclass(frozen=True)
+class Breakdown:
+    """Where a value incident's change comes from: each member's own change in sales value, from
+    the mean of the clean weeks the cause split uses (start) to the incident week (end)."""
+
+    by: str  # "npp" (distributors) | "sku" (when the rows name no distributor)
+    start: float  # VND, the members' reference levels added up
+    top: str  # the member with the largest change in the incident's direction
+    top_change: float
+    others: float | None  # the change of all the other members; None when there are none
+    end: float  # VND, equals Incident.actual
 
 
 @dataclass(frozen=True)
@@ -55,6 +77,13 @@ class Incident:
     start_week: date  # Monday of the first week of the run of flagged weeks ending at week_start
     text: str  # the sentence, in the language of the brief
     log_id: str = ""  # "W-..." of its record in the audit log
+    # (Monday, actual, baseline) of the last TREND_POINTS weeks, oldest first; the baseline is the
+    # mean of the three baselines known that week; None when any SKU lacks the week
+    trend: tuple[tuple[date, float | None, float | None], ...] = ()
+    baseline_items: tuple[BaselineItem, ...] = ()  # yoy, l4w, seasonal at week_start
+    breakdown: Breakdown | None = None  # value incidents with a cause split only
+    cause_text: str | None = None  # the cause words of `text`; None when it has no cause part
+    action_text: str | None = None  # the action of `text`, with its distributor; None for price
 
 
 @dataclass(frozen=True)
@@ -70,6 +99,7 @@ class Brief:
     log_id: str = ""  # "B-..."
     sources: tuple[dict, ...] = ()  # {name, label, through, stale}: what the brief read
     lang: str = "vi"  # "vi" | "en": the language of every sentence above
+    weak_signal_ids: tuple[str, ...] = ()  # "W-..." of every weak signal logged, in order
 
 
 @dataclass(frozen=True)
@@ -87,6 +117,8 @@ class _Hit:
     agreed: tuple[str, ...]
     start_week: date
     clean: frozenset[date]  # Mondays of the series that are not dirty (usable as history)
+    trend: tuple = ()  # (Monday, actual, baseline) of the last TREND_POINTS weeks; see Incident
+    items: tuple[BaselineItem, ...] = ()
 
 
 def _en(metric: str) -> str:
@@ -137,6 +169,53 @@ def _npp_behind(
     return max(change, key=lambda npp: change[npp] * direction, default=None)
 
 
+def _breakdown(
+    store, region: str, channel: str, skus: tuple[str, ...], week_start: date,
+    recent: list[date], direction: int, span: list, actual: float, reference: float,
+) -> Breakdown | None:  # fmt: skip
+    """The change of net value from the mean of the `recent` weeks to `week_start`, by member:
+    the distributors, or the SKUs when a row names no distributor (MT, eCommerce). `span` as in
+    _npp_behind. None unless it adds up to `actual` and `reference` within 1 VND."""
+    rows = store.aggregate(
+        "sales_daily", WATCHED, min(recent), week_start + timedelta(days=6),  # as scope_weeks
+        {"region": [region], "channel": [channel], "sku": list(skus)},
+        group_by=["date", "npp_id", "sku"], span=span,
+    )  # fmt: skip
+    by = "npp" if all(r["npp_id"] for r in rows) else "sku"
+    column = "npp_id" if by == "npp" else "sku"
+    weekly: dict[str, dict[date, float]] = {}
+    for r in rows:
+        monday = r["date"] - timedelta(days=r["date"].weekday())
+        if monday == week_start or monday in recent:
+            member = weekly.setdefault(r[column], {})
+            member[monday] = member.get(monday, 0) + r["net_value_vnd"]
+    start = {m: statistics.fmean(w.get(d, 0) for d in recent) for m, w in weekly.items()}
+    change = {m: w.get(week_start, 0) - start[m] for m, w in weekly.items()}
+    first, end = sum(start.values()), sum(w.get(week_start, 0) for w in weekly.values())
+    if not weekly or abs(end - actual) > 1 or abs(first - reference) > 1:
+        return None
+    top = max(sorted(change), key=lambda m: change[m] * direction)
+    rest = [c for m, c in change.items() if m != top]
+    return Breakdown(by, first, top, change[top], sum(rest) if rest else None, end)
+
+
+def _breakdown_of(store, i: Incident, split_inputs: dict, span: list) -> Breakdown | None:
+    """The breakdown of a kept incident, when the cause split had a reference for it."""
+    got = split_inputs.get((i.region, i.channel, i.metric, i.direction, i.start_week))
+    return got and _breakdown(
+        store,
+        i.region,
+        i.channel,
+        i.skus,
+        i.week_start,
+        got[0],
+        i.direction,
+        span,
+        i.actual,
+        got[1],
+    )
+
+
 def _cause(
     weeks: dict, week_start: date, clean: frozenset[date], clear_share: float
 ) -> tuple[CauseSplit, bool] | None:
@@ -183,12 +262,62 @@ def _hit(key: tuple, metric: str, weeks: dict, evals: dict, week_start: date):
         *key, metric, weeks, this.direction, actual, baseline,
         tuple(f.name for f in agreed), start,
         frozenset(w for w, e in evals.items() if not e.dirty),
+        _trend(metric, weeks, evals, week_start),
+        tuple(
+            BaselineItem(
+                f.name, _money(metric, weeks, week_start, f.baseline), f.direction == this.direction
+            )
+            for f in this.flags
+        ),
     )  # fmt: skip
+
+
+def _money(metric: str, weeks: dict, week: date, value: float | None) -> float | None:
+    """`value` as the headline shows it: a price is times the week's units."""
+    return value * weeks[week]["units"] if value is not None and metric == "price" else value
+
+
+def _trend(metric: str, weeks: dict, evals: dict, week_start: date) -> tuple:
+    """(Monday, actual, baseline) for the TREND_POINTS weeks ending at `week_start`: the baseline
+    is the mean of the baselines the week has; None for a week the series lacks."""
+    out = []
+    for i in range(TREND_POINTS - 1, -1, -1):
+        week = week_start - timedelta(weeks=i)
+        this = evals[week].metrics.get(metric) if week in evals else None
+        if this is None:
+            out.append((week, None, None))
+            continue
+        known = [f.baseline for f in this.flags if f.baseline is not None]
+        out.append((
+            week,
+            _money(metric, weeks, week, this.actual),
+            _money(metric, weeks, week, statistics.fmean(known) if known else None),
+        ))  # fmt: skip
+    return tuple(out)
+
+
+def _total(values: list) -> float | None:
+    """The sum, or None when any value is missing: no partial sums."""
+    return None if any(v is None for v in values) else sum(values)
+
+
+def _detail(hits: list[_Hit]) -> tuple[tuple, tuple[BaselineItem, ...]]:
+    """The trend and the baseline items of an incident: its SKUs' hits added up."""
+    trend = tuple(
+        (pts[0][0], _total([p[1] for p in pts]), _total([p[2] for p in pts]))
+        for pts in zip(*(h.trend for h in hits), strict=True)
+    )
+    items = tuple(
+        BaselineItem(its[0].key, _total([i.expected for i in its]), all(i.agrees for i in its))
+        for its in zip(*(h.items for h in hits), strict=True)
+    )
+    return trend, items
 
 
 def _sentence(
     region, channel, skus, week_start, start_week, direction, change_pct, found, npp=None
-) -> str:
+) -> tuple[str, str | None, str | None]:
+    """The sentence, the cause words in it and the action in it (None when it has none)."""
     word = lambda up: say("tăng", "rose") if up else say("giảm", "fell")  # noqa: E731
     which = f"{len(skus)} SKU" if len(skus) > 1 else skus[0]
     pct = number(abs(change_pct) * 100, 1)
@@ -199,11 +328,13 @@ def _sentence(
         f"{word(direction > 0)} {pct}% vs baseline",
     )
     phrase = _phrase()
+    cause = None
     if found is not None and found[0].clear:
-        text += say(
-            f", chủ yếu do {phrase[found[0].main]} {word(found[1])}",
-            f", mainly because {phrase[found[0].main]} {word(found[1])}",
+        cause = say(
+            f"chủ yếu do {phrase[found[0].main]} {word(found[1])}",
+            f"mainly because {phrase[found[0].main]} {word(found[1])}",
         )
+        text += f", {cause}"
     text += say(
         f", đang mở từ tuần {day(start_week, False)}",
         f", open since the week of {day(start_week, False)}",
@@ -212,13 +343,13 @@ def _sentence(
         "Nguyên nhân chưa đủ chắc để kết luận", "The cause is not clear enough to conclude"
     )
     if found is None:  # too few clean weeks before, or a zero value: no split to show
-        return f"{text}. {not_clear}."
+        return f"{text}. {not_clear}.", not_clear, None
     if not found[0].clear:
         c = found[0]
         names = (phrase["outlets"], phrase["per_outlet"], say("giá thuần", phrase["price"]))
         shares = zip(names, (c.outlets_share, c.per_outlet_share, c.price_share), strict=True)
         parts = ", ".join(f"{name} {number(s * 100, 1)}%" for name, s in shares)
-        return f"{text}. {not_clear} ({parts})."
+        return f"{text}. {not_clear} ({parts}).", f"{not_clear} ({parts})", None
     action = found[0].action
     if found[0].main == "outlets":  # the step is about one distributor, or has none to name
         action += (
@@ -227,7 +358,8 @@ def _sentence(
             else say(" tại đầu mối kênh", " at the channel's focal point")
         )
     to = say("gửi", "send to")
-    return f"{text}. {say('Việc gợi ý', 'Suggested action')}: {action} ({to} {found[0].recipient})."
+    suggested = say("Việc gợi ý", "Suggested action")
+    return f"{text}. {suggested}: {action} ({to} {found[0].recipient}).", cause, action
 
 
 def _price_sentence(region, channel, skus, week_start, start_week, direction, change_pct) -> str:
@@ -345,6 +477,7 @@ def build_brief(
                 groups.setdefault((*key, hit.start_week), []).append(hit)
 
     incidents, expected = [], []
+    split_inputs: dict[tuple, tuple[list[date], float]] = {}  # per group: (recent, reference VND)
     with use(lang):
         # stale: ends before the day before run_date (the Sunday the brief is about, on a Monday)
         sources = [
@@ -389,32 +522,41 @@ def build_brief(
                 clean = frozenset.intersection(*(h.clean for h in hits))  # clean for every SKU
                 found = _cause(summed, week_start, clean, cfg["clear_share"])
                 npp = None
-                if found and found[0].main == "outlets":
+                if found:
                     recent = _recent(summed, week_start, clean)
+                    split_inputs[(region, channel, metric, direction, start_week)] = (
+                        recent, statistics.fmean(summed[w]["net_value_vnd"] for w in recent),
+                    )  # fmt: skip
+                if found and found[0].main == "outlets":
                     span = [(start, week_end)]  # the read of scope_weeks above
                     npp = _npp_behind(
                         store, region, channel, skus, week_start, recent, direction, span
                     )
-                text = _sentence(
+                text, cause_text, action_text = _sentence(
                     region, channel, skus, week_start, start_week, direction, change_pct, found,
                     npp,
                 )  # fmt: skip
             else:
+                cause_text = action_text = None
                 text = _price_sentence(
                     region, channel, skus, week_start, start_week, direction, change_pct
                 )
+            trend, items = _detail(hits)
             incidents.append(
                 Incident(
                     region, channel, metric, week_start, direction, actual, baseline, change_pct,
                     sum(abs(h.actual - h.baseline) for h in hits),
                     tuple(n for n in NAMES if any(n in h.agreed for h in hits)),
                     found[0] if found else None, skus, start_week, text,
+                    trend=trend, baseline_items=items, cause_text=cause_text,
+                    action_text=action_text,
                 )
             )  # fmt: skip
         incidents = sorted(incidents, key=lambda i: i.gap_vnd, reverse=True)[:MAX_INCIDENTS]
         incidents = [
             replace(
                 i,
+                breakdown=_breakdown_of(store, i, split_inputs, [(start, week_end)]),
                 log_id=_log(
                     "alert", log_dir, i.text,
                     {
@@ -515,5 +657,5 @@ def build_brief(
     )  # fmt: skip
     return Brief(
         run_date, week_start, week_end, tuple(data_lines), tuple(incidents),
-        tuple(expected), text, len(weak_ids), log_id, tuple(sources), lang,
+        tuple(expected), text, len(weak_ids), log_id, tuple(sources), lang, tuple(weak_ids),
     )  # fmt: skip
