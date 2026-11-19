@@ -21,6 +21,7 @@ english: [
   "month", "months", "quarter", "year", "years", "yesterday", "today", "compared",
   "compare", "versus", "show", "give", "tell", "me", "us", "our", "we", "it", "please",
   "up", "down", "between", "during", "since", "per", "each", "any", "there", "have", "has",
+  "wk", "wks", "doing", "pls",
 ]
 
 # A request to change the answer language, matched without accents and in lower case.

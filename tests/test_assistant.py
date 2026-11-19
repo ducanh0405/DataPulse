@@ -35,8 +35,9 @@ def bot(store, tmp_path):
 def form_of(expected):
     """The form the model should fill in for this question."""
     from app.ask.assistant import Form
+    from scripts.eval_ask import week_as_dates
 
-    e = dict(expected)
+    e = week_as_dates(dict(expected))
     kind = {"ask_back": "answer"}.get(e["kind"], e["kind"])
     period = e.get("period")
     return Form.from_dict({**e, "kind": kind, "filters": e.get("filters") or {}, "period": period})

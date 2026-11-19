@@ -11,6 +11,10 @@ assistant you are allowed to use.
 | [3. Fresh English](#3-fresh-english-questions-10) | `english_questions.yaml` | e01–e10 | Honest score, once (plan-english step E4) |
 | [4. Fresh document questions](#4-fresh-document-questions-10) | `document_questions.yaml` | d01–d10 | Honest score, once |
 
+Changed 17/11/2026: the data now ends Sunday 15/11/2026, so "today" in every prompt below moved
+from Thursday 12/11 to Sunday 15/11. The sets already drafted were written with 12/11; their
+honest scores stand (each question file says what changed in it).
+
 ## Rules for a fresh set (2, 3 and 4)
 
 A set that was looked at while fixing Ask gives a flattering score. A fresh set gives the
@@ -46,9 +50,9 @@ a phone. Some should sound spoken (for voice input): "ờ cho anh xem...", "em �
 Who asks: area sales manager (ASM), regional sales manager (RSM), brand manager, trade
 marketing, sales director. Vary the person and the tone.
 
-## What the data contains (synthetic, the scenario's "today" is Thursday 12/11/2026)
+## What the data contains (synthetic, the scenario's "today" is Sunday 15/11/2026)
 
-Daily data from 01/01/2024 to 12/11/2026:
+Daily data from 01/01/2024 to 15/11/2026:
 - Regions: TP.HCM, Đông Nam Bộ, Miền Tây, Miền Trung, Hà Nội, Miền Bắc (ngoài Hà Nội).
   Groups people may say: "miền Nam" (TP.HCM + Đông Nam Bộ + Miền Tây), "miền Bắc".
 - Channels: TT (truyền thống, tạp hóa, chợ), MT (siêu thị, cửa hàng tiện lợi),
@@ -127,10 +131,10 @@ diacritics, typos, or spoken fillers. Make them varied and a little hard: unusua
 order, two filters in a row, slang, a time written as a date ("tuần 2-8/11"), a question
 that needs one thing clarified. Do not write answers or numbers that look like results.
 
-The scenario's "today" is Thursday 12/11/2026. The data is synthetic.
+The scenario's "today" is Sunday 15/11/2026. The data is synthetic.
 
 What the data has:
-- Daily, 01/01/2024 to 12/11/2026. Regions: TP.HCM, Đông Nam Bộ, Miền Tây, Miền Trung,
+- Daily, 01/01/2024 to 15/11/2026. Regions: TP.HCM, Đông Nam Bộ, Miền Tây, Miền Trung,
   Hà Nội, Miền Bắc (ngoài Hà Nội); groups "miền Nam", "miền Bắc". Channels: TT
   (traditional), MT (supermarkets, convenience), eCommerce, OOH (cafés, canteens; only
   ready-to-drink packs). Products: Milo hộp 180 ml, hộp 110 ml, hộp 180 ml ít đường,
@@ -177,10 +181,10 @@ little hard: dates written several ways ("Nov 2-8", "2/11 to 8/11", "week 45", "
 months", "Q3"), two filters in a row, unusual word order, a question that needs one
 thing clarified. Do not write answers or numbers that look like results.
 
-The scenario's "today" is Thursday 12 November 2026. The data is synthetic.
+The scenario's "today" is Sunday 15 November 2026. The data is synthetic.
 
 What the data has:
-- Daily, 1 Jan 2024 to 12 Nov 2026. Regions: Ho Chi Minh City (HCMC), Southeast,
+- Daily, 1 Jan 2024 to 15 Nov 2026. Regions: Ho Chi Minh City (HCMC), Southeast,
   Mekong Delta, Central, Hanoi, North (excluding Hanoi); groups "South" and "North".
   Channels: TT (traditional trade), MT (supermarkets, convenience), eCommerce, OOH
   (cafés, canteens; only ready-to-drink packs). Products: Milo carton 180 ml, carton
@@ -230,7 +234,7 @@ abbreviations, sometimes no diacritics, typos, or spoken fillers. Make them vari
 little hard. Ask in the words a user would use, not in the words a document would use. Do
 not write answers.
 
-The scenario's "today" is Thursday 12/11/2026. Everything is synthetic.
+The scenario's "today" is Sunday 15/11/2026. Everything is synthetic.
 
 The two documents the assistant has:
 
