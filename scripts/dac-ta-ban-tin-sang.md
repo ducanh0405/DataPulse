@@ -71,7 +71,7 @@ Cài ở bước ghi file. Có trong answer key với `true_driver` = `data_qual
 | Mã | Mô tả | Bản tin phải làm | Trạng thái |
 |---|---|---|---|
 | Q1 | NPP-HCMC-01 thiếu dữ liệu ngày 14 và 15/11/2026 | Báo "thiếu dữ liệu NPP", không báo "vùng giảm" | Đang mở |
-| Q2 | Một NPP ghi mã SKU lạ thay cho RTD-180 trong 3 tuần | Phát hiện mã lạ, không bỏ im | Đã đóng |
+| Q2 | Một NPP ghi mã SKU lạ thay cho RTD-180 trong 3 tuần | Bản tin nêu mã lạ. Tuần nào có ít nhất một ngày mang mã lạ thì vùng và kênh đó (mọi SKU, mọi NPP) "chưa đánh giá được" trong tuần ấy và không dùng làm lịch sử, nên không báo giảm giả của RTD-180 (đổi 18/11). Giới hạn: loại cả vùng và kênh vì chưa có bảng ánh xạ mã lạ sang SKU. Ask không đổi: dòng mã lạ vẫn ở lại trong tổng | Đã đóng |
 | Q3 | Một NPP ghi sản lượng theo thùng (chia 24) trong 2 tuần, doanh thu giữ nguyên. `dim_product` có `units_per_case` = 24 | Chặn giá mỗi đơn vị nhảy gấp 24 | Đã đóng |
 | Q4 | Trong 3 tuần, NPP thứ hai báo thêm điểm bán, làm tổng điểm bán hoạt động của vùng vượt tổng điểm bán | Phát hiện ở mức vùng | Đã đóng |
 | Q5 | Trong 4 tuần, một NPP chỉ gửi dòng Chủ nhật cộng cả tuần | Không đọc ngày thiếu thành sụt giảm | Đã đóng |
@@ -110,7 +110,7 @@ Gom các cảnh báo cùng (vùng, kênh, chỉ số, hướng, tuần bắt đ�
 
 ### 3.5 Xếp hạng
 
-- Tiền đang nằm trong rủi ro = |thực tế − mức nền| × số ngày. Đơn vị VND.
+- Tiền đang nằm trong rủi ro = |thực tế − mức nền| của một tuần, cộng qua các SKU của sự cố; không nhân với số ngày đã mở (đổi 18/11). Đơn vị VND.
 - Bản tin hiện tối đa 3 sự cố.
 
 ### 3.6 Trạng thái sự cố

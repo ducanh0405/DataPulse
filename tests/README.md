@@ -18,6 +18,7 @@ Automated checks. Run them with `uv run pytest`.
 | `test_watch_cause.py` | The three-factor split of a change (outlets, units per outlet, price): when one factor leads clearly, the action and who gets it, and when the cause is not clear | Exists |
 | `test_gate.py` | The confidence gate (needs the same direction from enough baselines) and the promotion check: an expected spike or price drop is not alerted (the promotion tests are skipped when `data/raw` is absent) | Exists |
 | `test_watch_brief.py` | The brief on small copies of the data: planted drops become at most three incidents ranked by money, with the cause only when clear; promotions, Tết, bad days and days loaded twice are handled; one run on the real data (skipped when `data/raw` is absent) | Exists |
+| `test_watch_issues.py` | The issue file (ADR 0009): a brief becomes the JSON of `GET /brief` with its extra fields (percent units, ISO dates, baselines agreed out of 3, cause shares, action only when the cause is clear, skus as a list), written as `<run_date>.json`; one run on the real data (skipped when `data/raw` is absent) | Exists |
 | `eval/` | The Ask question set and the prompt used to draft it | Exists |
 | `test_assistant.py` | The Ask harness given a filled form: answers, follow-ups, questions back, refusals in three parts, the audit log | Exists |
 | `test_understand.py` | The form the model fills, its instructions, and the fallback when the model is down; one live check with `DATAPULSE_LIVE=1` | Exists |
