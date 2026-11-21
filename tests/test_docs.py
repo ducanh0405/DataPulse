@@ -50,6 +50,13 @@ def test_every_section_of_kb_keeps_its_document_and_text():
         # Typed without accents.
         ("do phu la gi", "Độ phủ điểm bán"),
         ("thang 10 co khuyen mai gi cho sua bot kenh MT", "Tháng 10/2026"),
+        # Said aloud, as speech to text writes it: the year as "năm 2026", the month as
+        # a word (19/11, voice). The heading written in full wins over the region words.
+        ("Chương trình khuyến mãi Milo tháng 11 năm 2026 là gì?", "Tháng 11/2026"),
+        ("khuyến mãi tháng mười một năm 2026", "Tháng 11/2026"),
+        ("khuyen mai thang muoi mot nam 2026", "Tháng 11/2026"),
+        ("khuyến mãi tháng 3 năm 2026 ở miền Bắc", "Tháng 3/2026"),
+        ("tháng năm có khuyến mãi gì", "Tháng 5/2026"),
         # q29: the calendar has no December; its opening lines say where it ends.
         ("tháng 12 có chương trình khuyến mãi nào cho kênh MT ko em", "Lịch khuyến mãi Milo 2026"),
     ],
@@ -84,3 +91,20 @@ def test_a_name_with_accents_is_not_read_into_words_typed_without():
     # "san luong" is "sản lượng", not "sàn" (eCommerce).
     hits = docs.search("san luong la gi")
     assert hits and hits[0].section.title.startswith("Sản lượng")
+
+
+@pytest.mark.parametrize(
+    ("said", "written"),
+    [
+        ("khuyến mãi tháng 11 năm 2026", "khuyến mãi tháng 11/2026"),
+        ("Tháng 11, năm 2026 có gì", "Tháng 11/2026 có gì"),
+        ("tháng mười một năm 2026", "tháng 11/2026"),
+        ("tháng mười có gì", "tháng 10 có gì"),
+        ("tháng hai năm 2026", "tháng 2/2026"),
+        ("tháng năm 2026", "tháng 5 2026"),  # May: no number before "năm"
+        ("thang tu nam 2026", "thang 4/2026"),
+        ("ngân sách năm 2026", "ngân sách năm 2026"),  # no month, unchanged
+    ],
+)
+def test_a_month_said_aloud_is_written_as_the_documents_write_it(said, written):
+    assert docs.written_dates(said) == written
