@@ -256,7 +256,7 @@ def ontology() -> dict:
             for k, m in dims["region"]["members"].items()
         },
         "region_groups": {
-            k: {"label": g["label"], "members": g["members"]}
+            k: {"label": g["label"], "members": g["members"], "synonyms": g["synonyms"][:5]}
             for k, g in dims["region"]["groups"].items()
         },
         "channels": {

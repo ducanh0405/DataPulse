@@ -60,12 +60,12 @@ function hero() {
   const inc = W.incidents[I17];
   const pts = inc.trend.map((p) => p[1]);
   const max = Math.max(...pts) * 1.08;
-  const w = 1000, h = 120;
-  const xy = pts.map((v, i) => [(i / (pts.length - 1)) * (w - 160), h - (v / max) * h]);
+  const w = 1000, h = 130;
+  const xy = pts.map((v, i) => [(i / (pts.length - 1)) * (w - 230), 10 + (h - 20) * (1 - v / max)]);
   const d = xy.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join("");
   const [lx, ly] = xy.at(-1);
-  $("#pulse").innerHTML = `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="I17">
-    <path d="${d}" fill="none" stroke="var(--brand)" stroke-width="3" stroke-linejoin="round" vector-effect="non-scaling-stroke" class="hp"/>
+  $("#pulse").innerHTML = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="I17">
+    <path d="${d}" fill="none" stroke="var(--brand)" stroke-width="3" stroke-linejoin="round" class="hp"/>
     <circle cx="${lx}" cy="${ly}" r="7" fill="var(--down)"><animate attributeName="r" values="6;11;6" dur="1.6s" repeatCount="indefinite"/></circle>
     <text x="${lx + 16}" y="${ly + 4}" fill="var(--down)" font-family="var(--mono)" font-size="16" font-weight="600">${esc(inc.region)} ${esc(inc.channel)} ${pct(inc.change_pct)}</text>
   </svg>`;
@@ -81,7 +81,7 @@ function hero() {
 // -- Watch ----------------------------------------------------------------------------------
 
 function lineChart(inc) {
-  const w = 560, h = 230, pl = 44, pr = 10, pt = 10, pb = 26;
+  const w = 560, h = 230, pl = 44, pr = 10, pt = 24, pb = 26;
   const pts = inc.trend;
   const vals = pts.flatMap((p) => [p[1], p[2]]).filter((v) => v != null);
   const max = Math.max(...vals) * 1.1;
@@ -91,8 +91,9 @@ function lineChart(inc) {
   const from = pts.findIndex((p) => p[0] >= inc.start_week);
   const band = pts.slice(from).map((p, j) => [x(from + j), y(p[2])])
     .concat(pts.slice(from).map((p, j) => [x(from + j), y(p[1])]).reverse());
-  const ticks = [0, max / 2, max].map((v) => `<line class="axis" x1="${pl}" x2="${w - pr}" y1="${y(v)}" y2="${y(v)}"/><text x="${pl - 6}" y="${y(v) + 4}" text-anchor="end">${nf(v / 1e9, 1)}</text>`).join("");
-  const xl = pts.map((p, i) => (i % 2 === 0 || i === pts.length - 1 ? `<text x="${x(i)}" y="${h - 6}" text-anchor="middle">${day(p[0])}</text>` : "")).join("");
+  const ticks = [0, max / 2, max].map((v) => `<line class="axis" x1="${pl}" x2="${w - pr}" y1="${y(v)}" y2="${y(v)}"/><text x="${pl - 6}" y="${y(v) + 4}" text-anchor="end">${nf(v / 1e9, 1)}</text>`).join("") +
+    `<text x="${pl}" y="${pt - 6}" text-anchor="start">${lang === "vi" ? "tỷ đồng" : "billion VND"}</text>`;
+  const xl = pts.map((p, i) => ((pts.length - 1 - i) % 2 === 0 ? `<text x="${x(i)}" y="${h - 6}" text-anchor="middle">${day(p[0])}</text>` : "")).join("");
   return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(t("watch.chart"))}">
     ${ticks}${xl}
     <polygon class="gapband" points="${band.map((p) => p.join(",")).join(" ")}"/>
@@ -283,7 +284,7 @@ function ontology() {
   const W2 = 720, H2 = 540, hub = [360, 270], R = 74;
   const clusters = [
     { id: "metrics", c: [175, 145], color: "var(--brand)", items: O.metric_list.map((m) => ({ id: m.key, label: m.label, syn: m.synonyms, info: `${m.cadence}${m.unit ? " · " + m.unit : ""}`, short: "" })) },
-    { id: "regions", c: [545, 145], color: "var(--base)", items: Object.entries(O.regions).map(([k, m]) => ({ id: k, label: m.label, syn: m.synonyms, short: label(m.label).split(" (")[0] })) },
+    { id: "regions", c: [545, 145], color: "var(--base)", items: Object.entries(O.regions).map(([k, m]) => ({ id: k, label: m.label, syn: m.synonyms, short: label(m.label).replace(" (ngoài Hà Nội)", " ngoài HN").replace(" (excluding Hanoi)", " ex-Hanoi") })) },
     { id: "channels", c: [175, 395], color: "var(--warn)", items: Object.entries(O.channels).map(([k, m]) => ({ id: k, label: m.label, syn: m.synonyms, short: k })) },
     { id: "skus", c: [545, 395], color: "var(--violet)", items: Object.entries(O.skus).map(([k, m]) => ({ id: k, label: m.label, syn: m.synonyms, info: m.segment, short: k })) },
   ];
@@ -307,17 +308,18 @@ function ontology() {
   // Region groups: the members they add up, drawn as dashed links.
   const regions = clusters[1];
   Object.entries(O.region_groups).forEach(([k, g], gi) => {
-    const x = regions.c[0] + (gi ? 1 : -1) * 34, y = regions.c[1] + 2;
+    const x = regions.c[0] + (gi ? 1 : -1) * 30, y = regions.c[1] + 36;
     for (const m of g.members) {
       const n = regions.items.find((r) => r.id === m);
       edges += `<line class="edge g" x1="${x}" y1="${y}" x2="${n.x.toFixed(1)}" y2="${n.y.toFixed(1)}"/>`;
     }
-    nodes.push({ id: k, x, y, label: g.label, syn: [], members: g.members, color: "var(--violet)", kind: "group", small: true, short: "" });
+    nodes.push({ id: k, x, y, label: g.label, syn: g.synonyms || [], members: g.members, color: "var(--violet)", kind: "group", small: true, short: label(g.label).split(" (")[0] });
   });
   const nodeSvg = (n) => {
-    const r = n.hub ? 26 : n.small ? 6 : 8;
+    const r = n.hub ? 22 : n.small ? 6 : 8;
     let text = "";
-    if (n.hub) text = `<text x="${n.x}" y="${n.y + 44}" text-anchor="middle">${esc(label(n.label))} · ${n.count}</text>`;
+    if (n.hub) text = `<text x="${n.x}" y="${n.y - 32}" text-anchor="middle">${esc(label(n.label))} · ${n.count}</text>`;
+    else if (n.kind === "group") text = `<text x="${n.x}" y="${n.y + 18}" text-anchor="middle" style="fill:var(--violet)">${esc(n.short)}</text>`;
     else if (n.short) {
       const right = Math.cos(n.a) >= -0.01;
       const tx = n.x + Math.cos(n.a) * 14, ty = n.y + Math.sin(n.a) * 14 + 4;
@@ -406,16 +408,16 @@ const costState = { users: 15, qpd: 10, voice: 50, days: 22 };
 function cost() {
   const sl = (k, min, max, step, unit = "") => `<label><span>${t("cost." + k)}<output data-o="${k}"></output></span>
     <input type="range" min="${min}" max="${max}" step="${step}" value="${costState[k]}" data-k="${k}" data-unit="${unit}"></label>`;
-  $("#cost").innerHTML = `<div class="in">${sl("users", 5, 300, 5)}${sl("qpd", 1, 40, 1)}${sl("voice", 0, 100, 10, "%")}${sl("days", 18, 26, 1)}</div>
+  $("#cost-calc").innerHTML = `<div class="in">${sl("users", 5, 300, 5)}${sl("qpd", 1, 40, 1)}${sl("voice", 0, 100, 10, "%")}${sl("days", 18, 26, 1)}</div>
     <div class="out" aria-live="polite"></div>`;
-  $$("#cost input").forEach((i) => i.addEventListener("input", () => { costState[i.dataset.k] = +i.value; costCalc(); }));
+  $$("#cost-calc input").forEach((i) => i.addEventListener("input", () => { costState[i.dataset.k] = +i.value; costCalc(); }));
   costCalc();
   $("#cost-note").innerHTML = t("cost.note", { date: day(DATA.tokens.measured, true), model: `<code>${DATA.tokens.model}</code>` });
 }
 
 function costCalc() {
   const s = costState;
-  for (const k in s) $(`#cost output[data-o="${k}"]`).textContent = `${nf(s[k])}${k === "voice" ? "%" : ""}`;
+  for (const k in s) $(`#cost-calc output[data-o="${k}"]`).textContent = `${nf(s[k])}${k === "voice" ? "%" : ""}`;
   const q = s.users * s.qpd * s.days;
   const v = Math.round(q * s.voice / 100);
   const T = DATA.tokens;
@@ -427,7 +429,7 @@ function costCalc() {
   const total = llm + stt + tts + PRICE.host;
   const usd = (x) => `$${nf(x, 2)}`;
   const line = (k, val, f) => `<div class="line"><span>${t(k)}</span><span class="v">${usd(val)}</span><span class="f">${f}</span></div>`;
-  $("#cost .out").innerHTML = `<div class="qm">${t("cost.questions")}: <b class="mono">${nf(q)}</b></div>
+  $("#cost-calc .out").innerHTML = `<div class="qm">${t("cost.questions")}: <b class="mono">${nf(q)}</b></div>
     ${line("cost.llm", llm, t("cost.llm.f", { q: nf(q), in: nf(T.input), out: nf(T.output), pin: nf(PRICE.pin, 2), pout: nf(PRICE.pout, 2) }))}
     ${line("cost.stt", stt, t("cost.stt.f", { v: nf(v), sec: PRICE.sec, h: nf(hours, 1), p: nf(PRICE.stt, 2) }))}
     ${line("cost.tts", tts, t("cost.tts.f", { v: nf(v), chars: nf(SPOKEN), m: nf(mchars, 2), p: nf(PRICE.tts, 0) }))}

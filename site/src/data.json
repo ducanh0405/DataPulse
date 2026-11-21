@@ -2167,6 +2167,11 @@
      "HCMC",
      "Southeast",
      "Mekong"
+    ],
+    "synonyms": [
+     "miền nam",
+     "phía nam",
+     "south"
     ]
    },
    "NorthAll": {
@@ -2177,6 +2182,11 @@
     "members": [
      "Hanoi",
      "North"
+    ],
+    "synonyms": [
+     "miền bắc",
+     "phía bắc",
+     "north"
     ]
    }
   },
