@@ -1,6 +1,6 @@
 # MILO-2 trackboard
 
-Last updated: 18 Nov 2026 (Watch status in Part B and A5, the data set, decisions D9 and D10, B11, C2 and the Ask score; the Owner and Days columns are unchanged). Mark a task done by changing `[ ]` to `[x]`.
+Last updated: 21 Nov 2026 (voice merged in PR #8, the document search for spoken dates, Part E still not started with the final deadline on 22 Nov; earlier, 18 Nov: Watch status in Part B and A5, the data set, decisions D9 and D10, B11, C2 and the Ask score; the Owner and Days columns are unchanged). Mark a task done by changing `[ ]` to `[x]`.
 
 Two people: **Bảo** and **Đức Anh**. "milo2" below means Bảo's earlier local folder; everything from it except the transcript and slides is now in this repo. From 15 Nov milo2 is no longer used: all work and tracking happen here. The work list below gives every piece of work an ID (A1, B4, …), where it comes from, an owner and a state. Đức Anh confirmed D1, D2, D3, D5 and D6 on 18 Nov; the work list is not recorded as confirmed.
 
@@ -14,9 +14,9 @@ Fixed dates: early submission 16 Nov 23:59 ICT, final deadline 22 Nov 23:59 ICT 
 | — | Team setup and decisions | Both | Partly decided |
 | A | Shared base | Both | In progress: A2 done, A3 first version by Bảo |
 | B | Morning check | Đức Anh | In progress (18 Nov): B1 done; B4, B5, B7 done for the demo; B2, B3, B6, B10 in progress; B8, B9 not started; B11 changed to a template; the core is in app/watch/, no runner or API yet; Đức Anh has not yet written his own plan |
-| C | Questions | Bảo | In progress: C1, C3, C4 done for the demo; C5 started; C6, C7 next; C2: explain_change exists in app/watch/cause.py but is not wired into Ask yet |
-| D | Voice | Bảo | Built for the demo (19/11): D1, D2 on branch `feat/voice`; honest voice score waits for recordings |
-| E | Proof and proposal | Both | Not started |
+| C | Questions | Bảo | In progress: C1, C3, C4 done for the demo; C5 started; C7 in progress (spoken dates fixed 21/11); C6 not started; C2: explain_change exists in app/watch/cause.py but is not wired into Ask yet |
+| D | Voice | Bảo | Built for the demo and merged (PR #8, 19/11): D1, D2; honest voice score waits for recordings |
+| E | Proof and proposal | Both | Not started (21/11); final deadline 22 Nov 23:59 ICT |
 
 Nothing in parts A to E starts without Bảo's go-ahead for Bảo's items.
 
@@ -140,7 +140,7 @@ The rows below are what the morning check has to deliver, taken from the agreed 
 | C4 | Refusals with a reason: outside the project's data, unknown metric or filter, weak evidence | Steps "Refuse"; F12 | Bảo | 0.25 | Done for the demo: refusals in three parts from `config/refusals.yaml` (new kind `not_measured`), questions back with `clarify` (ADR 0007 item 7), the closest question offered first, `service_unavailable` when the model is down |
 | C5 | Chart rules written in code: line over time, bars by category, waterfall for causes, one big number | Step "Answer"; F8 | Bảo | 0.5 | In progress: all four types (`number`, `bar_h`, `line`, `waterfall`) exist in `app/share/charts.py`; Watch does not call them yet |
 | C6 | Chat screen: what was understood, the answer, table, chart, source | Step "Answer"; F7 | Bảo | 0.5 | Not started |
-| C7 | Fictional company documents (brand plan, promotion calendar, region list, metric definitions) and questions about them, answered with the document name | F9; DataPulse `dac-ta-du-lieu-demo.md` §6 | Bảo | 0.5 | In progress (16 Nov): two documents in `kb/` (promotion calendar, metric definitions); search by section in plain code (`app/ask/docs.py`), the best section quoted word for word with its name (`app/ask/doc_answer.py`). Not written: brand plan, region list. Not scored yet on fresh document questions |
+| C7 | Fictional company documents (brand plan, promotion calendar, region list, metric definitions) and questions about them, answered with the document name | F9; DataPulse `dac-ta-du-lieu-demo.md` §6 | Bảo | 0.5 | In progress (16 Nov): two documents in `kb/` (promotion calendar, metric definitions); search by section in plain code (`app/ask/docs.py`), the best section quoted word for word with its name (`app/ask/doc_answer.py`). Spoken dates (21/11): a month said aloud ("tháng mười một năm 2026", "tháng 11 năm 2026") is written as the documents write it ("tháng 11/2026") before the search, and a section whose heading the question writes in full is found even when the rest of the question has words it lacks ("tháng 3/2026 ở miền Bắc"); `written_dates` in `app/ask/docs.py`. Still wrong: a month with no section of its own written with its year ("tháng 12/2026") lands on another month's table, because the "12" of a day in that table matches; "tháng 12" without the year still gets the calendar's opening lines. Not written: brand plan, region list. Not scored yet on fresh document questions |
 | C8 | On-demand report, such as a weekly page for one region | F11 | Bảo | 0.5 | Optional; first to be cut |
 
 #### Bảo's plan for Ask (the order Part C is built in)
@@ -155,8 +155,8 @@ Agreed with Bảo, 15 Nov. One step at a time; each step is explained, then done
 | 3 | About 30 test questions, written before the harness | — | Done: 32 in `tests/eval/ask_questions.yaml`, each with `expected` |
 | 4 | Harness: the model fills a form, code checks it, runs the lookup, answers, asks back or refuses; audit log | C3, C4, A4 | Done for the demo: `app/ask/assistant.py`, `app/ask/understand.py`, `app/share/llm.py`, `app/share/audit.py` |
 | 5 | Score and fix | — | 32 of 32 on the first set after fixes (flattering). Honest score on 10 fresh questions: **5 of 10** (15 Nov, `tests/eval/results/holdout-20261115-1952.md`); 2 of the 5 misses showed a wrong number. Fixes in `tests/eval/fix_plan_holdout.md`: 1 (time check), 2 (named dates), 3 (no guessing), 4 (keep the turn), 5 (several values named) 5b (wording of rows) all 10 done 15 Nov, plus 5b (wording of rows) and 5c (changes from the figures as shown). Next: 10 more fresh questions for a new honest score (D-c). Latest score: **17 of 20** on `tests/eval/holdout_questions.yaml` (16 Nov 21:10, `tests/eval/results/holdout-20261116-211041.md`); its 3 misses (h05, h06, h11) are harness gaps that showed a wrong number |
-| 6 | Voice trial | D1, D2 | Not started |
-| 7 | Company documents | C7 | In progress: search and quoting built 16 Nov; fresh questions and a score next |
+| 6 | Voice trial | D1, D2 | Built and merged (PR #8, 19 Nov), Vietnamese and English; trial questions in `tests/eval/voice_questions.yaml`; the honest voice score waits for recordings |
+| 7 | Company documents | C7 | In progress: search and quoting built 16 Nov; spoken dates fixed 21 Nov; fresh questions and a score next |
 
 Also needed for the demo, after step 5: the chat screen (C6) and the chart rules still missing (C5). C2 ("why" split): `explain_change` exists in `app/watch/cause.py` (ADR 0006 accepted 18 Nov) but is not wired into Ask; wiring into Ask still open. Until then Ask shows the numbers and says the split is not in this version.
 
@@ -164,8 +164,8 @@ Also needed for the demo, after step 5: the chat screen (C6) and the chart rules
 
 | ID | Work | Comes from | Owner | Days | State |
 |---|---|---|---|---|---|
-| D1 | Spoken question to text, in Vietnamese; shows "what I understood" before answering | Step "Speech to text"; F10 | Bảo | 0.5 | Built for the demo (19/11): `POST /speech/transcribe`, Vietnamese and English; the page shows what was heard (editable) and understood before the answer |
-| D2 | Short spoken answer | Step "Answer"; F10 | Bảo | 0.5 | Built for the demo (19/11): `speech.text` (app/share/spoken.py) read by `GET /speech/{log_id}`, edge-tts, Vietnamese and English |
+| D1 | Spoken question to text, in Vietnamese; shows "what I understood" before answering | Step "Speech to text"; F10 | Bảo | 0.5 | Done for the demo (19/11, PR #8): `POST /speech/transcribe`, Vietnamese and English; the page (`dashboard/voice/`) shows what was heard (editable) and understood before the answer |
+| D2 | Short spoken answer | Step "Answer"; F10 | Bảo | 0.5 | Done for the demo (19/11, PR #8): `speech.text` (app/share/spoken.py) read by `GET /speech/{log_id}`, edge-tts, Vietnamese and English |
 
 ### Part E — Proof and proposal
 
