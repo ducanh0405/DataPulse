@@ -445,17 +445,18 @@
   {
    "id": "sales_yoy",
    "voice": true,
-   "form": {
-    "kind": "answer",
-    "metric": "sales",
-    "period": "last_week",
-    "compare": "yoy",
-    "filters": {
-     "region": "Mekong"
-    }
-   },
    "vi": {
     "question": "Doanh số Milo miền Tây tuần rồi so với cùng kỳ thế nào?",
+    "form": {
+     "kind": "answer",
+     "metric": "sales",
+     "period": "last_week",
+     "compare": "yoy",
+     "filters": {
+      "region": "Mekong",
+      "brand": "Milo"
+     }
+    },
     "answer": {
      "status": "answered",
      "text": "Doanh số Miền Tây, Tuần 46/2026 (09/11–15/11/2026): 34,76 tỷ đồng. Tăng 4,0% so với cùng kỳ năm trước (33,43 tỷ đồng).",
@@ -576,6 +577,16 @@
    },
    "en": {
     "question": "What were Milo sales in the Mekong Delta last week compared with last year?",
+    "form": {
+     "kind": "answer",
+     "metric": "sales",
+     "period": "last_week",
+     "compare": "yoy",
+     "filters": {
+      "region": "Mekong",
+      "brand": "Milo"
+     }
+    },
     "answer": {
      "status": "answered",
      "text": "Sales value (Mekong Delta), Week 46 2026 (9 Nov–15 Nov 2026): 34.76 billion VND. Up 4.0% vs same period last year (33.43 billion VND).",
@@ -698,18 +709,16 @@
   {
    "id": "follow_up",
    "voice": false,
-   "form": {
-    "kind": "answer",
-    "metric": "sales",
-    "period": "last_week",
-    "compare": "yoy",
-    "filters": {
-     "region": "Hanoi"
-    },
-    "follow_up": true
-   },
    "vi": {
     "question": "Còn Hà Nội thì sao?",
+    "form": {
+     "kind": "answer",
+     "compare": "yoy",
+     "filters": {
+      "region": "Hanoi"
+     },
+     "follow_up": true
+    },
     "answer": {
      "status": "answered",
      "text": "Doanh số Hà Nội, Tuần 46/2026 (09/11–15/11/2026): 42,99 tỷ đồng. Giảm 4,8% so với cùng kỳ năm trước (45,17 tỷ đồng).",
@@ -830,6 +839,15 @@
    },
    "en": {
     "question": "And in Hanoi?",
+    "form": {
+     "kind": "answer",
+     "compare": "yoy",
+     "filters": {
+      "region": "Hanoi",
+      "brand": "Milo"
+     },
+     "follow_up": true
+    },
     "answer": {
      "status": "answered",
      "text": "Sales value (Hanoi), Week 46 2026 (9 Nov–15 Nov 2026): 42.99 billion VND. Down 4.8% vs same period last year (45.17 billion VND).",
@@ -952,15 +970,14 @@
   {
    "id": "by_region",
    "voice": false,
-   "form": {
-    "kind": "answer",
-    "metric": "sales",
-    "period": "last_week",
-    "compare": "yoy",
-    "by": "region"
-   },
    "vi": {
     "question": "Doanh số theo vùng tuần rồi?",
+    "form": {
+     "kind": "answer",
+     "metric": "sales",
+     "period": "last_week",
+     "by": "region"
+    },
     "answer": {
      "status": "answered",
      "text": "Doanh số, Tuần 46/2026 (09/11–15/11/2026): 219,34 tỷ đồng. Tăng 0,0% so với cùng kỳ năm trước (219,24 tỷ đồng). Cao nhất là Hà Nội (42,99 tỷ đồng), thấp nhất là Đông Nam Bộ (28,13 tỷ đồng). So với cùng kỳ năm trước: tăng ở 3, giảm ở 3 trong 6 vùng. Số liệu đã loại NPP-HCMC-01 (TP.HCM, Kênh truyền thống) do thiếu dữ liệu bán ra ngày 14–15/11/2026.",
@@ -1147,6 +1164,12 @@
    },
    "en": {
     "question": "Sales by region last week?",
+    "form": {
+     "kind": "answer",
+     "metric": "sales",
+     "period": "last_week",
+     "by": "region"
+    },
     "answer": {
      "status": "answered",
      "text": "Sales value, Week 46 2026 (9 Nov–15 Nov 2026): 219.34 billion VND. Up 0.0% vs same period last year (219.24 billion VND). Highest: Hanoi (42.99 billion VND); lowest: Southeast (28.13 billion VND). Vs same period last year: up in 3, down in 3 of 6 regions. The figures leave out NPP-HCMC-01 (Ho Chi Minh City, Traditional trade) because its sell-out data is missing on 14–15 Nov 2026.",
@@ -1335,18 +1358,19 @@
   {
    "id": "distribution",
    "voice": true,
-   "form": {
-    "kind": "answer",
-    "metric": "numeric_distribution",
-    "period": "last_week",
-    "filters": {
-     "region": "Hanoi",
-     "channel": "OOH",
-     "sku": "RTD-CAN240"
-    }
-   },
    "vi": {
-    "question": "Độ phủ Milo lon 240 ở Hà Nội kênh ngoài gia đình tuần rồi bao nhiêu?",
+    "question": "Tỷ lệ điểm bán có hàng Milo lon 240 ở Hà Nội kênh ngoài gia đình tuần rồi bao nhiêu?",
+    "form": {
+     "kind": "answer",
+     "metric": "numeric_distribution",
+     "period": "last_week",
+     "filters": {
+      "region": "Hanoi",
+      "channel": "OOH",
+      "sku": "RTD-CAN240",
+      "brand": "Milo"
+     }
+    },
     "answer": {
      "status": "answered",
      "text": "Tỷ lệ điểm bán có hàng Hà Nội, Ngoài gia đình, Milo lon 240 ml, Tuần 46/2026 (09/11–15/11/2026), tại ngày 15/11/2026: 39,2%. Giảm 0,8 điểm phần trăm so với cùng kỳ năm trước (40,0%).",
@@ -1534,6 +1558,17 @@
    },
    "en": {
     "question": "What is the numeric distribution of Milo can 240 in Hanoi, out of home, last week?",
+    "form": {
+     "kind": "answer",
+     "metric": "numeric_distribution",
+     "period": "last_week",
+     "filters": {
+      "region": "Hanoi",
+      "channel": "OOH",
+      "sku": "RTD-CAN240",
+      "brand": "Milo"
+     }
+    },
     "answer": {
      "status": "answered",
      "text": "Numeric distribution (Hanoi, Out of home, RTD can 240 ml), Week 46 2026 (9 Nov–15 Nov 2026), on 15 Nov 2026: 39.2%. Down 0.8 percentage points vs same period last year (40.0%).",
@@ -1723,12 +1758,13 @@
   {
    "id": "forecast",
    "voice": false,
-   "form": {
-    "kind": "refuse",
-    "refusal": "forecast"
-   },
    "vi": {
     "question": "Tháng sau mình bán được bao nhiêu?",
+    "form": {
+     "kind": "refuse",
+     "period": "2026-11",
+     "refusal": "forecast"
+    },
     "answer": {
      "status": "refused",
      "text": "Mình không có dữ liệu dự báo, chỉ có số liệu đã xảy ra. Thông tin này có thể có trong: Báo cáo kế hoạch và dự báo bán hàng (ví dụ).",
@@ -1750,6 +1786,11 @@
    },
    "en": {
     "question": "How much will we sell next month?",
+    "form": {
+     "kind": "refuse",
+     "metric": "sales",
+     "refusal": "forecast"
+    },
     "answer": {
      "status": "refused",
      "text": "I have no forecast data, only what has already happened. This may be in: Sales planning and forecast reports (example).",
@@ -1761,8 +1802,7 @@
       "kind": "forecast",
       "message": "I have no forecast data, only what has already happened. This may be in: Sales planning and forecast reports (example).",
       "suggestions": [
-       "Trend over the last 8 weeks",
-       "Compared with the same period last year"
+       "Sales value"
       ]
      },
      "speech": "I have no forecast data, only what has already happened. This may be in: Sales planning and forecast reports (example)."
@@ -1794,11 +1834,12 @@
   {
    "id": "document",
    "voice": false,
-   "form": {
-    "kind": "document"
-   },
    "vi": {
     "question": "Khuyến mãi tháng 11 năm 2026 có gì?",
+    "form": {
+     "kind": "document",
+     "period": "2026-11"
+    },
     "answer": {
      "status": "answered",
      "text": "Theo tài liệu \"Lịch khuyến mãi Milo 2026\", mục \"Tháng 11/2026\" (tài liệu giả lập): bảng ở bên dưới.",

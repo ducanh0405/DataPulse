@@ -29,8 +29,16 @@ After changing the data, the code or the test questions, write the data again fr
 
 ## Deploy on Vercel
 
-1. In Vercel, **Add New → Project** and import the `DataPulse` repository.
-2. Set **Root Directory** to `site`. The framework (Vite), build command and output folder come from `vercel.json`.
-3. Deploy. The page takes `?lang=vi` or `?lang=en` in the link; without it, it follows the reader's saved choice, then the browser language.
+**From this computer, with the Vercel CLI (no Git access needed).** The repository is private and owned by another account, so importing it in Vercel may not be possible on a personal plan; the CLI uploads the local files instead.
+
+```
+cd site
+npx vercel login          # once
+npx vercel --prod         # first time: answer the questions; the settings come from vercel.json
+```
+
+**From Git, once `site/` is on `main`.** In Vercel, **Add New → Project**, import the repository and set **Root Directory** to `site`; the framework (Vite), build command and output folder come from `vercel.json`. Vercel builds production from `main`, so merge `feat/site` first.
+
+The page takes `?lang=vi` or `?lang=en` in the link; without it, it follows the reader's saved choice, then the browser language.
 
 ALL DATA ON THE PAGE IS SYNTHETIC. The page says so in a banner on every screen.

@@ -220,10 +220,10 @@ function askStage() {
       <div class="heard" data-type="${esc(main.question)}"><span class="txt"></span><span class="caret"></span></div></div>
     <div class="panel" data-panel="1"><div class="ptitle">${t("ask.form")}</div>
       <div class="bubble q" style="justify-self:start">${esc(main.question)}</div>
-      <div class="form">${formRows(ASK.sales_yoy.form, false)}</div>
+      <div class="form">${formRows(main.form, false)}</div>
       <div class="rule">${t("ask.form.note", { tokens: nf(DATA.tokens.input) })}</div></div>
     <div class="panel" data-panel="2"><div class="ptitle">${t("ask.check")}</div>
-      <div class="form check">${formRows(ASK.sales_yoy.form, true)}</div>
+      <div class="form check">${formRows(main.form, true)}</div>
       <div class="checks">${["metric", "region", "period", "compare", "brand"].map((k, i) => `<div style="animation-delay:${0.3 + i * 0.2}s"><span>${t("ask.check." + k)}</span></div>`).join("")}</div></div>
     <div class="panel" data-panel="3"><div class="ptitle">${t("ask.query")}</div>
       <div class="qcard">${sql}</div>

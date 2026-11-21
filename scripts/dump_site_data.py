@@ -5,9 +5,9 @@ built here from the same functions the product runs:
 
 - Watch: `build_brief` for the demo run date (config/demo.toml [watch] run_date), in
   Vietnamese and English, and the answer-key rows its incidents match.
-- Ask: `Assistant.ask` on recorded forms. The form is what the model filled for that
-  question in a real run (audit log of 19/11/2026); passing it skips the model, so this
-  script needs no key and gives the same answer every time.
+- Ask: `Assistant.ask` on recorded forms: what the demo model filled for each question
+  (see ASK). Passing the form skips the model, so this script needs no key and gives the
+  same answer every time.
 - The ontology: counts and examples read from app/metrics.yaml.
 - Proof: the honest Ask score from tests/eval/results/, and the number of tests.
 - Cost: the tokens of one Ask question, measured on 21/11/2026 (see TOKENS).
@@ -48,58 +48,70 @@ OUT = ROOT / "site" / "src" / "data.json"
 TOKENS = {"input": 3722, "output": 222, "measured": "2026-11-21", "model": "gemini-3.1-flash-lite"}
 
 # The questions shown on the site, each asked in Vietnamese and in English, with the form the
-# model filled (recorded runs). The answer is in the language of the question, as in the product.
+# model filled for it, read from the audit log of `Assistant.ask` with the demo model on
+# 21/11/2026 (the first question also in the voice trial of 19/11). The answer is in the
+# language of the question, as in the product. A follow-up's form holds only what changes; the
+# assistant fills in the rest from the turn before.
+MILO = {"brand": "Milo"}
 ASK = [
     {
         "id": "sales_yoy",
         "vi": "Doanh số Milo miền Tây tuần rồi so với cùng kỳ thế nào?",
         "en": "What were Milo sales in the Mekong Delta last week compared with last year?",
         "voice": True,
-        "form": Form(
-            metric="sales", period="last_week", compare="yoy", filters={"region": "Mekong"}
-        ),
+        "form": {
+            "vi": Form(
+                metric="sales",
+                period="last_week",
+                compare="yoy",
+                filters={"region": "Mekong", **MILO},
+            ),
+        },
     },
     {
         "id": "follow_up",
         "vi": "Còn Hà Nội thì sao?",
         "en": "And in Hanoi?",
         "follow": "sales_yoy",
-        "form": Form(
-            metric="sales",
-            period="last_week",
-            compare="yoy",
-            filters={"region": "Hanoi"},
-            follow_up=True,
-        ),
+        "form": {
+            "vi": Form(compare="yoy", filters={"region": "Hanoi"}, follow_up=True),
+            "en": Form(compare="yoy", filters={"region": "Hanoi", **MILO}, follow_up=True),
+        },
     },
     {
         "id": "by_region",
         "vi": "Doanh số theo vùng tuần rồi?",
         "en": "Sales by region last week?",
-        "form": Form(metric="sales", period="last_week", compare="yoy", by="region"),
+        "form": {"vi": Form(metric="sales", period="last_week", by="region")},
     },
     {
         "id": "distribution",
-        "vi": "Độ phủ Milo lon 240 ở Hà Nội kênh ngoài gia đình tuần rồi bao nhiêu?",
+        "vi": "Tỷ lệ điểm bán có hàng Milo lon 240 ở Hà Nội kênh ngoài gia đình tuần rồi "
+        "bao nhiêu?",
         "en": "What is the numeric distribution of Milo can 240 in Hanoi, out of home, last week?",
         "voice": True,
-        "form": Form(
-            metric="numeric_distribution",
-            period="last_week",
-            filters={"region": "Hanoi", "channel": "OOH", "sku": "RTD-CAN240"},
-        ),
+        "form": {
+            "vi": Form(
+                metric="numeric_distribution",
+                period="last_week",
+                filters={"region": "Hanoi", "channel": "OOH", "sku": "RTD-CAN240", **MILO},
+            ),
+        },
     },
     {
         "id": "forecast",
         "vi": "Tháng sau mình bán được bao nhiêu?",
         "en": "How much will we sell next month?",
-        "form": Form(kind="refuse", refusal="forecast"),
+        "form": {
+            "vi": Form(kind="refuse", period="2026-11", refusal="forecast"),
+            "en": Form(kind="refuse", metric="sales", refusal="forecast"),
+        },
     },
     {
         # The documents are Vietnamese and searched by their words: Vietnamese only.
         "id": "document",
         "vi": "Khuyến mãi tháng 11 năm 2026 có gì?",
-        "form": Form(kind="document"),
+        "form": {"vi": Form(kind="document", period="2026-11")},
     },
 ]
 
@@ -199,17 +211,18 @@ def ask() -> list[dict]:
     assistant = Assistant(log_dir=log_dir)
     out = []
     for ex in ASK:
-        form = {k: v for k, v in plain(ex["form"]).items() if v not in (None, {}, False)}
-        item = {"id": ex["id"], "voice": ex.get("voice", False), "form": form}
+        item = {"id": ex["id"], "voice": ex.get("voice", False)}
         for lang in ("vi", "en"):
             if lang not in ex:
                 continue
             cid = f"C-site-{ex.get('follow', ex['id'])}-{lang}"
-            answer = assistant.ask(ex[lang], cid, ex["form"])
+            form = ex["form"].get(lang, ex["form"]["vi"])  # the same form in both, if one
+            answer = assistant.ask(ex[lang], cid, form)
             speech = answer.get("speech") or {}
             answer["speech"] = speech.get("text")  # the site plays no audio: it has no API
             item[lang] = {
                 "question": ex[lang],
+                "form": {k: v for k, v in plain(form).items() if v not in (None, {}, False)},
                 "answer": {
                     k: plain(answer.get(k))
                     for k in ("status", "text", "chart", "table", "sources", "refusal", "speech")
