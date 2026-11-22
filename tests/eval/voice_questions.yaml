@@ -1,0 +1,10 @@
+# Fresh voice questions for the honest voice score (voice step V6). ALL DATA IS SYNTHETIC.
+#
+# Rules as for every honest set (question_prompts.md, section 5): generated in a separate
+# chat, pasted as generated; `expected` written before the first run, in the same format as
+# ask_questions.yaml; the first run is the one kept. Bảo reads each `said` aloud on the voice
+# page and saves it as tests/eval/voice/<id>.wav (kept out of git). Then:
+#     uv run python scripts/eval_voice.py
+#
+# Empty until the questions are pasted.
+[]

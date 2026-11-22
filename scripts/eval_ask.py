@@ -42,7 +42,7 @@ sys.path.insert(0, str(ROOT))
 from app.ask.answer import audit as lookup_audit  # noqa: E402
 from app.ask.assistant import Assistant, Form, tidy  # noqa: E402
 from app.share import audit  # noqa: E402
-from app.share.periods import month, quarter  # noqa: E402
+from app.share.periods import iso_week, month, quarter  # noqa: E402
 from app.share.tools import metric_list, query_metric  # noqa: E402
 
 QUESTIONS = ROOT / "tests" / "eval" / "ask_questions.yaml"
@@ -101,8 +101,20 @@ HARNESS_GAP = "harness gap"
 MODEL_MISREAD = "model misread"
 
 
+def week_as_dates(e: dict) -> dict:
+    """An expected part whose period is a week the question writes by its dates or number
+    ("2026-W45") as the model fills it: those dates, no period word."""
+    p = e.get("period")
+    if not (p and "-W" in p):
+        return e
+    y, w = p.split("-W")
+    week = iso_week(int(y), int(w))
+    return {**e, "period": None, "date_from": f"{week.start}", "date_to": f"{week.end}"}
+
+
 def expected_form(e: dict) -> Form:
     """The form the model should fill in for a question with expected part `e`."""
+    e = week_as_dates(e)
     kind = {"ask_back": "answer"}.get(e["kind"], e["kind"])
     # `compare` names the lookup that runs; with `also_compare` the question names no
     # comparison, so the model leaves it empty and Ask runs both.
@@ -234,11 +246,14 @@ def _expected_lookup(e: dict, store) -> dict:
     first = e["metric"][0] if isinstance(e["metric"], list) else e["metric"]
     p = e["period"]
     period = p
-    if p and p[:4].isdigit():
+    if p and p[:4].isdigit():  # "2026-11", "2026-Q3", or "2026-W45" for a week named by dates
         y, part = p.split("-")
-        period = (
-            quarter(int(y), int(part[1:])) if part.startswith("Q") else month(int(y), int(part))
-        )
+        if part.startswith("W"):
+            period = iso_week(int(y), int(part[1:]))
+        elif part.startswith("Q"):
+            period = quarter(int(y), int(part[1:]))
+        else:
+            period = month(int(y), int(part))
     lk = query_metric(first, period, e["compare"], e.get("filters", {}), e.get("by"), store=store)
     params = lookup_audit(lk)["params"]
     return {"period": params["period"], "compare": params["compare"], "by": params["by"]}

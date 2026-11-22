@@ -8,13 +8,14 @@ the contract.
 from __future__ import annotations
 
 import logging
+import shutil
 from dataclasses import replace
 
 import pytest
 from fastapi.testclient import TestClient
 
-from app import api, schemas, speech
-from app.share import audit, llm
+from app import api, schemas
+from app.share import audit, llm, speech
 from tests.test_tools import RAW
 
 pytestmark = pytest.mark.skipif(
@@ -385,17 +386,15 @@ def upload(client, data: bytes, content_type="audio/webm;codecs=opus", **form):
 def test_transcribe_hands_the_audio_to_the_speech_service(client, monkeypatch):
     seen = {}
 
-    def fake(audio, mime_type, lang):
-        seen.update(audio=audio, mime_type=mime_type, lang=lang)
+    def fake(audio, mime_type, write_down):
+        seen.update(audio=audio, mime_type=mime_type)
         return {"text": "Doanh số miền Tây tuần này thế nào", "duration_ms": None}
 
     monkeypatch.setattr(speech, "transcribe", fake)
     r = upload(client, b"RIFFxx", lang="vi")
     assert r.status_code == 200
     assert schemas.Transcribe.model_validate(r.json()).text.startswith("Doanh số")
-    assert seen == {"audio": b"RIFFxx", "mime_type": "audio/webm", "lang": "vi"}
-    upload(client, b"x")
-    assert seen["lang"] is None
+    assert seen == {"audio": b"RIFFxx", "mime_type": "audio/webm"}
 
 
 def test_transcribe_refuses_bad_audio_before_calling_the_service(client, monkeypatch):
@@ -404,6 +403,10 @@ def test_transcribe_refuses_bad_audio_before_calling_the_service(client, monkeyp
     error_of(upload(client, b"x" * (api.MAX_AUDIO + 1)), 400, "invalid_request")
     error_of(client.post("/api/v1/speech/transcribe"), 400, "invalid_request")
     error_of(upload(client, b"x", lang="de"), 400, "invalid_request")
+
+
+def test_transcribe_a_recording_that_is_not_a_wav_is_a_400(client):
+    error_of(upload(client, b"junk", "audio/wav"), 400, "invalid_request")
 
 
 def test_transcribe_when_the_service_is_down_is_a_503(client, monkeypatch):
@@ -441,7 +444,9 @@ def test_speech_only_reads_text_the_system_logged(client, monkeypatch):
     error_of(client.get(f"/api/v1/speech/{brief_id}"), 404, "not_found")
 
 
-def test_speech_when_the_service_is_down_is_a_503(client, monkeypatch):
+def test_speech_when_the_service_is_down_is_a_503(client, log_dir, monkeypatch):
+    shutil.rmtree(log_dir / "speech", ignore_errors=True)  # audio kept by an earlier test
+
     async def unavailable(*_):
         raise speech.SpeechUnavailable("no connection")
 

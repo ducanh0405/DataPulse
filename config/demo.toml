@@ -42,3 +42,19 @@ clear_share = 0.6
 # Faulty data (app/share/store.py). A figure is refused, not given, when the distributors left
 # out of it usually make more than this share of it (measured on the compared periods).
 max_left_out_share = 0.5
+
+[speech]
+# Voice for the demo (app/share/speech.py). Speech to text: the language model above
+# (Gemini reads the audio); text to speech: edge-tts, demo only (not an official API).
+# The pilot swaps both for Azure AI Speech in that one file.
+voice_vi = "vi-VN-HoaiMyNeural"
+voice_en = "en-US-AvaNeural"
+min_seconds = 0.4        # a shorter recording is treated as empty
+silence_rms = 200        # 16-bit PCM: a quieter recording is treated as silent
+# Speech rises and falls from syllable to syllable; a tone, a hum or room noise stays flat.
+# Loudness of the loud frames (90th percentile) over the quiet ones (20th), 30 ms frames.
+# Measured 19/11/2026: speech 18 to 163 (30 with noise mixed in), tone 1.0, noise 1.5.
+# Below this the recording is treated as no speech and never sent to the model, which
+# otherwise writes down a made-up question for a plain tone.
+speech_contrast = 4
+max_seconds = 30

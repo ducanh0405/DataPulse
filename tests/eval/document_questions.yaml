@@ -6,16 +6,19 @@
 # `expected` written 16/11 before any score. `section` is the section the answer must quote
 # (any of the list); the scorer checks only the document, so sections are checked by hand
 # from the report and both numbers are given.
+#
+# Changed 17/11/2026, after the honest score (which stands): the data now ends Sunday 15/11/2026
+# (was Thursday 12/11), so "today" in d01 moved with it; the calendar itself is unchanged.
 
 - id: d01
   text: "hien tai MT con promo nao dang chay ko, het ngay nao vay"
   type: document
   follows: null
   who: ASM
-  note: "Promotion calendar: promotions on MT still running on today's date (12/11/2026) and their end dates. No diacritics; 'hien tai' must be resolved against the scenario's today."
+  note: "Promotion calendar: promotions on MT still running on today's date (15/11/2026) and their end dates. No diacritics; 'hien tai' must be resolved against the scenario's today."
   expected:
     says: 'trích lịch khuyến mãi: tháng 11/2026 chỉ có ngày đôi 11/11 trên sàn, không có chương trình kênh hiện đại
-      đang chạy ngày 12/11 (P108 hết 04/11, nằm ở mục tháng 10)'
+      đang chạy ngày 15/11 (P108 hết 04/11, nằm ở mục tháng 10)'
     kind: document
     document: promotion calendar
     section: ["Tháng 11/2026", "Tháng 10/2026"]

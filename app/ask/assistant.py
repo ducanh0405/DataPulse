@@ -32,7 +32,7 @@ from app.ask import language
 from app.ask.answer import _mid, add_comparison, cutoff_sentence, shown_lookup, to_answer
 from app.ask.answer import audit as lookup_audit
 from app.ask.doc_answer import document_answer, document_titles
-from app.share import audit, llm, wording
+from app.share import audit, llm, spoken, wording
 from app.share.periods import (
     Period,
     _plain_text,
@@ -181,7 +181,8 @@ class Assistant:
             "conversation_id": cid,
             "lang": lang,  # proposed in ADR 0008; clients ignore fields they do not know
             **answer,
-            "speech": {"text": _speech(answer["text"]), "audio_url": f"/api/v1/speech/{log_id}"},
+            # Read aloud by GET /speech/{log_id}, which reads only this logged text.
+            "speech": {"text": spoken.aloud(answer), "audio_url": f"/api/v1/speech/{log_id}"},
             "log_id": log_id,
         }
         audit.write(
@@ -854,10 +855,6 @@ def _combine(answers: list[dict]) -> dict:
         out["sources"] += [s for s in a["sources"] if s not in out["sources"]]
     out["notes"] = list(dict.fromkeys(n for a in answers for n in a.get("notes", [])))
     return out
-
-
-def _speech(text: str) -> str:
-    return text.replace("%", say(" phần trăm", " percent")).replace("  ", " ")
 
 
 def _period(p: str | None) -> Period | str | None:

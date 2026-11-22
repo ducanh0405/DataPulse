@@ -24,10 +24,10 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app import schemas, speech
+from app import schemas
 from app.ask import language
 from app.ask.assistant import Assistant, form_from_alert, form_from_understood, question_text
-from app.share import audit, settings
+from app.share import audit, settings, speech
 from app.share.store import Store
 from app.share.tools import make_report, metric_list
 from app.share.wording import label, use
@@ -53,13 +53,15 @@ MAX_AUDIO = 10 * 1024 * 1024  # bytes of a recording POST /speech/transcribe acc
 class State:
     """What one process holds. Built on first use; tests build their own."""
 
-    def __init__(self, store=None, log_dir: Path = audit.LOG_DIR, fill_form=None) -> None:
+    def __init__(
+        self, store=None, log_dir: Path = audit.LOG_DIR, fill_form=None, write_down=None, speak=None
+    ) -> None:
         self.log_dir = log_dir
         self._fill_form = fill_form
+        self.write_down, self.speak = write_down, speak  # fakes of the speech services, in tests
         if store is not None:
             self.store = store
         self.briefs: dict[str, Brief] = {}  # language -> the brief built for the run date
-        self.audio: dict[str, bytes] = {}  # log id -> the MP3 of its speech text, made once
         # One thread at a time reads the store, builds a brief or asks: the DuckDB connection
         # and the day's log counter are shared.
         self.lock = threading.RLock()
@@ -260,6 +262,8 @@ def read_brief(
 
 @router.post("/ask", response_model=schemas.Answer, **SHAPED)
 def ask(body: schemas.AskRequest) -> dict:
+    if not body.text.strip() and not body.form:  # a form is written out as the question
+        raise ApiError(400, "invalid_request", "text: is empty")
     after = None
     if body.alert_id:
         alert = find_alert(body.alert_id)
@@ -327,7 +331,9 @@ def transcribe(
         raise ApiError(400, "invalid_request", f"audio: send 1 byte to {MAX_AUDIO // 2**20} MB")
     mime_type = (audio.content_type or "application/octet-stream").split(";")[0]  # no codecs
     try:
-        return speech.transcribe(data, mime_type, lang)
+        return speech.transcribe(data, mime_type, state.write_down)  # `lang`: not needed
+    except ValueError as e:  # not a WAV, or longer than the limit
+        raise ApiError(400, "invalid_request", f"audio: {e}") from e
     except speech.SpeechUnavailable as e:
         log.warning("transcribe: %s", e)  # the reason goes to the server log only
         raise ApiError(503, "service_unavailable", "Speech to text is not available") from e
@@ -335,17 +341,14 @@ def transcribe(
 
 @router.get("/speech/{log_id}")
 async def read_speech(log_id: str) -> Response:
-    if log_id not in state.audio:
-        record = next((r for r in audit.read(state.log_dir) if r["log_id"] == log_id), None)
-        text = record and record["result"].get("speech")  # only answers carry speech text
-        if not text:
-            raise ApiError(404, "not_found", f"No speech text for {log_id}")
-        try:
-            state.audio[log_id] = await speech.synthesize(text, record["params"]["lang"])
-        except speech.SpeechUnavailable as e:
-            log.warning("speech %s: %s", log_id, e)
-            raise ApiError(503, "service_unavailable", "Text to speech is not available") from e
-    return Response(state.audio[log_id], media_type="audio/mpeg")
+    try:  # reads only the speech text logged for `log_id`; the MP3 is kept in logs/speech/
+        audio = await speech.audio_for(log_id, state.log_dir, state.speak)
+    except speech.NoSpeech:
+        raise ApiError(404, "not_found", f"No speech text for {log_id}") from None
+    except speech.SpeechUnavailable as e:
+        log.warning("speech %s: %s", log_id, e)
+        raise ApiError(503, "service_unavailable", "Text to speech is not available") from e
+    return Response(audio, media_type="audio/mpeg")
 
 
 @router.get("/logs", response_model=schemas.LogList, **SHAPED)
@@ -394,6 +397,9 @@ def create_app(static_dir: Path | None = STATIC_DIR) -> FastAPI:
     app.add_exception_handler(StarletteHTTPException, _http_error)
     app.add_exception_handler(Exception, _internal)
     app.include_router(router)
+    voice_page = settings.ROOT / "dashboard" / "voice"  # main's stand-alone voice page
+    if voice_page.is_dir():
+        app.mount("/voice", StaticFiles(directory=voice_page, html=True), name="voice")
     # After the routes, so the API wins. The export uses trailing slashes (/alert/).
     if static_dir is not None and static_dir.is_dir():
         app.mount("/", Dashboard(directory=static_dir, html=True), name="dashboard")

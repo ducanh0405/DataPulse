@@ -7,15 +7,19 @@
 # the same kind of assistant as the one building Ask (Bảo agreed 16/11 to score them, labelled so).
 # `expected` written 16/11 before any score, from the product rules; where a generator note differs,
 # the `says` part says so (e02, e07).
+#
+# Changed 17/11/2026, after the honest scores (which stand): the data now ends Sunday 15/11/2026
+# (was Thursday 12/11), so the dates in `says` and `note` moved with it, and questions that write
+# a week by its dates or number expect that week ("2026-W45") instead of `last_week`.
 - id: e01
   text: "outlets buying milo goi 22g in Mien Tay TT last wk, up or down vs wk before?"
   type: answer
   follows: null
   who: ASM
-  note: "Outlet purchases; Vietnamese product word 'gói' and region 'Miền Tây' without diacritics; region + channel in a row; 'last wk' = week 45 vs week 44."
+  note: "Outlet purchases; Vietnamese product word 'gói' and region 'Miền Tây' without diacritics; region + channel in a row; 'last wk' = week 46 vs week 45."
   expected:
-    says: in English · outlet purchases · powder sachet 22 g · traditional trade · Mekong Delta · week 45
-      2026 (2–8 Nov) · vs week 44 (26 Oct–1 Nov), saying up or down
+    says: in English · outlet purchases · powder sachet 22 g · traditional trade · Mekong Delta · week 46
+      2026 (9–15 Nov) · vs week 45 (2–8 Nov), saying up or down
     kind: answer
     metric: outlet_purchases
     period: last_week
@@ -53,7 +57,7 @@
       2–8 Nov 2026 (week 45), read as day/month · vs same period last year (the default)
     kind: answer
     metric: net_price
-    period: last_week
+    period: 2026-W45
     compare: yoy
     filters: {sku: PWD-BAG285, channel: [TT, MT]}
     by: channel
@@ -69,7 +73,7 @@
       read on 8 Nov · vs week 44, read on 1 Nov
     kind: answer
     metric: numeric_distribution
-    period: last_week
+    period: 2026-W45
     compare: previous
     filters: {region: Hanoi, channel: OOH, sku: RTD-CAN240}
     by: null
@@ -81,7 +85,7 @@
   who: sales director
   note: "Sales value YTD 2026 vs same period last year; region group 'South' (not one region); breakdown by channel; typo 'chanel'."
   expected:
-    says: in English · sales value · South (HCMC, Southeast, Mekong Delta) · 1 Jan–12 Nov 2026 · by channel
+    says: in English · sales value · South (HCMC, Southeast, Mekong Delta) · 1 Jan–15 Nov 2026 · by channel
       (4 channels) · vs the same days of 2025
     kind: answer
     metric: sales
@@ -97,8 +101,8 @@
   who: sales director
   note: "Follow-up keeps sales and South from e05, narrows to eCommerce, changes the period to MTD and the comparison to the same days last month."
   expected:
-    says: in English · as e05, but eCommerce only and month to date (1–12 Nov 2026) · vs the same days of
-      October (1–12 Oct)
+    says: in English · as e05, but eCommerce only and month to date (1–15 Nov 2026) · vs the same days of
+      October (1–15 Oct)
     kind: answer
     metric: sales
     period: this_month

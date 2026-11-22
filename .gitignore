@@ -50,3 +50,6 @@ node_modules/
 dashboard/dashboard/out/
 next-env.d.ts
 dashboard/dashboard/AGENTS.md
+
+# Voice recordings for the honest voice score: a person's voice, never committed.
+tests/eval/voice/
