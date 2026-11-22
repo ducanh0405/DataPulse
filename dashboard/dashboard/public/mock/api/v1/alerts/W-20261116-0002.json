@@ -1,0 +1,234 @@
+{
+  "id": "W-20261116-0002",
+  "metric": {
+    "key": "sales",
+    "label": "Doanh số"
+  },
+  "scope": {
+    "region": "TP.HCM",
+    "channel": "MT",
+    "sku": "RTD-CAN240",
+    "skus": [
+      "RTD-CAN240"
+    ]
+  },
+  "deviation_pct": 45.6,
+  "baselines": {
+    "agree": 2,
+    "total": 3,
+    "agreed": [
+      "yoy",
+      "l4w"
+    ]
+  },
+  "cause": "Nguyên nhân chưa đủ chắc để kết luận (số điểm bán có mua 5,2%, sản lượng mỗi điểm bán 175,3%, giá thuần -80,4%)",
+  "cause_split": {
+    "main": null,
+    "clear": false,
+    "outlets_share": 0.0515,
+    "per_outlet_share": 1.7525,
+    "price_share": -0.804
+  },
+  "action": null,
+  "start_week": "2026-11-09",
+  "week_start": "2026-11-09",
+  "gap_vnd": 982680000,
+  "actual": 3137680000,
+  "baseline": 2155000000,
+  "run_at": "2026-11-16T07:00:12+07:00",
+  "baseline_items": [
+    {
+      "key": "yoy",
+      "label": "Cùng kỳ năm trước",
+      "expected": 2100000000,
+      "actual": 3137680000,
+      "deviation_pct": 49.4,
+      "agrees": true
+    },
+    {
+      "key": "l4w",
+      "label": "4 tuần gần nhất",
+      "expected": 2210000000,
+      "actual": 3137680000,
+      "deviation_pct": 42,
+      "agrees": true
+    },
+    {
+      "key": "seasonal",
+      "label": "Mùa vụ",
+      "expected": 3050000000,
+      "actual": 3137680000,
+      "deviation_pct": 2.9,
+      "agrees": false
+    }
+  ],
+  "charts": {
+    "trend": {
+      "type": "line",
+      "title": "Doanh số, TP.HCM, kênh MT, RTD-CAN240",
+      "unit": "VND",
+      "categories": [
+        "2026-W35",
+        "2026-W36",
+        "2026-W37",
+        "2026-W38",
+        "2026-W39",
+        "2026-W40",
+        "2026-W41",
+        "2026-W42",
+        "2026-W43",
+        "2026-W44",
+        "2026-W45",
+        "2026-W46"
+      ],
+      "series": [
+        {
+          "name": "Thực tế",
+          "values": [
+            2012884310,
+            2098420577,
+            2154093861,
+            2066310228,
+            2187655904,
+            2120478316,
+            2243901735,
+            2171829604,
+            2205347091,
+            2139762450,
+            2218604873,
+            3137680000
+          ],
+          "role": "actual"
+        },
+        {
+          "name": "Mức nền",
+          "values": [
+            2050000000,
+            2080000000,
+            2110000000,
+            2130000000,
+            2150000000,
+            2160000000,
+            2180000000,
+            2190000000,
+            2200000000,
+            2210000000,
+            2230000000,
+            2453333333
+          ],
+          "role": "baseline"
+        }
+      ]
+    },
+    "breakdown": {
+      "type": "waterfall",
+      "title": "Vì sao doanh số tăng",
+      "unit": "VND",
+      "categories": [
+        "Mức nền 4 tuần",
+        "NPP-HCMC-02",
+        "NPP khác",
+        "Thực tế"
+      ],
+      "series": [
+        {
+          "name": "Tổng",
+          "values": [
+            2230000000,
+            null,
+            null,
+            3137680000
+          ],
+          "role": "total"
+        },
+        {
+          "name": "Thay đổi",
+          "values": [
+            null,
+            726144000,
+            181536000,
+            null
+          ],
+          "role": "delta"
+        }
+      ]
+    }
+  },
+  "evidence": {
+    "columns": [
+      "date",
+      "region",
+      "channel",
+      "sku",
+      "buying_outlets",
+      "units",
+      "net_value_vnd"
+    ],
+    "rows": [
+      [
+        "2026-11-09",
+        "HCMC",
+        "MT",
+        "RTD-CAN240",
+        897,
+        11299,
+        436137520
+      ],
+      [
+        "2026-11-10",
+        "HCMC",
+        "MT",
+        "RTD-CAN240",
+        945,
+        11906,
+        461238960
+      ],
+      [
+        "2026-11-11",
+        "HCMC",
+        "MT",
+        "RTD-CAN240",
+        903,
+        11379,
+        442412880
+      ],
+      [
+        "2026-11-12",
+        "HCMC",
+        "MT",
+        "RTD-CAN240",
+        923,
+        11624,
+        448688240
+      ],
+      [
+        "2026-11-13",
+        "HCMC",
+        "MT",
+        "RTD-CAN240",
+        977,
+        12311,
+        476927360
+      ],
+      [
+        "2026-11-14",
+        "HCMC",
+        "MT",
+        "RTD-CAN240",
+        935,
+        11782,
+        458101280
+      ],
+      [
+        "2026-11-15",
+        "HCMC",
+        "MT",
+        "RTD-CAN240",
+        852,
+        10730,
+        414173760
+      ]
+    ],
+    "csv_url": "/api/v1/alerts/W-20261116-0002/evidence.csv"
+  }
+}

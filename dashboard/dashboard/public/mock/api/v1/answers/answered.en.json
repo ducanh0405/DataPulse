@@ -1,0 +1,52 @@
+{
+  "conversation_id": "C-0031",
+  "lang": "en",
+  "status": "answered",
+  "understood": {
+    "metric": {
+      "key": "sales",
+      "label": "Sales value"
+    },
+    "period": {
+      "from": "2026-11-09",
+      "to": "2026-11-15",
+      "label": "Week 46/2026"
+    },
+    "compare": "Week 46/2025",
+    "filters": {
+      "region": "Mekong Delta"
+    },
+    "changed": []
+  },
+  "text": "Mekong Delta sales value this week is about 8% below the same period last year.",
+  "speech": {
+    "text": "Mekong Delta sales value this week is about 8 percent below the same period last year.",
+    "audio_url": "/api/v1/speech/A-20261116-0142"
+  },
+  "headline": {
+    "value": 1840000000,
+    "unit": "VND",
+    "deviation_pct": -8
+  },
+  "chart": {
+    "type": "number",
+    "title": "Mekong Delta sales value, week 46",
+    "unit": "VND",
+    "value": 1840000000,
+    "deviation_pct": -8
+  },
+  "table": null,
+  "sources": [
+    {
+      "kind": "data",
+      "name": "sales_daily",
+      "detail": "9 Nov to 15 Nov 2026"
+    }
+  ],
+  "refusal": null,
+  "suggestions": [
+    "Mekong Delta sales value by channel",
+    "Why did Mekong Delta sales value fall?"
+  ],
+  "log_id": "A-20261116-0142"
+}

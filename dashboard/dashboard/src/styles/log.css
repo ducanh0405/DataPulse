@@ -1,0 +1,64 @@
+/* Audit log screen only. Shared rules are in app/globals.css, the table in components/table/table.css. */
+
+.log-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--s-3);
+  margin-top: var(--s-4);
+}
+
+.log-field {
+  display: grid;
+  gap: var(--s-1);
+  font-size: var(--t-sm);
+  color: var(--ink-2);
+}
+
+.log-table {
+  margin-top: var(--s-3);
+}
+
+/* The shared table keeps every cell on one line; long contents wrap here. */
+.log-table .tbl td {
+  min-width: 8rem;
+  white-space: normal;
+}
+
+.log-table .tbl th:first-child {
+  line-height: 1.4;
+}
+
+.page .log-note {
+  margin-top: var(--s-3);
+  font-size: var(--t-sm);
+}
+
+.log-back {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  color: var(--ink);
+}
+
+.log-record {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--s-2) var(--s-5);
+  max-width: 60rem;
+  margin: var(--s-4) 0 0;
+  padding: var(--s-4);
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+}
+
+.log-record dt {
+  color: var(--ink-3);
+  font-size: var(--t-sm);
+  font-weight: 600;
+}
+
+.log-record dd {
+  margin: 0;
+}

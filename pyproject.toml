@@ -5,13 +5,22 @@ description = "Daily brand-performance brief and assistant for MILO-2"
 requires-python = ">=3.11"
 dependencies = [
     "duckdb>=2.0.0",
+    "edge-tts>=7.3.1",
+    "fastapi>=0.165.0",
     "google-genai>=3.3,<4",
+    "python-multipart>=0.0.34",
     "pyyaml>=6.0.3",
     "tzdata>=2026.6",
+    "uvicorn>=0.54.0",
 ]
 
 [dependency-groups]
-dev = ["ruff", "pytest", "pre-commit"]
+dev = [
+    "ruff",
+    "pytest",
+    "pre-commit",
+    "httpx>=0.28.1",
+]
 
 [tool.uv]
 # Application run from the repo root, not a published package: no build backend.

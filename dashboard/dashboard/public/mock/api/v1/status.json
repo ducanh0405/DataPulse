@@ -1,0 +1,9 @@
+{
+  "run_date": "2026-11-16",
+  "sources": [
+    {"name": "sales_daily", "label": "Doanh số", "cadence": "daily", "through": "2026-11-15"},
+    {"name": "sellin_daily", "label": "Nhập hàng NPP", "cadence": "daily", "through": "2026-11-15"},
+    {"name": "penetration_monthly", "label": "Tỷ lệ hộ mua", "cadence": "monthly", "through": "2026-09"},
+    {"name": "share_monthly", "label": "Thị phần", "cadence": "monthly", "through": "2026-09"}
+  ]
+}

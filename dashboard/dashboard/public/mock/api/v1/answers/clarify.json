@@ -1,0 +1,15 @@
+{
+  "conversation_id": "C-0034",
+  "lang": "vi",
+  "status": "answered",
+  "understood": null,
+  "text": "Số ngày tồn kho cần chọn một vùng và một sản phẩm. Bạn muốn xem vùng nào, sản phẩm nào?",
+  "speech": {"text": "Số ngày tồn kho cần chọn một vùng và một sản phẩm. Bạn muốn xem vùng nào, sản phẩm nào?", "audio_url": "/api/v1/speech/A-20261116-0145"},
+  "chart": null,
+  "table": null,
+  "sources": [],
+  "refusal": null,
+  "clarify": {"ask_for": ["region", "sku"]},
+  "suggestions": ["TP.HCM", "Đông Nam Bộ", "Miền Tây", "Miền Trung", "Hà Nội", "Miền Bắc (ngoài Hà Nội)"],
+  "log_id": "A-20261116-0145"
+}

@@ -19,6 +19,7 @@ question to refuse. A question that leaves out a filter the metric needs raises
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 from functools import cache
@@ -26,7 +27,7 @@ from pathlib import Path
 
 import yaml
 
-from app.share import notes, periods, settings, wording
+from app.share import charts, notes, periods, settings, wording
 from app.share.periods import Period
 from app.share.store import READ_AROUND, Excluded, Store
 
@@ -808,3 +809,106 @@ def _row(key, label, calc, now, then) -> Row:
         change = v_now - v_before
         change_pct = change / v_before * 100 if v_before else None
     return Row(key, label, v_now, v_before, change, change_pct, miss_now, miss_before)
+
+
+# -- the one-page report (F11) ------------------------------------------------------------
+
+REPORT_WEEKS = 12  # weeks in the trend line, the report's week last
+REPORT_WORDS = {  # the few words the report adds to metrics.yaml's names: (vi, en)
+    "title": ("Báo cáo {region}, tuần {week}/{year}", "{region} report, week {week}/{year}"),
+    "by_week": ("{metric} theo tuần, {region}", "{metric} by week, {region}"),
+    "by_channel": (
+        "{metric} theo kênh, {region}, tuần {week}",
+        "{metric} by channel, {region}, week {week}",
+    ),
+    "actual": ("Thực tế", "Actual"),
+}
+
+
+def make_report(
+    store: Store, region: str, week: str, lang: str, alerts: list[dict] | None = None
+) -> dict:
+    """One page for a region and an ISO week ("2026-W46"), in the shape of the API contract's
+    Report. Tiles: sales for the week and value share (the latest month published); a tile that
+    cannot be worked out is left out, never made up. Penetration is not here: the household
+    panel has no region. `alerts` come from the caller (the brief) and are cut to the region.
+    Raises ValueError for an unknown region, week or language."""
+    if lang not in wording.LANGUAGES:
+        raise ValueError(f"unknown language {lang!r}; expected one of {wording.LANGUAGES}")
+    code, member = _report_region(region)
+    year, number = _report_week(week)
+    asked = periods.iso_week(year, number)
+    if asked.start > store.latest(RUN_DATE_SOURCE):
+        raise ValueError(f"no data for week {week}: the data ends {store.latest(RUN_DATE_SOURCE)}")
+    where = {"region": [code]}
+
+    with wording.use(lang):
+        word = lambda key, **kw: wording.say(*REPORT_WORDS[key]).format(**kw)  # noqa: E731
+        name = wording.label(member)
+        lookup = query_metric("sales", asked, filters=where, store=store)
+        tiles = [_tile("sales", lookup, store.latest("sales_daily").isoformat())]
+        try:
+            share = query_metric("value_share", None, filters=where, store=store)
+            tiles.append(_tile("value_share", share, f"{share.period.start:%Y-%m}"))
+        except Refused:  # no month published yet
+            pass
+        tiles = [t for t in tiles if t["value"] is not None]
+
+        weeks = [periods.iso_week(*(asked.start - timedelta(weeks=n)).isocalendar()[:2])
+                 for n in range(REPORT_WEEKS - 1, -1, -1)]  # fmt: skip
+        points = []
+        for w in weeks:
+            total = query_metric("sales", w, filters=where, store=store).total
+            points.append((_week_key(w), total.value_now, total.value_before))
+        title = word("by_week", metric=lookup.label, region=name)
+        trend = charts.line(
+            title, lookup.unit, points, word("actual"), wording.label(_compare(lookup.compare))
+        )
+        by_channel = query_metric("sales", asked, filters=where, by="channel", store=store)
+        bars = [(r.member, r.value_now, None) for r in by_channel.rows]
+        title = word("by_channel", metric=lookup.label, region=name, week=number)
+        bar = charts.bar_h(title, lookup.unit, bars, word("actual"), None)
+        report_title = word("title", region=name, week=number, year=year)
+
+    names = {code, *member["label"].values()}
+    mine = [a for a in alerts or [] if a.get("scope", {}).get("region") in names]
+    return {"title": report_title, "tiles": tiles, "alerts": mine, "charts": [trend, bar]}
+
+
+def _report_region(asked: str) -> tuple[str, dict]:
+    """The region's code and its metrics.yaml entry, from its code, Vietnamese or English name."""
+    for code, member in metric_list()["dimensions"]["region"]["members"].items():
+        if asked.strip().lower() in {code.lower(), *(n.lower() for n in member["label"].values())}:
+            return code, member
+    raise ValueError(f"unknown region {asked!r}")
+
+
+def _report_week(asked: str) -> tuple[int, int]:
+    m = re.fullmatch(r"(\d{4})-W(\d{2})", asked.strip())
+    if m:
+        try:
+            periods.iso_week(int(m[1]), int(m[2]))
+            return int(m[1]), int(m[2])
+        except ValueError:
+            pass
+    raise ValueError(f"unknown week {asked!r}; expected an ISO week such as 2026-W46")
+
+
+def _week_key(p: Period) -> str:
+    year, number, _ = p.start.isocalendar()
+    return f"{year}-W{number:02d}"
+
+
+def _compare(key: str) -> dict:
+    return metric_list()["periods"]["compare"][key]
+
+
+def _tile(key: str, lk: Lookup, through: str) -> dict:
+    total = lk.total
+    return {
+        "metric": {"key": key, "label": lk.label},
+        "value": total.value_now,
+        "unit": wording.unit(lk.unit),
+        "deviation_pct": total.change_pct,
+        "through": through,
+    }

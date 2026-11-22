@@ -22,7 +22,7 @@ import re
 import uuid
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field, fields, replace
-from datetime import date
+from datetime import date, timedelta
 from functools import cache
 from pathlib import Path
 
@@ -107,9 +107,18 @@ class Assistant:
         self.languages: dict[str, str] = {}  # conversation id -> "vi" | "en"
         self.asked_languages: dict[str, str] = {}  # the language a user asked for by name
 
-    def ask(self, text: str, conversation_id: str | None = None, form: Form | None = None) -> dict:
-        """Answer `text`. `form` skips the model (tests and the eval set)."""
+    def ask(
+        self,
+        text: str,
+        conversation_id: str | None = None,
+        form: Form | None = None,
+        after: Form | None = None,
+    ) -> dict:
+        """Answer `text`. `form` skips the model (tests and the eval set). `after` is the turn
+        a new conversation starts from, e.g. the alert card the question was asked on."""
         cid = conversation_id or f"C-{uuid.uuid4().hex[:8]}"
+        if after is not None and cid not in self.conversations:
+            self.conversations[cid] = after
         # Recognised by code and kept with the conversation (plan-english E1).
         # A language asked for by name ("answer in English") stays until another is asked
         # for, whatever language the next questions are typed in.
@@ -162,6 +171,12 @@ class Assistant:
 
         kind = "answer" if answer["status"] == "answered" else "refusal"
         log_id = audit.new_id(kind, self.log_dir)
+        chart = answer.get("chart")
+        if chart and chart["type"] == "number":  # the phone's big number, from the same figures
+            answer = {
+                **answer,
+                "headline": {k: chart[k] for k in ("value", "unit", "deviation_pct")},
+            }
         answer = {
             "conversation_id": cid,
             "lang": lang,  # proposed in ADR 0008; clients ignore fields they do not know
@@ -184,6 +199,7 @@ class Assistant:
                 "result": {
                     "status": answer["status"],
                     "text": answer["text"],
+                    "speech": answer["speech"]["text"],  # what GET /speech/{log_id} reads aloud
                     "lookups": [lookup_audit(x) for x in lookups],
                     "sources": answer["sources"],
                     "error": error,
@@ -323,6 +339,58 @@ class Assistant:
             )
         except Refused:  # e.g. too much left out of that comparison: keep the first one only
             return None
+
+
+# -- forms that come from the screen ----------------------------------------------------
+
+
+def form_from_alert(alert: dict) -> Form:
+    """The turn an alert card stands for: its metric, scope and week (AskRequest.alert_id)."""
+    start = date.fromisoformat(alert["week_start"])
+    scope, key = alert["scope"], alert["metric"]["key"]
+    filters: dict[str, str | list[str]] = {}
+    for dim in ("region", "channel"):
+        if scope.get(dim):
+            filters[dim] = scope[dim]
+    if scope.get("skus"):
+        filters["sku"] = scope["skus"][0] if len(scope["skus"]) == 1 else list(scope["skus"])
+    allowed = set(_metric_specs(key))
+    return Form(
+        metric=key,
+        date_from=start.isoformat(),
+        date_to=(start + timedelta(days=6)).isoformat(),
+        filters={d: v for d, v in filters.items() if d in allowed},
+    )
+
+
+def form_from_understood(u: dict) -> Form:
+    """The `understood` object read back into a form (AskRequest.form, after the user edited
+    the chips): labels become codes again. A label that is not recognised is left out."""
+    key = u["metric"]["key"]
+    start, end = u["period"]["from"], u["period"]["to"]
+    dims = metric_list()["dimensions"]
+    filters: dict[str, str | list[str]] = {}
+    for dim, shown in (u.get("filters") or {}).items():
+        if dim not in dims:
+            continue
+        nodes = {**dims[dim]["members"], **dims[dim].get("groups", {})}
+        by_label = {name: code for code, n in nodes.items() for name in n["label"].values()}
+        codes = [by_label[x] for x in shown.split(", ") if x in by_label]
+        if codes:
+            filters[dim] = codes[0] if len(codes) == 1 else codes
+    # "Cùng kỳ năm trước: Tuần 45/2025 (…)": the name before the colon
+    named = re.split(r"[:;]", u.get("compare") or "")[0].strip()
+    compares = metric_list()["periods"]["compare"]
+    compare = next((c for c, n in compares.items() if named in n["label"].values()), None)
+    monthly = metric_list()["metrics"][key]["cadence"] == "monthly"
+    return Form(
+        metric=key,
+        period=end[:7] if monthly else None,
+        date_from=None if monthly else start,
+        date_to=None if monthly else end,
+        compare=compare,
+        filters=filters,
+    )
 
 
 # -- check: follow-ups ------------------------------------------------------------------

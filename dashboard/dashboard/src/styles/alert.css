@@ -1,0 +1,111 @@
+/* Alert screen only. Shared rules are in app/globals.css, the chart in components/chart/chart.css, the table in components/table/table.css. */
+
+.page.alert-screen > * + * {
+  margin-top: var(--s-4);
+}
+
+.alert-screen .alert-crumb {
+  font-size: var(--t-sm);
+}
+
+.alert-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3) var(--s-6);
+  padding: var(--s-4) var(--s-5);
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+}
+
+.alert-head h2 {
+  font-size: var(--t-lg);
+  font-weight: 600;
+}
+
+.alert-head p {
+  margin: 0;
+}
+
+.alert-head .muted:last-child {
+  margin-left: auto;
+}
+
+.alert-grid {
+  display: grid;
+  /* The table needs more room than the chart: at 1440 px the five columns fit without sideways scrolling. */
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: var(--s-4);
+}
+
+/* The baseline name may wrap onto two lines (the Vietnamese ones are long), and the cells keep a little less padding. */
+.alert-grid .tbl th,
+.alert-grid .tbl td {
+  padding-inline: var(--s-2);
+}
+
+.alert-grid .tbl tbody th {
+  white-space: normal;
+}
+
+.page.alert-screen .alert-grid > * {
+  margin: 0;
+}
+
+.alert-panel {
+  min-width: 0;
+  padding: var(--s-4) var(--s-5);
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+}
+
+.alert-panel > * + * {
+  margin-top: var(--s-3);
+}
+
+.alert-panel h2 {
+  font-size: var(--t-base);
+  font-weight: 600;
+}
+
+.alert-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.alert-panel-head + * {
+  margin-top: var(--s-3);
+}
+
+.alert-screen .alert-legend {
+  font-size: var(--t-sm);
+}
+
+.alert-action-text {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.alert-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.alert-foot p {
+  margin: 0;
+}
+
+.alert-sk-head {
+  height: 5rem;
+}
+
+.alert-sk-panel {
+  height: 16rem;
+}

@@ -1,0 +1,52 @@
+{
+  "run_date": "2026-11-16",
+  "lang": "vi",
+  "state": "alerts",
+  "checked": {"metrics": 2, "regions": 6},
+  "alerts": [
+    {
+      "id": "W-20261116-0001",
+      "metric": {"key": "sales", "label": "Doanh số"},
+      "scope": {"region": "Đông Nam Bộ", "channel": "TT", "sku": null},
+      "deviation_pct": -68.8,
+      "baselines": {"agree": 3, "total": 3},
+      "cause": "Nguyên nhân chưa đủ chắc để kết luận (số điểm bán có mua 100,2%, sản lượng mỗi điểm bán -0,5%, giá thuần 0,3%)",
+      "action": null
+    },
+    {
+      "id": "W-20261116-0002",
+      "metric": {"key": "sales", "label": "Doanh số"},
+      "scope": {"region": "TP.HCM", "channel": "MT", "sku": "RTD-CAN240"},
+      "deviation_pct": 45.6,
+      "baselines": {"agree": 2, "total": 3},
+      "cause": "Nguyên nhân chưa đủ chắc để kết luận (số điểm bán có mua 5,2%, sản lượng mỗi điểm bán 175,3%, giá thuần -80,4%)",
+      "action": null
+    },
+    {
+      "id": "W-20261116-0003",
+      "metric": {"key": "sales", "label": "Doanh số"},
+      "scope": {"region": "Hà Nội", "channel": "MT", "sku": "PWD-BAG285"},
+      "deviation_pct": -47.0,
+      "baselines": {"agree": 3, "total": 3},
+      "cause": "Chủ yếu do số điểm bán có mua giảm",
+      "action": {"text": "Kiểm tra tồn kho và giao hàng tại đầu mối kênh", "recipient": "RSM/ASM vùng"}
+    }
+  ],
+  "week_start": "2026-11-09",
+  "week_end": "2026-11-15",
+  "weak_signals": 74,
+  "data_error": null,
+  "data_notes": [
+    "Số liệu đã loại NPP-HCMC-01 (TP.HCM, Kênh truyền thống) do thiếu dữ liệu bán ra ngày 14–15/11/2026.",
+    "Số liệu đã loại NPP-HCMC-01 (TP.HCM) do thiếu dữ liệu nhập hàng ngày 14–15/11/2026.",
+    "Ngoài ra 11 lỗi dữ liệu cũ hơn đã được loại khỏi phép tính."
+  ],
+  "sources": [
+    {"name": "sales_daily", "label": "Doanh số", "through": "2026-11-15", "stale": false}
+  ],
+  "speech": {
+    "text": "Sáng nay có ba sự cố. Doanh số kênh truyền thống ở Đông Nam Bộ giảm 68,8 phần trăm so với mức nền, nguyên nhân chưa đủ chắc để kết luận. Doanh số kênh hiện đại ở TP.HCM tăng 45,6 phần trăm, nguyên nhân chưa đủ chắc để kết luận. Doanh số kênh hiện đại ở Hà Nội giảm 47 phần trăm, chủ yếu do số điểm bán có mua giảm.",
+    "audio_url": "/api/v1/speech/B-20261116-0078"
+  },
+  "log_id": "B-20261116-0078"
+}

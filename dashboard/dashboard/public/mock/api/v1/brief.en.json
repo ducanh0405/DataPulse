@@ -1,0 +1,52 @@
+{
+  "run_date": "2026-11-16",
+  "lang": "en",
+  "state": "alerts",
+  "checked": {"metrics": 2, "regions": 6},
+  "alerts": [
+    {
+      "id": "W-20261116-0001",
+      "metric": {"key": "sales", "label": "Sales value"},
+      "scope": {"region": "Southeast", "channel": "TT", "sku": null},
+      "deviation_pct": -68.8,
+      "baselines": {"agree": 3, "total": 3},
+      "cause": "The cause is not clear enough to conclude (outlet purchases 100.2%, rate of sale -0.5%, net price 0.3%)",
+      "action": null
+    },
+    {
+      "id": "W-20261116-0002",
+      "metric": {"key": "sales", "label": "Sales value"},
+      "scope": {"region": "Ho Chi Minh City", "channel": "MT", "sku": "RTD-CAN240"},
+      "deviation_pct": 45.6,
+      "baselines": {"agree": 2, "total": 3},
+      "cause": "The cause is not clear enough to conclude (outlet purchases 5.2%, rate of sale 175.3%, net price -80.4%)",
+      "action": null
+    },
+    {
+      "id": "W-20261116-0003",
+      "metric": {"key": "sales", "label": "Sales value"},
+      "scope": {"region": "Hanoi", "channel": "MT", "sku": "PWD-BAG285"},
+      "deviation_pct": -47.0,
+      "baselines": {"agree": 3, "total": 3},
+      "cause": "Mainly because outlet purchases fell",
+      "action": {"text": "Check stock and delivery at the channel's focal point", "recipient": "Regional RSM/ASM"}
+    }
+  ],
+  "week_start": "2026-11-09",
+  "week_end": "2026-11-15",
+  "weak_signals": 74,
+  "data_error": null,
+  "data_notes": [
+    "The figures leave out NPP-HCMC-01 (Ho Chi Minh City, Traditional trade) because its sell-out data is missing on 14–15 Nov 2026.",
+    "The figures leave out NPP-HCMC-01 (Ho Chi Minh City) because its sell-in data is missing on 14–15 Nov 2026.",
+    "Also, older data problems left out of the figures: 11."
+  ],
+  "sources": [
+    {"name": "sales_daily", "label": "Sales value", "through": "2026-11-15", "stale": false}
+  ],
+  "speech": {
+    "text": "This morning there are three incidents. Sales value in traditional trade in Southeast fell 68.8 percent against the baseline, the cause is not clear enough to conclude. Sales value in modern trade in Ho Chi Minh City rose 45.6 percent, the cause is not clear enough to conclude. Sales value in modern trade in Hanoi fell 47 percent, mainly because outlet purchases fell.",
+    "audio_url": "/api/v1/speech/B-20261116-0078"
+  },
+  "log_id": "B-20261116-0078"
+}

@@ -1,0 +1,657 @@
+/* Tokens. Dark is the default; the layout script sets data-theme before first paint. */
+
+:root {
+  color-scheme: dark;
+  --ground: #0e1531;
+  --panel: #151e45;
+  --panel-2: #1f2a5c;
+  --grid: #1a2552;
+  --rule: #263268;
+  --edge: #6c78ad;
+  --ink: #eef0f8;
+  --ink-2: #b9c0dc;
+  --ink-3: #9aa3c8;
+  --drop: #ff8f80;
+  --rise: #4fd1b5;
+  --focus: #f7931e;
+  --weak: #a3aabf;
+  --sel-bg: #f7931e;
+  --sel-ink: #0e1531;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --ground: #ffffff;
+  --panel: #f3f5fa;
+  --panel-2: #e3e8f5;
+  --grid: #e6e9f2;
+  --rule: #d5dae8;
+  --edge: #7a85ab;
+  --ink: #1f2a5c;
+  --ink-2: #454f7d;
+  --ink-3: #565f8a;
+  --drop: #b8352a;
+  --rise: #0b7566;
+  --focus: #b35900;
+  --weak: #646b7a;
+  --sel-bg: #f7931e;
+  --sel-ink: #1f2a5c;
+}
+
+:root {
+  /* One spacing scale (4 px base) and one type scale. */
+  --s-1: 0.25rem;
+  --s-2: 0.5rem;
+  --s-3: 0.75rem;
+  --s-4: 1rem;
+  --s-5: 1.5rem;
+  --s-6: 2rem;
+  --s-7: 3rem;
+  --t-xs: 0.75rem;
+  --t-sm: 0.875rem;
+  --t-base: 1rem;
+  --t-lg: 1.25rem;
+  --t-xl: 1.5rem;
+  --t-2xl: 2rem;
+  --target: 2.75rem; /* 44 px */
+  --rail: 12.5rem;
+  --rail-narrow: 4.5rem;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 100%;
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-size: var(--t-base);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+h1 {
+  margin: 0;
+  font-size: var(--t-xl);
+  font-weight: 600;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  font-variant-numeric: inherit;
+  color: var(--ink);
+}
+
+button,
+select {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--sel-bg);
+  color: var(--sel-ink);
+}
+
+input {
+  caret-color: var(--focus);
+}
+
+input::placeholder {
+  color: var(--ink-3);
+  opacity: 1;
+}
+
+* {
+  scrollbar-color: var(--edge) transparent;
+}
+
+/* Shell: rail | (top bar, main, ask bar). Only main scrolls, so the ask bar stays docked. */
+
+.app {
+  display: grid;
+  grid-template-columns: var(--rail) minmax(0, 1fr);
+  grid-template-areas: 'rail col';
+  height: 100dvh;
+}
+
+.col {
+  grid-area: col;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.skip {
+  position: absolute;
+  left: var(--s-2);
+  top: var(--s-2);
+  z-index: 10;
+  padding: var(--s-3) var(--s-4);
+  background: var(--panel-2);
+  border-radius: 6px;
+  color: var(--ink);
+  transform: translateY(-200%);
+}
+
+.skip:focus {
+  transform: none;
+}
+
+/* Rail */
+
+.rail {
+  grid-area: rail;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  padding: var(--s-4) var(--s-3);
+  background: var(--panel);
+  border-right: 1px solid var(--rule);
+}
+
+.brand {
+  padding: var(--s-2) var(--s-3) var(--s-4);
+  font-size: var(--t-lg);
+  font-weight: 700;
+}
+
+.navlink {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: var(--target);
+  padding: 0 var(--s-3);
+  border-radius: 6px;
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 120ms ease-out, color 120ms ease-out;
+}
+
+.navlink svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.navlink:hover {
+  background: var(--panel-2);
+  color: var(--ink);
+}
+
+.navlink[aria-current='page'] {
+  background: var(--panel-2);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.navlink[aria-current='page'] svg {
+  stroke: var(--focus);
+}
+
+/* Top bar */
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-4);
+  padding: var(--s-3) var(--s-5);
+  background: var(--panel);
+  border-bottom: 1px solid var(--rule);
+}
+
+.topbar-sources {
+  flex: 1 1 24rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  color: var(--ink-2);
+  font-size: var(--t-xs);
+}
+
+.topbar-sources .err {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.topbar-end {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin-left: auto;
+}
+
+.date {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.select,
+.askbar input {
+  min-height: var(--target);
+  padding: 0 var(--s-3);
+  background: var(--ground);
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+}
+
+.select {
+  max-width: 100%;
+}
+
+.chip {
+  padding: var(--s-1) var(--s-2);
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  color: var(--ink-2);
+  font-size: var(--t-xs);
+  white-space: nowrap;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--target);
+  min-height: var(--target);
+  padding: 0 var(--s-3);
+  background: transparent;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  font-weight: 500;
+  transition: background-color 120ms ease-out;
+}
+
+.btn:hover {
+  background: var(--panel-2);
+}
+
+.btn svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.btn[aria-pressed='true'] {
+  background: var(--panel-2);
+  font-weight: 700;
+}
+
+.btn[aria-disabled='true'] {
+  color: var(--ink-3);
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+.btn[aria-disabled='true']:hover {
+  background: transparent;
+}
+
+.seg {
+  display: inline-flex;
+}
+
+.seg .btn:first-child {
+  border-radius: 6px 0 0 6px;
+}
+
+.seg .btn:last-child {
+  border-radius: 0 6px 6px 0;
+  border-left: 0;
+}
+
+/* Main */
+
+main {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--s-5);
+}
+
+main:focus {
+  outline: none;
+}
+
+.page > * + * {
+  margin-top: var(--s-2);
+}
+
+.page p {
+  color: var(--ink-2);
+  max-width: 65ch;
+}
+
+/* Ask bar */
+
+.askbar {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-5);
+  background: var(--panel);
+  border-top: 1px solid var(--rule);
+}
+
+.askbar img {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+}
+
+.askbar input {
+  flex: 1;
+  min-width: 0;
+}
+
+.askbar input:focus-visible {
+  outline-offset: 0;
+}
+
+/* Medium: a narrow rail, icon above label */
+
+@media (max-width: 1023px) {
+  .app {
+    grid-template-columns: var(--rail-narrow) minmax(0, 1fr);
+  }
+
+  .rail {
+    padding: var(--s-3) var(--s-1);
+  }
+
+  .brand {
+    display: none;
+  }
+
+  .navlink {
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--s-1);
+    padding: var(--s-2) 0;
+    font-size: var(--t-xs);
+    text-align: center;
+    overflow-wrap: normal;
+  }
+}
+
+/* Phone: bottom tabs (Brief, Ask, Audit log), ask bar above them */
+
+@media (max-width: 767px) {
+  .app {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas: 'col' 'rail';
+  }
+
+  .rail {
+    flex-direction: row;
+    gap: 0;
+    padding: 0;
+    border-right: 0;
+    border-top: 1px solid var(--rule);
+  }
+
+  .navlink {
+    flex: 1;
+    border-radius: 0;
+  }
+
+  .navlink.hide-phone {
+    display: none;
+  }
+
+  .topbar,
+  .askbar {
+    padding-inline: var(--s-3);
+  }
+
+  .topbar {
+    gap: var(--s-2);
+  }
+
+  .topbar-sources {
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  main {
+    padding: var(--s-4) var(--s-3);
+  }
+
+  .askbar {
+    gap: var(--s-2);
+  }
+}
+
+.page .muted {
+  color: var(--ink-3);
+}
+
+.listen {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.listen-note {
+  font-size: var(--t-sm);
+  font-weight: 600;
+}
+
+a.btn {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.btn-solid {
+  background: var(--panel-2);
+  border-color: var(--edge);
+  font-weight: 600;
+}
+
+.btn-solid:hover {
+  border-color: var(--ink-2);
+}
+
+.page .label {
+  color: var(--ink-3);
+  font-size: var(--t-sm);
+  font-variant-caps: all-small-caps;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.dev {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--s-2);
+}
+
+.dev svg {
+  align-self: center;
+  width: 1rem;
+  height: 1rem;
+  fill: currentColor;
+}
+
+.dev-n {
+  font-size: var(--t-2xl);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.dev-vs {
+  font-size: var(--t-sm);
+}
+
+.page .dev.drop {
+  color: var(--drop);
+}
+
+.page .dev.rise {
+  color: var(--rise);
+}
+
+.page .dev-vs {
+  color: var(--ink-2);
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* States that replace or follow the cards: stay on screen and are labelled */
+
+.notice {
+  display: grid;
+  justify-items: start;
+  gap: var(--s-3);
+  max-width: 40rem;
+  margin-top: var(--s-5);
+  padding: var(--s-5);
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+}
+
+.notice > * {
+  margin: 0;
+}
+
+.notice h2 {
+  font-size: var(--t-lg);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.tag {
+  padding: var(--s-1) var(--s-2);
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  font-size: var(--t-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.notice details {
+  width: 100%;
+}
+
+.notice summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--target);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.notice dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--s-1) var(--s-4);
+  margin: 0;
+  font-size: var(--t-sm);
+}
+
+.notice dd {
+  margin: 0;
+}
+
+.skeleton {
+  background: var(--panel-2);
+  border-radius: 4px;
+  animation: sk-pulse 1.4s ease-in-out infinite alternate;
+}
+
+.sk-line {
+  height: 1rem;
+  width: 70%;
+}
+
+.sk-big {
+  height: 2rem;
+  width: 50%;
+}
+
+@keyframes sk-pulse {
+  from {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Print: drop the app shell so only the page content is printed (report.css handles the report itself). */
+@media print {
+  .rail,
+  .topbar,
+  .askbar,
+  .skip {
+    display: none;
+  }
+
+  .app {
+    display: block;
+    height: auto;
+  }
+
+  main {
+    overflow: visible;
+    padding: 0;
+  }
+
+  .ch-bar,
+  .ch-step {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

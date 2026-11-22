@@ -1,0 +1,299 @@
+{
+  "id": "W-20261116-0001",
+  "metric": {
+    "key": "sales",
+    "label": "Doanh số"
+  },
+  "scope": {
+    "region": "Đông Nam Bộ",
+    "channel": "TT",
+    "sku": null,
+    "skus": [
+      "PWD-BAG285",
+      "RTD-CAN240"
+    ]
+  },
+  "deviation_pct": -68.8,
+  "baselines": {
+    "agree": 3,
+    "total": 3,
+    "agreed": [
+      "yoy",
+      "l4w",
+      "seasonal"
+    ]
+  },
+  "cause": "Nguyên nhân chưa đủ chắc để kết luận (số điểm bán có mua 100,2%, sản lượng mỗi điểm bán -0,5%, giá thuần 0,3%)",
+  "cause_split": {
+    "main": null,
+    "clear": false,
+    "outlets_share": 1.002,
+    "per_outlet_share": -0.005,
+    "price_share": 0.003
+  },
+  "action": null,
+  "start_week": "2026-11-09",
+  "week_start": "2026-11-09",
+  "gap_vnd": 3313430933,
+  "actual": 1502602400,
+  "baseline": 4816033333,
+  "run_at": "2026-11-16T07:00:12+07:00",
+  "baseline_items": [
+    {
+      "key": "yoy",
+      "label": "Cùng kỳ năm trước",
+      "expected": 4912300000,
+      "actual": 1502602400,
+      "deviation_pct": -69.4,
+      "agrees": true
+    },
+    {
+      "key": "l4w",
+      "label": "4 tuần gần nhất",
+      "expected": 4731500000,
+      "actual": 1502602400,
+      "deviation_pct": -68.2,
+      "agrees": true
+    },
+    {
+      "key": "seasonal",
+      "label": "Mùa vụ",
+      "expected": 4804300000,
+      "actual": 1502602400,
+      "deviation_pct": -68.7,
+      "agrees": true
+    }
+  ],
+  "charts": {
+    "trend": {
+      "type": "line",
+      "title": "Doanh số, Đông Nam Bộ, kênh TT, 2 SKU",
+      "unit": "VND",
+      "categories": [
+        "2026-W35",
+        "2026-W36",
+        "2026-W37",
+        "2026-W38",
+        "2026-W39",
+        "2026-W40",
+        "2026-W41",
+        "2026-W42",
+        "2026-W43",
+        "2026-W44",
+        "2026-W45",
+        "2026-W46"
+      ],
+      "series": [
+        {
+          "name": "Thực tế",
+          "values": [
+            4580210334,
+            4702918455,
+            4688120097,
+            4801733210,
+            4655402981,
+            4789016644,
+            4812330571,
+            4766904120,
+            4850117386,
+            4721658902,
+            4803559217,
+            1502602400
+          ],
+          "role": "actual"
+        },
+        {
+          "name": "Mức nền",
+          "values": [
+            4620000000,
+            4660000000,
+            4700000000,
+            4740000000,
+            4710000000,
+            4750000000,
+            4780000000,
+            4800000000,
+            4790000000,
+            4820000000,
+            4810000000,
+            4816033333
+          ],
+          "role": "baseline"
+        }
+      ]
+    },
+    "breakdown": {
+      "type": "waterfall",
+      "title": "Vì sao doanh số giảm",
+      "unit": "VND",
+      "categories": [
+        "Mức nền 4 tuần",
+        "NPP-Southeast-01",
+        "NPP khác",
+        "Thực tế"
+      ],
+      "series": [
+        {
+          "name": "Tổng",
+          "values": [
+            4760000000,
+            null,
+            null,
+            1502602400
+          ],
+          "role": "total"
+        },
+        {
+          "name": "Thay đổi",
+          "values": [
+            null,
+            -2345326272,
+            -912071328,
+            null
+          ],
+          "role": "delta"
+        }
+      ]
+    }
+  },
+  "evidence": {
+    "columns": [
+      "date",
+      "region",
+      "channel",
+      "sku",
+      "buying_outlets",
+      "units",
+      "net_value_vnd"
+    ],
+    "rows": [
+      [
+        "2026-11-09",
+        "Southeast",
+        "TT",
+        "PWD-BAG285",
+        192,
+        2419,
+        125317040
+      ],
+      [
+        "2026-11-10",
+        "Southeast",
+        "TT",
+        "PWD-BAG285",
+        203,
+        2552,
+        132529532
+      ],
+      [
+        "2026-11-11",
+        "Southeast",
+        "TT",
+        "PWD-BAG285",
+        194,
+        2441,
+        127120163
+      ],
+      [
+        "2026-11-12",
+        "Southeast",
+        "TT",
+        "PWD-BAG285",
+        198,
+        2489,
+        128923286
+      ],
+      [
+        "2026-11-13",
+        "Southeast",
+        "TT",
+        "PWD-BAG285",
+        209,
+        2638,
+        137037339
+      ],
+      [
+        "2026-11-14",
+        "Southeast",
+        "TT",
+        "PWD-BAG285",
+        201,
+        2527,
+        131627970
+      ],
+      [
+        "2026-11-15",
+        "Southeast",
+        "TT",
+        "PWD-BAG285",
+        182,
+        2297,
+        119006110
+      ],
+      [
+        "2026-11-09",
+        "Southeast",
+        "TT",
+        "RTD-CAN240",
+        128,
+        1613,
+        83544693
+      ],
+      [
+        "2026-11-10",
+        "Southeast",
+        "TT",
+        "RTD-CAN240",
+        135,
+        1701,
+        88353021
+      ],
+      [
+        "2026-11-11",
+        "Southeast",
+        "TT",
+        "RTD-CAN240",
+        129,
+        1627,
+        84746775
+      ],
+      [
+        "2026-11-12",
+        "Southeast",
+        "TT",
+        "RTD-CAN240",
+        132,
+        1659,
+        85948857
+      ],
+      [
+        "2026-11-13",
+        "Southeast",
+        "TT",
+        "RTD-CAN240",
+        140,
+        1759,
+        91358226
+      ],
+      [
+        "2026-11-14",
+        "Southeast",
+        "TT",
+        "RTD-CAN240",
+        134,
+        1685,
+        87751980
+      ],
+      [
+        "2026-11-15",
+        "Southeast",
+        "TT",
+        "RTD-CAN240",
+        122,
+        1532,
+        79337408
+      ]
+    ],
+    "csv_url": "/api/v1/alerts/W-20261116-0001/evidence.csv"
+  }
+}

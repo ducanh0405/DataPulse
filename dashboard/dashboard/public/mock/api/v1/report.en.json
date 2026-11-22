@@ -1,0 +1,141 @@
+{
+  "title": "Hanoi report, week 46/2026",
+  "tiles": [
+    {
+      "metric": {
+        "key": "sales",
+        "label": "Sales value"
+      },
+      "value": 1840000000,
+      "unit": "VND",
+      "deviation_pct": -8,
+      "through": "2026-11-15"
+    },
+    {
+      "metric": {
+        "key": "penetration",
+        "label": "Penetration"
+      },
+      "value": 31.2,
+      "unit": "%",
+      "deviation_pct": 0.6,
+      "through": "2026-09"
+    },
+    {
+      "metric": {
+        "key": "share",
+        "label": "Value share"
+      },
+      "value": 20.1,
+      "unit": "%",
+      "deviation_pct": -6.1,
+      "through": "2026-09"
+    }
+  ],
+  "alerts": [
+    {
+      "id": "W-20261116-0003",
+      "metric": {
+        "key": "sales",
+        "label": "Sales value"
+      },
+      "scope": {
+        "region": "Hanoi",
+        "channel": "MT",
+        "sku": "PWD-BAG285"
+      },
+      "deviation_pct": -47,
+      "baselines": {
+        "agree": 3,
+        "total": 3
+      },
+      "cause": "Mainly because outlet purchases fell",
+      "action": {
+        "text": "Check stock and delivery at the channel's focal point",
+        "recipient": "Regional RSM/ASM"
+      }
+    }
+  ],
+  "charts": [
+    {
+      "type": "line",
+      "title": "Weekly sales value, Hanoi",
+      "unit": "VND",
+      "categories": [
+        "2026-W35",
+        "2026-W36",
+        "2026-W37",
+        "2026-W38",
+        "2026-W39",
+        "2026-W40",
+        "2026-W41",
+        "2026-W42",
+        "2026-W43",
+        "2026-W44",
+        "2026-W45",
+        "2026-W46"
+      ],
+      "series": [
+        {
+          "name": "Actual",
+          "values": [
+            2050000000,
+            2100000000,
+            2020000000,
+            2120000000,
+            2080000000,
+            2150000000,
+            2030000000,
+            1980000000,
+            2070000000,
+            2110000000,
+            2010000000,
+            1840000000
+          ],
+          "role": "actual"
+        },
+        {
+          "name": "Baseline",
+          "values": [
+            2000000000,
+            2010000000,
+            2020000000,
+            2030000000,
+            2030000000,
+            2040000000,
+            2040000000,
+            2050000000,
+            2050000000,
+            2040000000,
+            2030000000,
+            2000000000
+          ],
+          "role": "baseline"
+        }
+      ]
+    },
+    {
+      "type": "bar_h",
+      "title": "Sales value by channel, Hanoi, week 46",
+      "unit": "VND",
+      "categories": [
+        "TT",
+        "MT",
+        "eCommerce",
+        "OOH"
+      ],
+      "series": [
+        {
+          "name": "Actual",
+          "values": [
+            560000000,
+            510000000,
+            650000000,
+            120000000
+          ],
+          "role": "actual"
+        }
+      ]
+    }
+  ]
+}

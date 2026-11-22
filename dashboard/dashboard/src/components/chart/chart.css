@@ -1,0 +1,208 @@
+/* Charts: line, horizontal bar, waterfall and single number. Colours and spacing come from the tokens in app/globals.css. */
+
+.rt-dev.drop {
+  color: var(--drop);
+}
+
+.rt-dev.rise {
+  color: var(--rise);
+}
+
+/* Range trend: one fixed box, so every card draws the same size */
+
+.rt {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.rt-skeleton {
+  width: 100%;
+  aspect-ratio: 320 / 150;
+}
+
+.rt-grid {
+  stroke: var(--grid);
+  stroke-width: 1;
+}
+
+.rt-band {
+  fill: var(--ink-2);
+  opacity: 0.22;
+}
+
+.rt-band.rt-agree {
+  opacity: 0.4;
+}
+
+.rt-baseline {
+  fill: none;
+  stroke: var(--weak);
+  stroke-width: 1.25;
+  stroke-dasharray: 4 3;
+}
+
+.rt-actual {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.rt-circle {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: rt-draw 900ms cubic-bezier(0.16, 1, 0.3, 1) 250ms both;
+}
+
+@keyframes rt-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+.rt-dev {
+  fill: currentColor;
+  font-size: 11px;
+  font-weight: 700;
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+.rt-axis {
+  fill: var(--ink-3);
+  font-size: 11px;
+}
+
+.page .rt-note {
+  align-self: center;
+  color: var(--ink-3);
+  font-size: var(--t-sm);
+}
+
+/* Single number */
+.ch-number {
+  margin: 0;
+}
+
+.ch-number figcaption {
+  color: var(--ink-3);
+  font-size: var(--t-sm);
+}
+
+.page .ch-value {
+  color: var(--ink);
+}
+
+.ch-unit {
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+}
+
+.ch-pct {
+  font-size: var(--t-lg);
+  font-weight: 700;
+}
+
+/* Horizontal bars: category, bar on a shared zero, value */
+.ch-bars,
+.ch-wf {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ch-bars li {
+  display: grid;
+  grid-template-columns: minmax(6rem, 14rem) minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 1.75rem;
+  font-size: var(--t-sm);
+}
+
+.ch-track {
+  position: relative;
+  height: 0.75rem;
+}
+
+.ch-track::after {
+  content: '';
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  left: var(--zero);
+  border-left: 1px solid var(--edge);
+}
+
+.ch-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--ink-2);
+  border-radius: 2px;
+}
+
+.ch-cat {
+  color: var(--ink-2);
+}
+
+.ch-num {
+  font-weight: 600;
+  text-align: right;
+}
+
+/* Waterfall: columns that share one vertical axis, the steps float from the running total, a dotted link joins each to the next */
+.ch-wf {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  font-size: var(--t-sm);
+}
+
+.ch-wf li {
+  display: grid;
+  grid-template-rows: 10rem auto auto;
+  justify-items: center;
+  gap: var(--s-1);
+  text-align: center;
+}
+
+.ch-plot {
+  position: relative;
+  width: 100%;
+  border-bottom: 1px solid var(--edge);
+}
+
+.ch-step {
+  position: absolute;
+  left: 20%;
+  right: 20%;
+  min-height: 2px;
+  border-radius: 2px;
+}
+
+.ch-step.total {
+  background: var(--ink-2);
+}
+
+.ch-step.drop {
+  background: var(--drop);
+}
+
+.ch-step.rise {
+  background: var(--rise);
+}
+
+.ch-link {
+  position: absolute;
+  left: 80%;
+  width: 40%;
+  border-top: 1px dotted var(--edge);
+}

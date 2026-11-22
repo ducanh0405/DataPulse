@@ -1,0 +1,27 @@
+{
+  "conversation_id": "C-0032",
+  "lang": "en",
+  "status": "refused",
+  "understood": null,
+  "text": "I cannot answer this because it is outside the project data and documents.",
+  "speech": {
+    "text": "I cannot answer this because it is outside the project data and documents.",
+    "audio_url": "/api/v1/speech/A-20261116-0143"
+  },
+  "chart": null,
+  "table": null,
+  "sources": [],
+  "refusal": {
+    "reason": "out_of_scope",
+    "kind": "outside_project",
+    "message": "I cannot answer this because it is outside the project data and documents.",
+    "suggestions": [
+      "Sales value",
+      "Penetration",
+      "Value share",
+      "Promotions"
+    ]
+  },
+  "suggestions": [],
+  "log_id": "A-20261116-0143"
+}

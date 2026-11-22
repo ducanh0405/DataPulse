@@ -1,0 +1,15 @@
+{
+  "run_date": "2026-11-16",
+  "state": "data_error",
+  "checked": {"metrics": 0, "regions": 0},
+  "alerts": [],
+  "weak_signals": 0,
+  "data_error": {"file": "sales_daily.csv", "error_type": "missing_day", "detail": "Thiếu ngày 15/11"},
+  "data_notes": ["Nguồn doanh số bị loại: thiếu ngày 15/11."],
+  "sources": [{"name": "sales_daily", "label": "Doanh số", "through": "2026-11-14", "stale": true}],
+  "speech": {
+    "text": "Dữ liệu doanh số bị thiếu ngày 15/11 nên hôm nay không có cảnh báo.",
+    "audio_url": "/api/v1/speech/B-20261116-0001"
+  },
+  "log_id": "B-20261116-0001"
+}

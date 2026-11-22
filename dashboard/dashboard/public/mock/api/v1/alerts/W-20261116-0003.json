@@ -1,0 +1,238 @@
+{
+  "id": "W-20261116-0003",
+  "metric": {
+    "key": "sales",
+    "label": "Doanh số"
+  },
+  "scope": {
+    "region": "Hà Nội",
+    "channel": "MT",
+    "sku": "PWD-BAG285",
+    "skus": [
+      "PWD-BAG285"
+    ]
+  },
+  "deviation_pct": -47,
+  "baselines": {
+    "agree": 3,
+    "total": 3,
+    "agreed": [
+      "yoy",
+      "l4w",
+      "seasonal"
+    ]
+  },
+  "cause": "Chủ yếu do số điểm bán có mua giảm",
+  "cause_split": {
+    "main": "outlets",
+    "clear": true,
+    "outlets_share": 0.9756,
+    "per_outlet_share": 0.0234,
+    "price_share": 0.001
+  },
+  "action": {
+    "text": "Kiểm tra tồn kho và giao hàng tại đầu mối kênh",
+    "recipient": "RSM/ASM vùng"
+  },
+  "start_week": "2026-10-05",
+  "week_start": "2026-11-09",
+  "gap_vnd": 1464918062,
+  "actual": 1650732265,
+  "baseline": 3115650327,
+  "run_at": "2026-11-16T07:00:12+07:00",
+  "baseline_items": [
+    {
+      "key": "yoy",
+      "label": "Cùng kỳ năm trước",
+      "expected": 3064603572,
+      "actual": 1650732265,
+      "deviation_pct": -46.1,
+      "agrees": true
+    },
+    {
+      "key": "l4w",
+      "label": "4 tuần gần nhất",
+      "expected": 3098201455,
+      "actual": 1650732265,
+      "deviation_pct": -46.7,
+      "agrees": true
+    },
+    {
+      "key": "seasonal",
+      "label": "Mùa vụ",
+      "expected": 3184145954,
+      "actual": 1650732265,
+      "deviation_pct": -48.2,
+      "agrees": true
+    }
+  ],
+  "charts": {
+    "trend": {
+      "type": "line",
+      "title": "Doanh số, Hà Nội, kênh MT, PWD-BAG285",
+      "unit": "VND",
+      "categories": [
+        "2026-W35",
+        "2026-W36",
+        "2026-W37",
+        "2026-W38",
+        "2026-W39",
+        "2026-W40",
+        "2026-W41",
+        "2026-W42",
+        "2026-W43",
+        "2026-W44",
+        "2026-W45",
+        "2026-W46"
+      ],
+      "series": [
+        {
+          "name": "Thực tế",
+          "values": [
+            3189211604,
+            3301457890,
+            3254980312,
+            3410226741,
+            3365118429,
+            3432342517,
+            1604654442,
+            1714874800,
+            1674566926,
+            1984278338,
+            1627219916,
+            1650732265
+          ],
+          "role": "actual"
+        },
+        {
+          "name": "Mức nền",
+          "values": [
+            3410000000,
+            3395000000,
+            3380000000,
+            3350000000,
+            3310000000,
+            3280000000,
+            3190000000,
+            3150000000,
+            3120000000,
+            3100000000,
+            3110000000,
+            3115650327
+          ],
+          "role": "baseline"
+        }
+      ]
+    },
+    "breakdown": {
+      "type": "waterfall",
+      "title": "Vì sao doanh số giảm",
+      "unit": "VND",
+      "categories": [
+        "Mức nền 4 tuần",
+        "NPP-Hanoi-01",
+        "NPP khác",
+        "Thực tế"
+      ],
+      "series": [
+        {
+          "name": "Tổng",
+          "values": [
+            2980000000,
+            null,
+            null,
+            1650732265
+          ],
+          "role": "total"
+        },
+        {
+          "name": "Thay đổi",
+          "values": [
+            null,
+            1100000000,
+            -2429267735,
+            null
+          ],
+          "role": "delta"
+        }
+      ]
+    }
+  },
+  "evidence": {
+    "columns": [
+      "date",
+      "region",
+      "channel",
+      "sku",
+      "buying_outlets",
+      "units",
+      "net_value_vnd"
+    ],
+    "rows": [
+      [
+        "2026-11-09",
+        "Hanoi",
+        "MT",
+        "PWD-BAG285",
+        349,
+        4401,
+        229451785
+      ],
+      [
+        "2026-11-10",
+        "Hanoi",
+        "MT",
+        "PWD-BAG285",
+        368,
+        4641,
+        242657643
+      ],
+      [
+        "2026-11-11",
+        "Hanoi",
+        "MT",
+        "PWD-BAG285",
+        352,
+        4440,
+        232753249
+      ],
+      [
+        "2026-11-12",
+        "Hanoi",
+        "MT",
+        "PWD-BAG285",
+        359,
+        4527,
+        236054714
+      ],
+      [
+        "2026-11-13",
+        "Hanoi",
+        "MT",
+        "PWD-BAG285",
+        381,
+        4799,
+        250911304
+      ],
+      [
+        "2026-11-14",
+        "Hanoi",
+        "MT",
+        "PWD-BAG285",
+        365,
+        4598,
+        241006911
+      ],
+      [
+        "2026-11-15",
+        "Hanoi",
+        "MT",
+        "PWD-BAG285",
+        332,
+        4179,
+        217896659
+      ]
+    ],
+    "csv_url": "/api/v1/alerts/W-20261116-0003/evidence.csv"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "conversation_id": "C-0033",
+  "lang": "vi",
+  "status": "insufficient_evidence",
+  "understood": {
+    "metric": {"key": "share", "label": "Thị phần"},
+    "period": {"from": "2026-09-01", "to": "2026-09-30", "label": "Tháng 9/2026"},
+    "compare": "Tháng 9/2025",
+    "filters": {"region": "Miền Tây"},
+    "changed": []
+  },
+  "text": "Chưa đủ bằng chứng để kết luận. Chỉ 1 trong 3 mức nền thấy lệch.",
+  "speech": {"text": "Chưa đủ bằng chứng để kết luận. Chỉ 1 trong 3 mức nền thấy lệch.", "audio_url": "/api/v1/speech/A-20261116-0144"},
+  "chart": null,
+  "table": {
+    "columns": ["Mức nền", "Kỳ vọng", "Thực tế", "Lệch (%)"],
+    "rows": [
+      ["Cùng kỳ năm trước", 21.4, 20.1, -6.1],
+      ["4 tuần gần nhất", 20.2, 20.1, -0.5],
+      ["Mùa vụ", 20.3, 20.1, -1.0]
+    ]
+  },
+  "sources": [{"kind": "data", "name": "share_monthly", "detail": "Tháng 9/2026"}],
+  "refusal": {
+    "reason": "weak_evidence",
+    "kind": "weak_evidence",
+    "message": "Chưa đủ bằng chứng để kết luận. Chỉ 1 trong 3 mức nền thấy lệch.",
+    "suggestions": ["Thị phần Milo miền Tây theo kênh"]
+  },
+  "suggestions": [],
+  "log_id": "A-20261116-0144"
+}

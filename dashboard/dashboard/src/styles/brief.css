@@ -1,0 +1,130 @@
+/* Morning brief: the head, the alert cards and what follows them. Shared rules are in app/globals.css, the chart in components/chart/chart.css. */
+
+.brief-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-3) var(--s-5);
+}
+
+.brief-head p {
+  margin-top: var(--s-1);
+}
+
+/* Three columns, two on medium, one on phone. Each card takes seven rows of the list, so the slots line up across cards. */
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: var(--s-4);
+  margin: var(--s-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  grid-row: span 7;
+  display: grid;
+  grid-template-rows: subgrid;
+  min-width: 0;
+  margin-bottom: var(--s-4);
+  padding: var(--s-4);
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+}
+
+.card > * + * {
+  margin-top: var(--s-3);
+}
+
+.card h2 {
+  margin: 0;
+  font-size: var(--t-base);
+  font-weight: 600;
+}
+
+.page .card-scope {
+  margin-top: var(--s-1);
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+}
+
+.agree {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: var(--t-sm);
+}
+
+.marks {
+  display: inline-flex;
+  gap: var(--s-1);
+}
+
+.marks svg {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.marks .on circle {
+  fill: var(--ink);
+  stroke: var(--ink);
+}
+
+.marks .off circle {
+  fill: none;
+  stroke: var(--weak);
+  stroke-dasharray: 2 2;
+}
+
+.card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-self: end;
+  gap: var(--s-2);
+}
+
+.page .legend {
+  max-width: none;
+  font-size: var(--t-xs);
+}
+
+.page .weak {
+  margin-top: var(--s-1);
+  color: var(--ink);
+}
+
+@media (max-width: 1023px) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Data notes: what the figures leave out, as the API sends it */
+.data-notes {
+  margin-top: var(--s-4);
+}
+
+.data-notes ul {
+  margin: var(--s-1) 0 0;
+  padding-left: var(--s-5);
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+}
+
+.data-notes h2 {
+  margin: 0;
+}
+
+.page .data-notes a,
+.notice a {
+  color: var(--ink);
+}

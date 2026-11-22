@@ -1,0 +1,19 @@
+{
+  "conversation_id": "C-0032",
+  "lang": "vi",
+  "status": "refused",
+  "understood": null,
+  "text": "Mình không trả lời được câu này vì nó nằm ngoài dữ liệu và tài liệu của dự án.",
+  "speech": {"text": "Mình không trả lời được câu này vì nó nằm ngoài dữ liệu và tài liệu của dự án.", "audio_url": "/api/v1/speech/A-20261116-0143"},
+  "chart": null,
+  "table": null,
+  "sources": [],
+  "refusal": {
+    "reason": "out_of_scope",
+    "kind": "outside_project",
+    "message": "Mình không trả lời được câu này vì nó nằm ngoài dữ liệu và tài liệu của dự án.",
+    "suggestions": ["Doanh số", "Tỷ lệ hộ mua", "Thị phần", "Khuyến mãi"]
+  },
+  "suggestions": [],
+  "log_id": "A-20261116-0143"
+}

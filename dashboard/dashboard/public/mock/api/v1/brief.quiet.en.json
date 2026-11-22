@@ -1,0 +1,28 @@
+{
+  "run_date": "2026-11-16",
+  "lang": "en",
+  "state": "quiet",
+  "checked": {
+    "metrics": 2,
+    "regions": 6
+  },
+  "alerts": [],
+  "week_start": "2026-11-09",
+  "week_end": "2026-11-15",
+  "weak_signals": 12,
+  "data_error": null,
+  "data_notes": [],
+  "sources": [
+    {
+      "name": "sales_daily",
+      "label": "Sales value",
+      "through": "2026-11-15",
+      "stale": false
+    }
+  ],
+  "speech": {
+    "text": "No incidents this morning. Checked 2 metrics in 6 regions, nothing to report.",
+    "audio_url": "/api/v1/speech/B-20261116-0002"
+  },
+  "log_id": "B-20261116-0002"
+}
