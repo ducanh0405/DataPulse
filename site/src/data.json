@@ -1,10 +1,10 @@
 {
  "note": "Dữ liệu mô phỏng, không phải dữ liệu Nestlé / Synthetic data, not Nestlé data",
- "built": "2026-11-21",
+ "built": "2026-11-22",
  "watch": {
   "run_date": "2026-11-16",
   "vi": {
-   "text": "Bản tin sáng 16/11/2026 — tuần 09/11–15/11/2026\nNguồn: Doanh số đến 15/11\n\nSố liệu đã loại NPP-HCMC-01 (TP.HCM, Kênh truyền thống) do thiếu dữ liệu bán ra ngày 14–15/11/2026.\nSố liệu đã loại NPP-HCMC-01 (TP.HCM) do thiếu dữ liệu nhập hàng ngày 14–15/11/2026.\nNgoài ra 11 lỗi dữ liệu cũ hơn đã được loại khỏi phép tính.\n\n1. Doanh số Southeast TT (3 SKU) tuần 09/11–15/11 giảm 68,8% so với mức nền, đang mở từ tuần 02/11. Nguyên nhân chưa đủ chắc để kết luận (số điểm bán có mua 100,2%, sản lượng mỗi điểm bán -0,5%, giá thuần 0,3%).\n2. Doanh số HCMC MT (RTD-CAN240) tuần 09/11–15/11 tăng 45,6% so với mức nền, đang mở từ tuần 09/11. Nguyên nhân chưa đủ chắc để kết luận (số điểm bán có mua 5,2%, sản lượng mỗi điểm bán 175,3%, giá thuần -80,4%).\n3. Doanh số Hanoi MT (PWD-BAG285) tuần 09/11–15/11 giảm 47,0% so với mức nền, chủ yếu do số điểm bán có mua giảm, đang mở từ tuần 05/10. Việc gợi ý: Kiểm tra tồn kho và giao hàng tại đầu mối kênh (gửi RSM/ASM vùng).\n\n74 tín hiệu chưa đủ chắc, mã nhật ký W-20261121-0004, W-20261121-0005, W-20261121-0006 … xem nhật ký\n\nĐã ghi nhận, không cảnh báo (khớp khuyến mãi):\nHCMC eCommerce tuần 09/11–15/11: doanh số tăng 21,8% khớp với khuyến mãi đang chạy, chỉ ghi nhận.\nHanoi eCommerce tuần 09/11–15/11: doanh số tăng 25,9% khớp với khuyến mãi đang chạy, chỉ ghi nhận.\nMekong eCommerce tuần 09/11–15/11: doanh số tăng 25,5% khớp với khuyến mãi đang chạy, chỉ ghi nhận.",
+   "text": "Bản tin sáng 16/11/2026 — tuần 09/11–15/11/2026\nNguồn: Doanh số đến 15/11\n\nSố liệu đã loại NPP-HCMC-01 (TP.HCM, Kênh truyền thống) do thiếu dữ liệu bán ra ngày 14–15/11/2026.\nSố liệu đã loại NPP-HCMC-01 (TP.HCM) do thiếu dữ liệu nhập hàng ngày 14–15/11/2026.\nNgoài ra 11 lỗi dữ liệu cũ hơn đã được loại khỏi phép tính.\n\n1. Doanh số Southeast TT (3 SKU) tuần 09/11–15/11 giảm 68,8% so với mức nền, đang mở từ tuần 02/11. Nguyên nhân chưa đủ chắc để kết luận (số điểm bán có mua 100,2%, sản lượng mỗi điểm bán -0,5%, giá thuần 0,3%).\n2. Doanh số HCMC MT (RTD-CAN240) tuần 09/11–15/11 tăng 45,6% so với mức nền, đang mở từ tuần 09/11. Nguyên nhân chưa đủ chắc để kết luận (số điểm bán có mua 5,2%, sản lượng mỗi điểm bán 175,3%, giá thuần -80,4%).\n3. Doanh số Hanoi MT (PWD-BAG285) tuần 09/11–15/11 giảm 47,0% so với mức nền, chủ yếu do số điểm bán có mua giảm, đang mở từ tuần 05/10. Việc gợi ý: Kiểm tra tồn kho và giao hàng tại đầu mối kênh (gửi RSM/ASM vùng).\n\n74 tín hiệu chưa đủ chắc, mã nhật ký W-20261122-0004, W-20261122-0005, W-20261122-0006 … xem nhật ký\n\nĐã ghi nhận, không cảnh báo (khớp khuyến mãi):\nHCMC eCommerce tuần 09/11–15/11: doanh số tăng 21,8% khớp với khuyến mãi đang chạy, chỉ ghi nhận.\nHanoi eCommerce tuần 09/11–15/11: doanh số tăng 25,9% khớp với khuyến mãi đang chạy, chỉ ghi nhận.\nMekong eCommerce tuần 09/11–15/11: doanh số tăng 25,5% khớp với khuyến mãi đang chạy, chỉ ghi nhận.",
    "data_lines": [
     "Số liệu đã loại NPP-HCMC-01 (TP.HCM, Kênh truyền thống) do thiếu dữ liệu bán ra ngày 14–15/11/2026.",
     "Số liệu đã loại NPP-HCMC-01 (TP.HCM) do thiếu dữ liệu nhập hàng ngày 14–15/11/2026.",
@@ -40,7 +40,7 @@
    }
   ],
   "en": {
-   "text": "Morning brief 16 Nov 2026 — week 9 Nov–15 Nov 2026\nSource: Sales value through 15 Nov\n\nThe figures leave out NPP-HCMC-01 (Ho Chi Minh City, Traditional trade) because its sell-out data is missing on 14–15 Nov 2026.\nThe figures leave out NPP-HCMC-01 (Ho Chi Minh City) because its sell-in data is missing on 14–15 Nov 2026.\nAlso, older data problems left out of the figures: 11.\n\n1. Sales value Southeast TT (3 SKU), week 9 Nov–15 Nov, fell 68.8% vs baseline, open since the week of 2 Nov. The cause is not clear enough to conclude (outlet purchases 100.2%, rate of sale -0.5%, average net price 0.3%).\n2. Sales value HCMC MT (RTD-CAN240), week 9 Nov–15 Nov, rose 45.6% vs baseline, open since the week of 9 Nov. The cause is not clear enough to conclude (outlet purchases 5.2%, rate of sale 175.3%, average net price -80.4%).\n3. Sales value Hanoi MT (PWD-BAG285), week 9 Nov–15 Nov, fell 47.0% vs baseline, mainly because outlet purchases fell, open since the week of 5 Oct. Suggested action: Check stock and delivery at the channel's focal point (send to Regional RSM/ASM).\n\nWeak signals not alerted: 74, log IDs W-20261121-0004, W-20261121-0005, W-20261121-0006 … see log\n\nRecorded, not alerted (matches a running promotion):\nHCMC eCommerce week 9 Nov–15 Nov: sales value up 21.8% in line with a running promotion, recorded only.\nHanoi eCommerce week 9 Nov–15 Nov: sales value up 25.9% in line with a running promotion, recorded only.\nMekong eCommerce week 9 Nov–15 Nov: sales value up 25.5% in line with a running promotion, recorded only.",
+   "text": "Morning brief 16 Nov 2026 — week 9 Nov–15 Nov 2026\nSource: Sales value through 15 Nov\n\nThe figures leave out NPP-HCMC-01 (Ho Chi Minh City, Traditional trade) because its sell-out data is missing on 14–15 Nov 2026.\nThe figures leave out NPP-HCMC-01 (Ho Chi Minh City) because its sell-in data is missing on 14–15 Nov 2026.\nAlso, older data problems left out of the figures: 11.\n\n1. Sales value Southeast TT (3 SKU), week 9 Nov–15 Nov, fell 68.8% vs baseline, open since the week of 2 Nov. The cause is not clear enough to conclude (outlet purchases 100.2%, rate of sale -0.5%, average net price 0.3%).\n2. Sales value HCMC MT (RTD-CAN240), week 9 Nov–15 Nov, rose 45.6% vs baseline, open since the week of 9 Nov. The cause is not clear enough to conclude (outlet purchases 5.2%, rate of sale 175.3%, average net price -80.4%).\n3. Sales value Hanoi MT (PWD-BAG285), week 9 Nov–15 Nov, fell 47.0% vs baseline, mainly because outlet purchases fell, open since the week of 5 Oct. Suggested action: Check stock and delivery at the channel's focal point (send to Regional RSM/ASM).\n\nWeak signals not alerted: 74, log IDs W-20261122-0004, W-20261122-0005, W-20261122-0006 … see log\n\nRecorded, not alerted (matches a running promotion):\nHCMC eCommerce week 9 Nov–15 Nov: sales value up 21.8% in line with a running promotion, recorded only.\nHanoi eCommerce week 9 Nov–15 Nov: sales value up 25.9% in line with a running promotion, recorded only.\nMekong eCommerce week 9 Nov–15 Nov: sales value up 25.5% in line with a running promotion, recorded only.",
    "data_lines": [
     "The figures leave out NPP-HCMC-01 (Ho Chi Minh City, Traditional trade) because its sell-out data is missing on 14–15 Nov 2026.",
     "The figures leave out NPP-HCMC-01 (Ho Chi Minh City) because its sell-in data is missing on 14–15 Nov 2026.",
@@ -2382,6 +2382,162 @@
      "hộp thiếc",
      "tin 400",
      "400g"
+    ]
+   }
+  },
+  "segments": {
+   "RTD": {
+    "label": {
+     "vi": "Sữa uống liền",
+     "en": "Ready to drink"
+    },
+    "synonyms": [
+     "rtd",
+     "uống liền",
+     "sữa nước",
+     "hộp",
+     "ready to drink"
+    ]
+   },
+   "Powder": {
+    "label": {
+     "vi": "Sữa bột",
+     "en": "Powder"
+    },
+    "synonyms": [
+     "bột",
+     "powder",
+     "milo bột"
+    ]
+   }
+  },
+  "brands": {
+   "Milo": {
+    "label": {
+     "vi": "Milo",
+     "en": "Milo"
+    },
+    "synonyms": [
+     "milo"
+    ]
+   },
+   "Competitor A": {
+    "label": {
+     "vi": "Đối thủ A",
+     "en": "Competitor A"
+    },
+    "synonyms": [
+     "đối thủ a",
+     "competitor a"
+    ]
+   },
+   "Competitor B": {
+    "label": {
+     "vi": "Đối thủ B",
+     "en": "Competitor B"
+    },
+    "synonyms": [
+     "đối thủ b",
+     "competitor b"
+    ]
+   },
+   "Competitor C": {
+    "label": {
+     "vi": "Đối thủ C",
+     "en": "Competitor C"
+    },
+    "synonyms": [
+     "đối thủ c",
+     "competitor c"
+    ]
+   },
+   "Others": {
+    "label": {
+     "vi": "Nhãn khác",
+     "en": "Others"
+    },
+    "synonyms": [
+     "nhãn khác"
+    ]
+   },
+   "All others": {
+    "label": {
+     "vi": "Tất cả nhãn khác",
+     "en": "All others"
+    },
+    "synonyms": []
+   }
+  },
+  "periods": {
+   "yesterday": {
+    "synonyms": [
+     "hôm qua",
+     "hiện giờ",
+     "hiện tại",
+     "bây giờ",
+     "hiện nay"
+    ]
+   },
+   "this_week": {
+    "synonyms": [
+     "tuần này",
+     "tuần hiện tại",
+     "wtd",
+     "this week",
+     "week to date"
+    ]
+   },
+   "last_week": {
+    "synonyms": [
+     "tuần rồi",
+     "tuần qua",
+     "tuần trước",
+     "tuần trc",
+     "tuần vừa rồi"
+    ]
+   },
+   "this_month": {
+    "synonyms": [
+     "tháng này",
+     "tháng hiện tại",
+     "từ đầu tháng",
+     "mtd",
+     "this month"
+    ]
+   },
+   "last_month": {
+    "synonyms": [
+     "tháng trước",
+     "tháng rồi",
+     "tháng trc",
+     "tháng qua",
+     "tháng vừa rồi"
+    ]
+   },
+   "this_quarter": {
+    "synonyms": [
+     "quý này",
+     "qtd",
+     "this quarter",
+     "quarter to date"
+    ]
+   },
+   "last_quarter": {
+    "synonyms": [
+     "quý trước",
+     "quý rồi",
+     "quý trc",
+     "quý vừa rồi",
+     "quý vừa qua"
+    ]
+   },
+   "this_year": {
+    "synonyms": [
+     "năm nay",
+     "từ đầu năm",
+     "ytd",
+     "this year",
+     "year to date"
     ]
    }
   },

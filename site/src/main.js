@@ -281,82 +281,100 @@ function ontology() {
     [O.metrics, "onto.stat.metrics"], [O.members, "onto.stat.members"], [O.synonyms, "onto.stat.synonyms"],
   ].map(([n, k]) => `<div class="stat"><b data-count="${n}">${n}</b><span>${t(k)}</span></div>`).join("");
 
-  const W2 = 720, H2 = 540, hub = [360, 270], R = 74;
-  const clusters = [
-    { id: "metrics", c: [175, 145], color: "var(--brand)", items: O.metric_list.map((m) => ({ id: m.key, label: m.label, syn: m.synonyms, info: `${m.cadence}${m.unit ? " · " + m.unit : ""}`, short: "" })) },
-    { id: "regions", c: [545, 145], color: "var(--base)", items: Object.entries(O.regions).map(([k, m]) => ({ id: k, label: m.label, syn: m.synonyms, short: label(m.label).replace(" (ngoài Hà Nội)", " ngoài HN").replace(" (excluding Hanoi)", " ex-Hanoi") })) },
-    { id: "channels", c: [175, 395], color: "var(--warn)", items: Object.entries(O.channels).map(([k, m]) => ({ id: k, label: m.label, syn: m.synonyms, short: k })) },
-    { id: "skus", c: [545, 395], color: "var(--violet)", items: Object.entries(O.skus).map(([k, m]) => ({ id: k, label: m.label, syn: m.synonyms, info: m.segment, short: k })) },
-  ];
-  const nodes = [];
-  let edges = "";
-  for (const cl of clusters) {
-    const [cx, cy] = cl.c;
-    edges += `<line class="edge" x1="${hub[0]}" y1="${hub[1]}" x2="${cx}" y2="${cy}"/>`;
-    cl.items.forEach((it, i) => {
-      const a = (i / cl.items.length) * Math.PI * 2 - Math.PI / 2;
-      it.x = cx + R * Math.cos(a);
-      it.y = cy + R * Math.sin(a);
-      it.a = a;
-      it.color = cl.color;
-      it.kind = cl.id;
-      edges += `<line class="edge" x1="${cx}" y1="${cy}" x2="${it.x.toFixed(1)}" y2="${it.y.toFixed(1)}"/>`;
-      nodes.push(it);
-    });
-    cl.node = { id: cl.id, x: cx, y: cy, hub: true, label: { vi: t("onto." + cl.id), en: t("onto." + cl.id) }, color: cl.color, kind: "cat", count: cl.items.length };
-  }
-  // Region groups: the members they add up, drawn as dashed links.
-  const regions = clusters[1];
-  Object.entries(O.region_groups).forEach(([k, g], gi) => {
-    const x = regions.c[0] + (gi ? 1 : -1) * 30, y = regions.c[1] + 36;
-    for (const m of g.members) {
-      const n = regions.items.find((r) => r.id === m);
-      edges += `<line class="edge g" x1="${x}" y1="${y}" x2="${n.x.toFixed(1)}" y2="${n.y.toFixed(1)}"/>`;
-    }
-    nodes.push({ id: k, x, y, label: g.label, syn: g.synonyms || [], members: g.members, color: "var(--violet)", kind: "group", small: true, short: label(g.label).split(" (")[0] });
-  });
-  const nodeSvg = (n) => {
-    const r = n.hub ? 22 : n.small ? 6 : 8;
-    let text = "";
-    if (n.hub) text = `<text x="${n.x}" y="${n.y - 32}" text-anchor="middle">${esc(label(n.label))} · ${n.count}</text>`;
-    else if (n.kind === "group") text = `<text x="${n.x}" y="${n.y + 18}" text-anchor="middle" style="fill:var(--violet)">${esc(n.short)}</text>`;
-    else if (n.short) {
-      const right = Math.cos(n.a) >= -0.01;
-      const tx = n.x + Math.cos(n.a) * 14, ty = n.y + Math.sin(n.a) * 14 + 4;
-      text = `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="${Math.abs(Math.cos(n.a)) < 0.3 ? "middle" : right ? "start" : "end"}">${esc(n.short)}</text>`;
-    }
-    return `<g class="node${n.hub ? " hub" : ""}" data-id="${esc(n.id)}" tabindex="0" role="button" aria-label="${esc(label(n.label))}">
-      <circle cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="${r}" fill="${n.color}" ${n.hub ? 'fill-opacity="0.18" stroke-width="2"' : ""}/>${text}<title>${esc(label(n.label))}</title></g>`;
+  // Drawn like the team's sketch: pills for what metrics.yaml defines today (counts from the
+  // yaml), dashed pills for what it does not hold yet, one worked synonym match and one refusal.
+  const items = {
+    metric: O.metric_list.map((m) => ({ id: m.key, label: m.label, syn: m.synonyms, info: `${m.cadence}${m.unit ? " · " + m.unit : ""}` })),
+    region: Object.entries(O.regions).map(([k, m]) => ({ id: k, label: m.label, syn: m.synonyms })),
+    group: Object.entries(O.region_groups).map(([k, g]) => ({ id: k, label: g.label, syn: g.synonyms, members: g.members })),
+    channel: Object.entries(O.channels).map(([k, m]) => ({ id: k, label: m.label, syn: m.synonyms })),
+    sku: Object.entries(O.skus).map(([k, m]) => ({ id: k, label: m.label, syn: m.synonyms, info: m.segment })),
+    segment: Object.entries(O.segments).map(([k, m]) => ({ id: k, label: m.label, syn: m.synonyms })),
+    brand: Object.entries(O.brands).map(([k, m]) => ({ id: k, label: m.label, syn: m.synonyms })),
+    period: Object.entries(O.periods).map(([k, w]) => ({ id: k, label: { vi: w.synonyms[0], en: k.replace("_", " ") }, syn: w.synonyms })),
   };
-  const cats = clusters.map((c) => c.node);
-  $("#onto-graph").innerHTML = `<svg viewBox="0 0 ${W2} ${H2}" role="img" aria-label="${esc(t("onto.title"))}">
-    ${edges}
-    <g class="node hub" data-id="Milo"><circle cx="${hub[0]}" cy="${hub[1]}" r="34" fill="var(--brand)"/><text x="${hub[0]}" y="${hub[1] + 5}" text-anchor="middle" fill="#fff" style="fill:#fff">Milo</text></g>
-    ${cats.map(nodeSvg).join("")}${nodes.map(nodeSvg).join("")}</svg>`;
-  const all = Object.fromEntries([...nodes, ...cats].map((n) => [n.id, n]));
-  const show = (id) => {
-    const n = all[id];
-    if (!n) return;
+  const counted = new Set(["region", "channel", "metric", "sku", "segment"]);
+  const N = [
+    ["province", 60, 70, "ext"], ["group", 200, 70], ["channel", 400, 70], ["brand", 560, 70],
+    ["Southeast", 72, 140, "ex"], ["region", 200, 140], ["metric", 400, 140], ["period", 560, 140],
+    ["distributor", 110, 210, "ext"], ["sku", 400, 210], ["segment", 570, 210],
+    ["outlet", 60, 280, "ext"], ["promotion", 220, 280, "ext"], ["document", 360, 280, "ext"],
+  ].map(([id, x, y, kind]) => {
+    const text = id === "Southeast" ? label(O.regions.Southeast.label)
+      : t("onto.n." + id) + (counted.has(id) ? ` (${items[id].length})` : "");
+    return { id, x, y, kind: kind || "use", text, w: Math.round(text.length * 7.9 + 28) };
+  });
+  const at = Object.fromEntries(N.map((n) => [n.id, n]));
+  const E = [
+    ["group", "region"], ["Southeast", "region"], ["region", "metric"], ["channel", "metric"], ["metric", "brand"],
+    ["metric", "period"], ["metric", "sku"], ["sku", "segment"],
+    ["province", "region", 1], ["region", "distributor", 1], ["distributor", "outlet", 1], ["region", "promotion", 1],
+    ["sku", "promotion", 1], ["sku", "document", 1],
+  ];
+  const lbl = (x, y, k, anchor = "start") => `<text class="lbl" x="${x}" y="${y}" text-anchor="${anchor}">${esc(t(k))}</text>`;
+  const pill = (n) => `<g class="node pill ${n.kind}" data-id="${n.id}" tabindex="0" role="button" aria-label="${esc(n.text)}">
+    <rect x="${n.x - n.w / 2}" y="${n.y - 14}" width="${n.w}" height="28" rx="14"/><text x="${n.x}" y="${n.y + 4.5}" text-anchor="middle">${esc(n.text)}</text></g>`;
+  const m0 = Object.fromEntries(O.metric_list.map((x) => [x.key, label(x.label)]));
+  $("#onto-graph").innerHTML = `<svg class="og" viewBox="0 0 660 412" role="img" aria-label="${esc(t("onto.g.title"))}">
+    <text class="ttl" x="10" y="24">${esc(t("onto.g.title"))}</text>
+    ${E.map(([a, b, d]) => `<line class="e${d ? " d" : ""}" x1="${at[a].x}" y1="${at[a].y}" x2="${at[b].x}" y2="${at[b].y}"/>`).join("")}
+    ${lbl(210, 108, "onto.g.belongs")}${lbl(262, 158, "onto.g.filters")}${lbl(410, 180, "onto.g.filters")}${lbl(448, 242, "onto.g.belongs")}
+    ${lbl(72, 172, "onto.g.synonym", "middle")}
+    ${N.map(pill).join("")}
+    <g class="node refuse" data-id="refused" tabindex="0" role="button" aria-label="${esc(t("onto.refused.t"))}">
+      <text class="lbl r" x="530" y="266" text-anchor="middle">${esc(t("onto.g.ref1"))}</text>
+      <text class="lbl r" x="530" y="284" text-anchor="middle">${esc(t("onto.g.ref2"))}</text>
+      <text class="lbl r" x="530" y="302" text-anchor="middle">${esc(t("onto.g.ref3"))}</text>
+      <line class="bar" x1="586" y1="270" x2="586" y2="298"/>
+      <circle cx="616" cy="284" r="15"/><text class="q" x="616" y="289" text-anchor="middle">?</text>
+    </g>
+    <g class="formula">
+      <rect x="250" y="318" width="400" height="86" rx="6"/>
+      <text class="lbl" x="264" y="340">${esc(t("onto.g.formula"))}</text>
+      <text x="264" y="364">${esc(m0.sales)} = ${esc(m0.outlet_purchases)} ×</text>
+      <text x="264" y="386">${esc(m0.rate_of_sale)} × ${esc(m0.net_price)}</text>
+    </g>
+    <g class="legend"><rect class="use" x="10" y="350" width="36" height="18" rx="9"/>${lbl(56, 364, "onto.g.inuse")}
+      <rect class="ext" x="10" y="380" width="36" height="18" rx="9"/>${lbl(56, 394, "onto.g.ext")}</g>
+  </svg>`;
+
+  const chip = (it) => `<li><button type="button" data-item="${esc(it.id)}">${esc(label(it.label))}</button></li>`;
+  const synList = (it) => it ? `<p class="k" style="margin-top:12px">${esc(label(it.label))}${it.info ? ` · ${esc(it.info)}` : ""}${it.members ? ` = ${it.members.map((m) => esc(label(O.regions[m].label))).join(" + ")}` : ""}</p>
+      ${it.syn?.length ? `<p class="k" style="margin-top:8px">${t("onto.calls")}</p><ul class="syn">${it.syn.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>` : ""}` : "";
+  const show = (id, itemId) => {
     $$("#onto-graph .node").forEach((g) => g.classList.toggle("sel", g.dataset.id === id));
-    const syn = n.syn?.length ? `<p class="k" style="margin-top:12px">${t("onto.calls")}</p><ul>${n.syn.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>` : "";
-    const mem = n.members ? `<p class="k" style="margin-top:12px">= ${n.members.map((m) => esc(label(O.regions[m].label))).join(" + ")}</p>` : "";
-    const kids = n.kind === "cat" ? `<ul>${clusters.find((c) => c.id === n.id).items.map((i) => `<li>${esc(label(i.label))}</li>`).join("")}</ul>` : "";
-    $("#onto-panel").innerHTML = `<p class="k">${esc(n.kind === "group" ? t("onto.group") : n.kind === "cat" ? "" : t("onto." + n.kind))} <code>${esc(n.id)}</code></p>
-      <h4>${esc(label(n.label))}</h4>${n.info ? `<p class="k">${esc(n.info)}</p>` : ""}${mem}${syn}${kids}
-      <p class="fine" style="margin-top:14px">${t("onto.hint")}</p>`;
+    let body;
+    if (id === "Southeast") {
+      body = `<p class="k">${esc(t("onto.n.region"))} <code>Southeast</code></p><h4>${esc(label(O.regions.Southeast.label))}</h4>${synList({ ...items.region.find((r) => r.id === "Southeast"), label: { vi: t("onto.g.synonym"), en: t("onto.g.synonym") } })}`;
+    } else if (id === "refused") {
+      body = `<h4>${t("onto.refused.t")}</h4><p class="k" style="margin-top:8px">${t("onto.d3.q")}</p><p>${t("onto.d3.a")}</p>`;
+    } else if (at[id].kind === "ext") {
+      body = `<h4>${esc(at[id].text)}</h4><p>${t("onto.ext.p")}</p>`;
+    } else {
+      const list = items[id];
+      const it = list.find((x) => x.id === itemId) || list[0];
+      body = `<p class="k">metrics.yaml</p><h4>${esc(at[id].text)}</h4><ul class="members">${list.map(chip).join("")}</ul>${synList(it)}`;
+      ontoItem = it.id;
+    }
+    $("#onto-panel").innerHTML = `${body}<p class="fine" style="margin-top:14px">${t("onto.hint")}</p>`;
+    $$("#onto-panel [data-item]").forEach((b) => {
+      b.setAttribute("aria-pressed", String(b.dataset.item === ontoItem));
+      b.addEventListener("click", () => show(id, b.dataset.item));
+    });
+    ontoSel = id;
   };
   $$("#onto-graph .node").forEach((g) => {
     g.addEventListener("click", () => show(g.dataset.id));
     g.addEventListener("keydown", (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), show(g.dataset.id)));
   });
-  show(ontoSel);
-  $$("#onto-graph .node").forEach((g) => g.addEventListener("click", () => (ontoSel = g.dataset.id)));
+  show(ontoSel, ontoItem);
 
   $("#onto-does").innerHTML = [1, 2, 3, 4].map((i) => `<div class="d"><div class="q">${t(`onto.d${i}.q`)}</div><div>${t(`onto.d${i}.a`)}</div></div>`).join("");
   const m = Object.fromEntries(O.metric_list.map((x) => [x.key, label(x.label)]));
   $("#onto-tree").innerHTML = `<div class="t root">${esc(m.sales)}</div><div class="op">=</div><div class="t">${esc(m.outlet_purchases)}</div><div class="op">×</div><div class="t">${esc(m.rate_of_sale)}</div><div class="op">×</div><div class="t">${esc(m.net_price)}</div>`;
 }
-let ontoSel = "Mekong";
+let ontoSel = "Southeast";
+let ontoItem = null;
 
 // -- trust, proof, architecture -------------------------------------------------------------
 
@@ -475,17 +493,82 @@ function typeOut(el) {
   }, 38);
 }
 
-const stepObserver = new IntersectionObserver(
-  (entries) => {
-    for (const e of entries) {
-      if (!e.isIntersecting) continue;
-      const root = e.target.closest("[data-scrolly]");
-      setStep(root.dataset.scrolly, +e.target.dataset.step);
+// Each block pins once its top meets the bar and then holds for STEP of the viewport per step,
+// so one firm scroll moves one step. When the heading and a usable panel do not both fit (short
+// screens, phones), the heading scrolls away first and only the panel and text pin.
+const STEP = 0.8;
+const scrollies = $$("[data-scrolly]");
+const geo = new Map();
+
+function layoutScrolly() {
+  const vh = innerHeight;
+  const bar = $(".top").getBoundingClientRect().height;
+  const phone = innerWidth <= 860;
+  for (const root of scrollies) {
+    const head = $(".head", root), steps = $(".steps", root);
+    const n = $$(".step", root).length;
+    const headH = head.offsetHeight;
+    const gap = 20, rail = 22;
+    let avail = vh - bar - gap * 2 - rail;
+    let textH = 0;
+    if (phone) {
+      // Room under the panel for the tallest step text.
+      textH = Math.max(...$$(".step", root).map((s) => s.offsetHeight)) + 14;
+      avail -= textH;
     }
-  },
-  { rootMargin: "-45% 0px -50% 0px" },
-);
-$$(".step").forEach((s) => stepObserver.observe(s));
+    let lift = 0;
+    if (phone || avail - headH < 440) lift = headH;
+    else avail -= headH;
+    const stageH = Math.max(300, Math.min(phone ? 520 : 600, avail));
+    root.style.setProperty("--stage-h", `${stageH}px`);
+    const pinH = $(".pin", root).offsetHeight;
+    const top = bar + gap + rail - lift;
+    root.style.setProperty("--pin-top", `${top}px`);
+    const stepH = Math.round(vh * STEP);
+    root.style.height = `${pinH + n * stepH}px`;
+    geo.set(root, { top, stepH, n });
+  }
+  // The ontology panel sits beside the graph and never runs taller than it.
+  $(".onto").style.setProperty("--onto-h", `${$("#onto-graph").offsetHeight}px`);
+  onScroll();
+}
+
+function onScroll() {
+  for (const root of scrollies) {
+    const g = geo.get(root);
+    if (!g) continue;
+    const scrolled = g.top - root.getBoundingClientRect().top;
+    const n = Math.min(g.n - 1, Math.max(0, Math.floor(scrolled / g.stepH)));
+    if (n !== active[root.dataset.scrolly]) setStep(root.dataset.scrolly, n);
+  }
+}
+
+let ticking = false;
+addEventListener("scroll", () => {
+  if (ticking) return;
+  ticking = true;
+  requestAnimationFrame(() => ((ticking = false), onScroll()));
+}, { passive: true });
+let resizeT;
+// Phones fire resize when the address bar slides; re-lay out only on a real change, or the page jumps.
+let lastW = innerWidth, lastH = innerHeight;
+addEventListener("resize", () => {
+  if (innerWidth === lastW && Math.abs(innerHeight - lastH) < 150) return;
+  lastW = innerWidth; lastH = innerHeight;
+  clearTimeout(resizeT);
+  resizeT = setTimeout(layoutScrolly, 120);
+});
+document.fonts?.ready.then(layoutScrolly);
+
+// The rail above each panel jumps to that step.
+document.addEventListener("click", (e) => {
+  const dot = e.target.closest(".rail i");
+  if (!dot) return;
+  const root = dot.closest("[data-scrolly]");
+  const g = geo.get(root);
+  const y = scrollY + root.getBoundingClientRect().top - g.top + +dot.dataset.n * g.stepH + 4;
+  scrollTo({ top: y, behavior: reduced ? "auto" : "smooth" });
+});
 
 const revealObserver = new IntersectionObserver(
   (entries) => {
@@ -516,6 +599,7 @@ function render() {
   pilot();
   setStep("watch", active.watch);
   setStep("ask", active.ask);
+  layoutScrolly();
   watchReveals();
 }
 

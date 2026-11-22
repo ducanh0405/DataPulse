@@ -41,4 +41,4 @@ npx vercel --prod         # first time: answer the questions; the settings come 
 
 The page takes `?lang=vi` or `?lang=en` in the link; without it, it follows the reader's saved choice, then the browser language.
 
-ALL DATA ON THE PAGE IS SYNTHETIC. The page says so in a banner on every screen.
+ALL DATA ON THE PAGE IS SYNTHETIC. The page says so in a banner at the top and again in the footer.

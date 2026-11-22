@@ -46,7 +46,6 @@
         <a href="#pilot" data-t="nav.pilot"></a>
       </nav>
       <div class="controls">
-        <span class="synth" data-t="synthetic.short"></span>
         <div class="lang" role="group" aria-label="Language">
           <button type="button" data-lang="vi">VI</button>
           <button type="button" data-lang="en">EN</button>
@@ -114,38 +113,46 @@
       </section>
 
       <section id="watch">
-        <div class="wrap">
-          <p class="kicker" data-t="watch.kicker"></p>
-          <h2 data-t="watch.title"></h2>
-          <p class="lead" id="watch-lead"></p>
-        </div>
-        <div class="scrolly wrap" data-scrolly="watch">
-          <div class="stage" aria-live="polite"><div class="stage-in" id="watch-stage"></div></div>
-          <div class="steps">
-            <div class="step" data-step="0"><h3 data-t="watch.s0.t"></h3><p data-t="watch.s0.p"></p></div>
-            <div class="step" data-step="1"><h3 data-t="watch.s1.t"></h3><p data-t="watch.s1.p"></p></div>
-            <div class="step" data-step="2"><h3 data-t="watch.s2.t"></h3><p data-t="watch.s2.p"></p></div>
-            <div class="step" data-step="3"><h3 data-t="watch.s3.t"></h3><p data-t="watch.s3.p"></p></div>
-            <div class="step" data-step="4"><h3 data-t="watch.s4.t"></h3><p data-t="watch.s4.p"></p></div>
+        <div class="scrolly" data-scrolly="watch">
+          <div class="pin">
+            <div class="wrap head">
+              <p class="kicker" data-t="watch.kicker"></p>
+              <h2 data-t="watch.title"></h2>
+              <p class="lead" id="watch-lead"></p>
+            </div>
+            <div class="wrap grid">
+              <div class="stage"><div class="stage-in" id="watch-stage"></div></div>
+              <div class="steps" aria-live="polite">
+              <div class="step" data-step="0"><h3 data-t="watch.s0.t"></h3><p data-t="watch.s0.p"></p></div>
+              <div class="step" data-step="1"><h3 data-t="watch.s1.t"></h3><p data-t="watch.s1.p"></p></div>
+              <div class="step" data-step="2"><h3 data-t="watch.s2.t"></h3><p data-t="watch.s2.p"></p></div>
+              <div class="step" data-step="3"><h3 data-t="watch.s3.t"></h3><p data-t="watch.s3.p"></p></div>
+              <div class="step" data-step="4"><h3 data-t="watch.s4.t"></h3><p data-t="watch.s4.p"></p></div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
       <section id="ask" class="band">
-        <div class="wrap">
-          <p class="kicker" data-t="ask.kicker"></p>
-          <h2 data-t="ask.title"></h2>
-          <p class="lead" data-t="ask.lead"></p>
-        </div>
-        <div class="scrolly wrap" data-scrolly="ask">
-          <div class="stage" aria-live="polite"><div class="stage-in" id="ask-stage"></div></div>
-          <div class="steps">
-            <div class="step" data-step="0"><h3 data-t="ask.s0.t"></h3><p data-t="ask.s0.p"></p></div>
-            <div class="step" data-step="1"><h3 data-t="ask.s1.t"></h3><p data-t="ask.s1.p"></p></div>
-            <div class="step" data-step="2"><h3 data-t="ask.s2.t"></h3><p data-t="ask.s2.p"></p></div>
-            <div class="step" data-step="3"><h3 data-t="ask.s3.t"></h3><p data-t="ask.s3.p"></p></div>
-            <div class="step" data-step="4"><h3 data-t="ask.s4.t"></h3><p data-t="ask.s4.p"></p></div>
-            <div class="step" data-step="5"><h3 data-t="ask.s5.t"></h3><p data-t="ask.s5.p"></p></div>
+        <div class="scrolly" data-scrolly="ask">
+          <div class="pin">
+            <div class="wrap head">
+              <p class="kicker" data-t="ask.kicker"></p>
+              <h2 data-t="ask.title"></h2>
+              <p class="lead" data-t="ask.lead"></p>
+            </div>
+            <div class="wrap grid">
+              <div class="stage"><div class="stage-in" id="ask-stage"></div></div>
+              <div class="steps" aria-live="polite">
+              <div class="step" data-step="0"><h3 data-t="ask.s0.t"></h3><p data-t="ask.s0.p"></p></div>
+              <div class="step" data-step="1"><h3 data-t="ask.s1.t"></h3><p data-t="ask.s1.p"></p></div>
+              <div class="step" data-step="2"><h3 data-t="ask.s2.t"></h3><p data-t="ask.s2.p"></p></div>
+              <div class="step" data-step="3"><h3 data-t="ask.s3.t"></h3><p data-t="ask.s3.p"></p></div>
+              <div class="step" data-step="4"><h3 data-t="ask.s4.t"></h3><p data-t="ask.s4.p"></p></div>
+              <div class="step" data-step="5"><h3 data-t="ask.s5.t"></h3><p data-t="ask.s5.p"></p></div>
+              </div>
+            </div>
           </div>
         </div>
         <div class="wrap">

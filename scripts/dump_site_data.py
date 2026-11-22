@@ -280,6 +280,17 @@ def ontology() -> dict:
             k: {"label": m["label"], "segment": m["segment"], "synonyms": m["synonyms"][:5]}
             for k, m in dims["sku"]["members"].items()
         },
+        "segments": {
+            k: {"label": m["label"], "synonyms": m["synonyms"][:5]}
+            for k, m in dims["segment"]["members"].items()
+        },
+        "brands": {
+            k: {"label": m["label"], "synonyms": m["synonyms"][:5]}
+            for k, m in dims["brand"]["members"].items()
+        },
+        "periods": {
+            k: {"synonyms": w["synonyms"][:5]} for k, w in spec["periods"]["words"].items()
+        },
         "sales_synonyms": spec["metrics"]["sales"]["synonyms"],
         "ambiguous": dims["sku"].get("ambiguous", {}),
     }
