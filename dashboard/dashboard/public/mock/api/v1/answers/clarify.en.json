@@ -1,0 +1,30 @@
+{
+  "conversation_id": "C-0034",
+  "lang": "en",
+  "status": "answered",
+  "understood": null,
+  "text": "Days of cover needs one region and one product. Which region and which product do you want?",
+  "speech": {
+    "text": "Days of cover needs one region and one product. Which region and which product do you want?",
+    "audio_url": "/api/v1/speech/A-20261116-0145"
+  },
+  "chart": null,
+  "table": null,
+  "sources": [],
+  "refusal": null,
+  "clarify": {
+    "ask_for": [
+      "region",
+      "sku"
+    ]
+  },
+  "suggestions": [
+    "Ho Chi Minh City",
+    "Southeast",
+    "Mekong Delta",
+    "Central",
+    "Hanoi",
+    "North (excluding Hanoi)"
+  ],
+  "log_id": "A-20261116-0145"
+}

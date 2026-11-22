@@ -1,0 +1,72 @@
+/* Data table: sortable headers, the first column sticks when the table scrolls sideways. Colours come from the tokens in app/globals.css. */
+.tbl-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+}
+
+.tbl {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--t-sm);
+}
+
+.tbl th,
+.tbl td {
+  padding: var(--s-2) var(--s-3);
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.tbl tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.tbl thead th {
+  background: var(--panel-2);
+  font-weight: 700;
+}
+
+.tbl tbody th {
+  background: var(--panel);
+  font-weight: 500;
+}
+
+.tbl th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  border-right: 1px solid var(--rule);
+}
+
+.tbl .num {
+  text-align: right;
+}
+
+.tbl-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  min-height: var(--target);
+  padding: 0;
+  background: none;
+  border: 0;
+  font-weight: inherit;
+  text-align: inherit;
+}
+
+.tbl-sort::after {
+  content: '';
+  min-width: 1ch;
+  color: var(--ink-3);
+}
+
+.tbl th[aria-sort='ascending'] .tbl-sort::after {
+  content: '↑';
+}
+
+.tbl th[aria-sort='descending'] .tbl-sort::after {
+  content: '↓';
+}

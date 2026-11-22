@@ -218,6 +218,11 @@
    "unit": "VND",
    "value": 7350000000.0
   },
+  "headline": {
+   "deviation_pct": 1.100413,
+   "unit": "VND",
+   "value": 7350000000.0
+  },
   "lang": "vi",
   "notes": [],
   "refusal": null,
@@ -369,6 +374,11 @@
    "deviation_pct": 0.025305,
    "title": "Độ phủ điểm bán TP.HCM, Kênh truyền thống, Milo bột gói 22 g, Tháng 11/2026 (01/11–15/11/2026, 15 ngày)",
    "type": "number",
+   "unit": "điểm bán",
+   "value": 19764.0
+  },
+  "headline": {
+   "deviation_pct": 0.025305,
    "unit": "điểm bán",
    "value": 19764.0
   },
@@ -680,6 +690,11 @@
    "deviation_pct": 1.057455,
    "title": "Doanh số Miền Bắc (gồm Hà Nội), Kênh hiện đại, Milo hộp 180 ml, Tháng 10/2026",
    "type": "number",
+   "unit": "VND",
+   "value": 28670000000.0
+  },
+  "headline": {
+   "deviation_pct": 1.057455,
    "unit": "VND",
    "value": 28670000000.0
   },
@@ -1056,6 +1071,11 @@
    "unit": "VND / hộ mua",
    "value": 188600.0
   },
+  "headline": {
+   "deviation_pct": -1.101206,
+   "unit": "VND / hộ mua",
+   "value": 188600.0
+  },
   "lang": "vi",
   "notes": [],
   "refusal": null,
@@ -1111,6 +1131,11 @@
    "deviation_pct": 1.10935,
    "title": "Chi tiêu mỗi hộ mua Nông thôn, Tháng 9/2026 (12 tuần 09/07–30/09/2026)",
    "type": "number",
+   "unit": "VND / hộ mua",
+   "value": 127600.0
+  },
+  "headline": {
+   "deviation_pct": 1.10935,
    "unit": "VND / hộ mua",
    "value": 127600.0
   },
@@ -1346,6 +1371,11 @@
    "unit": "VND",
    "value": 34760000000.0
   },
+  "headline": {
+   "deviation_pct": 3.978462,
+   "unit": "VND",
+   "value": 34760000000.0
+  },
   "lang": "vi",
   "notes": [],
   "refusal": null,
@@ -1403,6 +1433,11 @@
    "deviation_pct": -1.35978,
    "title": "Doanh số Miền Bắc (gồm Hà Nội), Tuần 46/2026 (09/11–15/11/2026)",
    "type": "number",
+   "unit": "VND",
+   "value": 79070000000.0
+  },
+  "headline": {
+   "deviation_pct": -1.35978,
    "unit": "VND",
    "value": 79070000000.0
   },
@@ -1464,6 +1499,11 @@
    "deviation_pct": -5.21091,
    "title": "Sản lượng Kênh hiện đại, Milo hộp 180 ml, Tháng 10/2026",
    "type": "number",
+   "unit": "đơn vị bán lẻ",
+   "value": 10836539.0
+  },
+  "headline": {
+   "deviation_pct": -5.21091,
    "unit": "đơn vị bán lẻ",
    "value": 10836539.0
   },
@@ -1544,6 +1584,11 @@
    "deviation_pct": 11.210762,
    "title": "Độ phủ điểm bán Miền Trung, Ngoài gia đình, Milo lon 240 ml, Tháng 10/2026",
    "type": "number",
+   "unit": "điểm bán",
+   "value": 496.0
+  },
+  "headline": {
+   "deviation_pct": 11.210762,
    "unit": "điểm bán",
    "value": 496.0
   },
@@ -1631,6 +1676,11 @@
    "unit": "%",
    "value": 86.6
   },
+  "headline": {
+   "deviation_pct": 3.095238,
+   "unit": "%",
+   "value": 86.6
+  },
   "lang": "vi",
   "notes": [],
   "refusal": null,
@@ -1692,6 +1742,11 @@
    "deviation_pct": -1.957586,
    "title": "Sản lượng mỗi lượt điểm bán Miền Bắc (ngoài Hà Nội), Kênh truyền thống, Milo bột gói 22 g, Tháng 11/2026 (01/11–15/11/2026, 15 ngày)",
    "type": "number",
+   "unit": "đơn vị / lượt điểm bán",
+   "value": 60.1
+  },
+  "headline": {
+   "deviation_pct": -1.957586,
    "unit": "đơn vị / lượt điểm bán",
    "value": 60.1
   },
@@ -1774,6 +1829,11 @@
    "unit": "VND / đơn vị",
    "value": 49409.0
   },
+  "headline": {
+   "deviation_pct": 3.234366,
+   "unit": "VND / đơn vị",
+   "value": 49409.0
+  },
   "lang": "vi",
   "notes": [
    "Dữ liệu bán ra của Đông Nam Bộ, Thương mại điện tử ngày 14/07/2026 bị nạp hai lần; chỉ tính một bản."
@@ -1836,6 +1896,11 @@
    "unit": "VND",
    "value": 85660000000.0
   },
+  "headline": {
+   "deviation_pct": 11.073651,
+   "unit": "VND",
+   "value": 85660000000.0
+  },
   "lang": "vi",
   "notes": [],
   "refusal": null,
@@ -1890,6 +1955,11 @@
    "deviation_pct": 7.21994,
    "title": "Doanh số Miền Tây, Tháng 10/2026",
    "type": "number",
+   "unit": "VND",
+   "value": 154000000000.0
+  },
+  "headline": {
+   "deviation_pct": 7.21994,
    "unit": "VND",
    "value": 154000000000.0
   },
@@ -1956,6 +2026,11 @@
    "deviation_pct": -4.200155,
    "title": "Tồn kho nhà phân phối Miền Tây, Milo hộp 110 ml, 15/11/2026",
    "type": "number",
+   "unit": "đơn vị bán lẻ",
+   "value": 775608.0
+  },
+  "headline": {
+   "deviation_pct": -4.200155,
    "unit": "đơn vị bán lẻ",
    "value": 775608.0
   },
@@ -2038,6 +2113,11 @@
    "unit": "ngày",
    "value": 8.08
   },
+  "headline": {
+   "deviation_pct": -4.604486,
+   "unit": "ngày",
+   "value": 8.08
+  },
   "lang": "vi",
   "notes": [],
   "refusal": null,
@@ -2093,6 +2173,11 @@
    "deviation_pct": -0.853242,
    "title": "Thị phần Milo, Miền Nam (TP.HCM, Đông Nam Bộ, Miền Tây), Kênh truyền thống, Sữa uống liền, Tháng 9/2026",
    "type": "number",
+   "unit": "%",
+   "value": 58.1
+  },
+  "headline": {
+   "deviation_pct": -0.853242,
    "unit": "%",
    "value": 58.1
   },
@@ -2156,6 +2241,11 @@
    "deviation_pct": 2.287582,
    "title": "Thị phần sản lượng Milo, Hà Nội, Kênh hiện đại, Sữa bột, Tháng 9/2026",
    "type": "number",
+   "unit": "%",
+   "value": 62.6
+  },
+  "headline": {
+   "deviation_pct": 2.287582,
    "unit": "%",
    "value": 62.6
   },
@@ -2263,6 +2353,11 @@
    "deviation_pct": -2.202643,
    "title": "Tỷ lệ hộ mua Nông thôn, Tháng 9/2026 (12 tuần 09/07–30/09/2026)",
    "type": "number",
+   "unit": "% hộ",
+   "value": 22.2
+  },
+  "headline": {
+   "deviation_pct": -2.202643,
    "unit": "% hộ",
    "value": 22.2
   },
@@ -3030,6 +3125,11 @@
    "deviation_pct": -3.417266,
    "title": "Sản lượng mỗi lượt điểm bán, Tuần 46/2026 (09/11–15/11/2026)",
    "type": "number",
+   "unit": "đơn vị / lượt điểm bán",
+   "value": 53.7
+  },
+  "headline": {
+   "deviation_pct": -3.417266,
    "unit": "đơn vị / lượt điểm bán",
    "value": 53.7
   },

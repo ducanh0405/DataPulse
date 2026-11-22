@@ -1,0 +1,31 @@
+{
+  "run_date": "2026-11-16",
+  "state": "data_error",
+  "checked": {
+    "metrics": 0,
+    "regions": 0
+  },
+  "alerts": [],
+  "weak_signals": 0,
+  "data_error": {
+    "file": "sales_daily.csv",
+    "error_type": "missing_day",
+    "detail": "Missing 15 Nov"
+  },
+  "data_notes": [
+    "The sales source was excluded: missing 15 Nov."
+  ],
+  "sources": [
+    {
+      "name": "sales_daily",
+      "label": "Sales value",
+      "through": "2026-11-14",
+      "stale": true
+    }
+  ],
+  "speech": {
+    "text": "Sales data is missing 15 Nov, so there are no alerts today.",
+    "audio_url": "/api/v1/speech/B-20261116-0001"
+  },
+  "log_id": "B-20261116-0001"
+}

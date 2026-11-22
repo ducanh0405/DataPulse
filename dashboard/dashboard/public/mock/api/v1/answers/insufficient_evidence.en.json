@@ -1,0 +1,72 @@
+{
+  "conversation_id": "C-0033",
+  "lang": "en",
+  "status": "insufficient_evidence",
+  "understood": {
+    "metric": {
+      "key": "share",
+      "label": "Value share"
+    },
+    "period": {
+      "from": "2026-09-01",
+      "to": "2026-09-30",
+      "label": "September 2026"
+    },
+    "compare": "September 2025",
+    "filters": {
+      "region": "Mekong Delta"
+    },
+    "changed": []
+  },
+  "text": "Not enough evidence to conclude. Only 1 of 3 baselines shows a deviation.",
+  "speech": {
+    "text": "Not enough evidence to conclude. Only 1 of 3 baselines shows a deviation.",
+    "audio_url": "/api/v1/speech/A-20261116-0144"
+  },
+  "chart": null,
+  "table": {
+    "columns": [
+      "Baseline",
+      "Expected",
+      "Actual",
+      "Deviation (%)"
+    ],
+    "rows": [
+      [
+        "Same period last year",
+        21.4,
+        20.1,
+        -6.1
+      ],
+      [
+        "Last 4 weeks average",
+        20.2,
+        20.1,
+        -0.5
+      ],
+      [
+        "Seasonal",
+        20.3,
+        20.1,
+        -1
+      ]
+    ]
+  },
+  "sources": [
+    {
+      "kind": "data",
+      "name": "share_monthly",
+      "detail": "September 2026"
+    }
+  ],
+  "refusal": {
+    "reason": "weak_evidence",
+    "kind": "weak_evidence",
+    "message": "Not enough evidence to conclude. Only 1 of 3 baselines shows a deviation.",
+    "suggestions": [
+      "Milo value share in Mekong Delta by channel"
+    ]
+  },
+  "suggestions": [],
+  "log_id": "A-20261116-0144"
+}

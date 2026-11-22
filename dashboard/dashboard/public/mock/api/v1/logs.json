@@ -1,0 +1,85 @@
+{
+  "items": [
+    {
+      "log_id": "W-20261116-0001",
+      "time": "2026-11-16T07:00:12+07:00",
+      "type": "alert",
+      "content": "Doanh số Đông Nam Bộ TT giảm 68,8%",
+      "params": {"metric": "sales", "region": "Đông Nam Bộ", "channel": "TT", "sku": null},
+      "result": {"deviation_pct": -68.8, "baselines_agree": 3},
+      "passed_gate": true
+    },
+    {
+      "log_id": "W-20261116-0002",
+      "time": "2026-11-16T07:00:12+07:00",
+      "type": "alert",
+      "content": "Doanh số TP.HCM MT (RTD-CAN240) tăng 45,6%",
+      "params": {"metric": "sales", "region": "TP.HCM", "channel": "MT", "sku": "RTD-CAN240"},
+      "result": {"deviation_pct": 45.6, "baselines_agree": 2},
+      "passed_gate": true
+    },
+    {
+      "log_id": "W-20261116-0003",
+      "time": "2026-11-16T07:00:12+07:00",
+      "type": "alert",
+      "content": "Doanh số Hà Nội MT (PWD-BAG285) giảm 47,0%",
+      "params": {"metric": "sales", "region": "Hà Nội", "channel": "MT", "sku": "PWD-BAG285"},
+      "result": {"deviation_pct": -47.0, "baselines_agree": 3},
+      "passed_gate": true
+    },
+    {
+      "log_id": "W-20261116-0004",
+      "time": "2026-11-16T07:00:12+07:00",
+      "type": "weak_signal",
+      "content": "Doanh số Miền Tây TT (PWD-BAG285) giảm 12,3%",
+      "params": {"metric": "sales", "region": "Miền Tây", "channel": "TT", "sku": "PWD-BAG285"},
+      "result": {"deviation_pct": -12.3, "baselines_agree": 1},
+      "passed_gate": false
+    },
+    {
+      "log_id": "B-20261116-0078",
+      "time": "2026-11-16T07:00:14+07:00",
+      "type": "brief",
+      "content": "Bản tin sáng 16/11/2026: 3 cảnh báo, 74 tín hiệu chưa đủ chắc",
+      "params": {"run_date": "2026-11-16", "lang": "vi"},
+      "result": {"alerts": 3, "weak_signals": 74},
+      "passed_gate": true
+    },
+    {
+      "log_id": "A-20261116-0142",
+      "time": "2026-11-16T09:12:05+07:00",
+      "type": "answer",
+      "content": "Doanh số Milo miền Tây tuần này so với cùng kỳ năm trước thế nào?",
+      "params": {"metric": "sales", "region": "Miền Tây", "lang": "vi"},
+      "result": {"status": "answered", "deviation_pct": -8.0},
+      "passed_gate": true
+    },
+    {
+      "log_id": "A-20261116-0143",
+      "time": "2026-11-16T09:14:40+07:00",
+      "type": "refusal",
+      "content": "Giá cổ phiếu Nestlé hôm nay bao nhiêu?",
+      "params": {"reason": "out_of_scope"},
+      "result": {"status": "refused"},
+      "passed_gate": false
+    },
+    {
+      "log_id": "A-20261116-0144",
+      "time": "2026-11-16T09:16:22+07:00",
+      "type": "refusal",
+      "content": "Vì sao thị phần Milo miền Tây tháng 9 giảm?",
+      "params": {"reason": "weak_evidence", "region": "Miền Tây"},
+      "result": {"status": "insufficient_evidence"},
+      "passed_gate": false
+    },
+    {
+      "log_id": "A-20261116-0145",
+      "time": "2026-11-16T09:18:03+07:00",
+      "type": "answer",
+      "content": "Còn mấy ngày tồn kho?",
+      "params": {"metric": "days_of_cover", "lang": "vi"},
+      "result": {"status": "answered", "clarify": ["region", "sku"]},
+      "passed_gate": true
+    }
+  ]
+}

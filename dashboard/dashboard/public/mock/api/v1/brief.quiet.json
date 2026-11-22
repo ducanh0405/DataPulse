@@ -1,0 +1,20 @@
+{
+  "run_date": "2026-11-16",
+  "lang": "vi",
+  "state": "quiet",
+  "checked": {"metrics": 2, "regions": 6},
+  "alerts": [],
+  "week_start": "2026-11-09",
+  "week_end": "2026-11-15",
+  "weak_signals": 12,
+  "data_error": null,
+  "data_notes": [],
+  "sources": [
+    {"name": "sales_daily", "label": "Doanh số", "through": "2026-11-15", "stale": false}
+  ],
+  "speech": {
+    "text": "Sáng nay không có sự cố. Đã kiểm tra 2 chỉ số ở 6 vùng, không có gì cần báo.",
+    "audio_url": "/api/v1/speech/B-20261116-0002"
+  },
+  "log_id": "B-20261116-0002"
+}

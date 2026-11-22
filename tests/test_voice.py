@@ -16,7 +16,7 @@ import wave
 import pytest
 
 from app.share import speech, spoken, wording
-from tests.test_tools import RAW
+from tests.test_tools import RAW, ROOT
 from tests.test_understand import blank
 
 needs_data = pytest.mark.skipif(
@@ -221,11 +221,10 @@ def test_a_broken_recording_or_a_down_model_is_said_so():
 
 
 @pytest.fixture
-def client(tmp_path):
+def client(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
 
-    from app.api import create_app
-    from app.ask.assistant import Assistant
+    from app import api
 
     spoken_by_service = []
 
@@ -236,9 +235,9 @@ def client(tmp_path):
     def model(*_):
         return blank(metric="sales", period="last_week", filters={"region": "Mekong"})
 
-    bot = Assistant(log_dir=tmp_path, fill_form=model)
-    app = create_app(bot, tmp_path, write_down=lambda *_: "doanh số miền Tây tuần rồi", speak=speak)
-    c = TestClient(app)
+    write_down = lambda *_: "doanh số miền Tây tuần rồi"  # noqa: E731
+    monkeypatch.setattr(api, "state", api.State(None, tmp_path, model, write_down, speak))
+    c = TestClient(api.create_app())
     c.spoken = spoken_by_service
     return c
 
@@ -285,9 +284,13 @@ def test_errors_have_the_contract_shape(client):
     assert r.status_code == 400 and r.json()["error"]["code"] == "invalid_request"
 
 
+@pytest.mark.skipif(
+    not (ROOT / "dashboard/voice/index.html").exists(),
+    reason="dashboard/voice/index.html is not in git (.gitignore has *.html)",
+)
 @needs_data
 def test_the_voice_page_is_served(client):
-    r = client.get("/", follow_redirects=True)
+    r = client.get("/voice/")
     assert r.status_code == 200 and "Ask by voice" in r.text
     assert client.get("/voice/voice.js").status_code == 200
 
@@ -377,7 +380,8 @@ def test_the_page_encoder_makes_a_wav_the_server_reads(tmp_path):
     script = tmp_path / "enc.js"
     encoder = str(ROOT / "dashboard/voice/wav.js")
     script.write_text(
-        f"""
+        encoding="utf-8",  # the repo path may hold non-ASCII letters; Windows defaults to cp1252
+        data=f"""
         const {{ concat, downsample, wavBytes }} = require({encoder!r});
         const rate = 48000, chunks = [];
         for (let c = 0; c < 36; c++) {{             // 36 x 4096 samples: about 3 s
@@ -390,7 +394,7 @@ def test_the_page_encoder_makes_a_wav_the_server_reads(tmp_path):
         }}
         require("fs").writeFileSync({str(tmp_path / "q.wav")!r},
           Buffer.from(wavBytes(downsample(concat(chunks), rate, 16000), 16000)));
-        """
+        """,
     )
     subprocess.run(["node", str(script)], check=True)
     audio = (tmp_path / "q.wav").read_bytes()

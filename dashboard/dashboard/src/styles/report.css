@@ -1,0 +1,143 @@
+/* Report screen only. Shared rules are in app/globals.css, the charts in components/chart/chart.css. */
+
+.report-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s-3) var(--s-5);
+}
+
+.report-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--s-3);
+}
+
+.report-field {
+  display: grid;
+  gap: var(--s-1);
+}
+
+.report-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--s-4);
+  margin: var(--s-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.report-tile,
+.report-panel {
+  min-width: 0;
+  padding: var(--s-4);
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+}
+
+.report-tile > * + * {
+  margin-top: var(--s-2);
+}
+
+.report-tile-name,
+.report-panel h2 {
+  margin: 0;
+  font-size: var(--t-base);
+  font-weight: 600;
+}
+
+.page .report-tile-value {
+  color: var(--ink);
+  font-size: var(--t-xl);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.report-pct {
+  font-size: var(--t-lg);
+  font-weight: 700;
+}
+
+.report-panel {
+  margin-top: var(--s-4);
+}
+
+.report-panel > * + * {
+  margin-top: var(--s-3);
+}
+
+.report-alerts {
+  display: grid;
+  gap: var(--s-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.report-alert {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.5fr 1.5fr auto;
+  align-items: start;
+  gap: var(--s-4);
+}
+
+.report-alert-metric {
+  margin: 0;
+  font-size: var(--t-base);
+  font-weight: 600;
+}
+
+.report-charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-4);
+}
+
+.page .report-legend {
+  font-size: var(--t-xs);
+}
+
+/* Print: the report on white, with dark ink; hides only its own controls (report-noprint). The shell's own print rules belong in globals.css. The browser print dialog is the download. */
+@media print {
+  html:root[data-theme] {
+    color-scheme: light;
+    --ground: #fff;
+    --panel: #fff;
+    --panel-2: #eee;
+    --grid: #ddd;
+    --rule: #bbb;
+    --edge: #666;
+    --ink: #111;
+    --ink-2: #333;
+    --ink-3: #555;
+    --drop: #b8352a;
+    --rise: #0b7566;
+    --weak: #555;
+  }
+
+  .report-noprint {
+    display: none;
+  }
+
+  .report-tile,
+  .report-panel,
+  .report-alert {
+    break-inside: avoid;
+  }
+
+  .report-charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The line chart scales with its width, labels included. Capped, its 11-unit labels print near 11 pt and its height stays near 56 mm. */
+  .report-panel .rt {
+    max-width: 120mm;
+  }
+
+  .report-alert {
+    grid-template-columns: 1fr 1fr 1.5fr 1.5fr;
+  }
+}

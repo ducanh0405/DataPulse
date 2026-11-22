@@ -1,0 +1,21 @@
+{
+  "conversation_id": "C-0031",
+  "lang": "vi",
+  "status": "answered",
+  "understood": {
+    "metric": {"key": "sales", "label": "Doanh số"},
+    "period": {"from": "2026-11-09", "to": "2026-11-15", "label": "Tuần 46/2026"},
+    "compare": "Tuần 46/2025",
+    "filters": {"region": "Miền Tây"},
+    "changed": []
+  },
+  "text": "Doanh số miền Tây tuần này thấp hơn cùng kỳ khoảng 8%.",
+  "speech": {"text": "Doanh số miền Tây tuần này thấp hơn cùng kỳ khoảng 8 phần trăm.", "audio_url": "/api/v1/speech/A-20261116-0142"},
+  "headline": {"value": 1840000000, "unit": "VND", "deviation_pct": -8.0},
+  "chart": {"type": "number", "title": "Doanh số miền Tây, tuần 46", "unit": "VND", "value": 1840000000, "deviation_pct": -8.0},
+  "table": null,
+  "sources": [{"kind": "data", "name": "sales_daily", "detail": "09/11 đến 15/11/2026"}],
+  "refusal": null,
+  "suggestions": ["Doanh số miền Tây theo kênh", "Vì sao doanh số miền Tây giảm?"],
+  "log_id": "A-20261116-0142"
+}

@@ -41,6 +41,15 @@ Thumbs.db
 # Local copies for comparing the old and the new data generator
 data_old/
 data_new/
+presentation/node_modules/
+
+# JavaScript dependencies and build output
+node_modules/
+.next/
+*.tsbuildinfo
+dashboard/dashboard/out/
+next-env.d.ts
+dashboard/dashboard/AGENTS.md
 
 # Voice recordings for the honest voice score: a person's voice, never committed.
 tests/eval/voice/

@@ -1,0 +1,141 @@
+{
+  "title": "Báo cáo Hà Nội, tuần 46/2026",
+  "tiles": [
+    {
+      "metric": {
+        "key": "sales",
+        "label": "Doanh số"
+      },
+      "value": 1840000000,
+      "unit": "VND",
+      "deviation_pct": -8.0,
+      "through": "2026-11-15"
+    },
+    {
+      "metric": {
+        "key": "penetration",
+        "label": "Tỷ lệ hộ mua"
+      },
+      "value": 31.2,
+      "unit": "%",
+      "deviation_pct": 0.6,
+      "through": "2026-09"
+    },
+    {
+      "metric": {
+        "key": "share",
+        "label": "Thị phần"
+      },
+      "value": 20.1,
+      "unit": "%",
+      "deviation_pct": -6.1,
+      "through": "2026-09"
+    }
+  ],
+  "alerts": [
+    {
+      "id": "W-20261116-0003",
+      "metric": {
+        "key": "sales",
+        "label": "Doanh số"
+      },
+      "scope": {
+        "region": "Hà Nội",
+        "channel": "MT",
+        "sku": "PWD-BAG285"
+      },
+      "deviation_pct": -47.0,
+      "baselines": {
+        "agree": 3,
+        "total": 3
+      },
+      "cause": "Chủ yếu do số điểm bán có mua giảm",
+      "action": {
+        "text": "Kiểm tra tồn kho và giao hàng tại đầu mối kênh",
+        "recipient": "RSM/ASM vùng"
+      }
+    }
+  ],
+  "charts": [
+    {
+      "type": "line",
+      "title": "Doanh số theo tuần, Hà Nội",
+      "unit": "VND",
+      "categories": [
+        "2026-W35",
+        "2026-W36",
+        "2026-W37",
+        "2026-W38",
+        "2026-W39",
+        "2026-W40",
+        "2026-W41",
+        "2026-W42",
+        "2026-W43",
+        "2026-W44",
+        "2026-W45",
+        "2026-W46"
+      ],
+      "series": [
+        {
+          "name": "Thực tế",
+          "values": [
+            2050000000,
+            2100000000,
+            2020000000,
+            2120000000,
+            2080000000,
+            2150000000,
+            2030000000,
+            1980000000,
+            2070000000,
+            2110000000,
+            2010000000,
+            1840000000
+          ],
+          "role": "actual"
+        },
+        {
+          "name": "Mức nền",
+          "values": [
+            2000000000,
+            2010000000,
+            2020000000,
+            2030000000,
+            2030000000,
+            2040000000,
+            2040000000,
+            2050000000,
+            2050000000,
+            2040000000,
+            2030000000,
+            2000000000
+          ],
+          "role": "baseline"
+        }
+      ]
+    },
+    {
+      "type": "bar_h",
+      "title": "Doanh số theo kênh, Hà Nội, tuần 46",
+      "unit": "VND",
+      "categories": [
+        "TT",
+        "MT",
+        "eCommerce",
+        "OOH"
+      ],
+      "series": [
+        {
+          "name": "Thực tế",
+          "values": [
+            560000000,
+            510000000,
+            650000000,
+            120000000
+          ],
+          "role": "actual"
+        }
+      ]
+    }
+  ]
+}
