@@ -4,7 +4,12 @@ import type { Lang } from '../api/types';
 
 const locales: Record<Lang, string> = { en: 'en-GB', vi: 'vi-VN' };
 
-export const formatNumber = (n: number, lang: Lang) => new Intl.NumberFormat(locales[lang]).format(n);
+// The audit log shows a value exactly as recorded.
+export const formatExact = (n: number, lang: Lang) => new Intl.NumberFormat(locales[lang], { maximumFractionDigits: 20 }).format(n);
+
+// Screens: no decimals from 1,000 up (VND), one decimal below (percent, ratios).
+export const formatNumber = (n: number, lang: Lang) =>
+  new Intl.NumberFormat(locales[lang], { maximumFractionDigits: Math.abs(n) >= 1000 ? 0 : 1 }).format(n);
 
 export const formatVnd = (n: number, lang: Lang) =>
   new Intl.NumberFormat(locales[lang], { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(n);

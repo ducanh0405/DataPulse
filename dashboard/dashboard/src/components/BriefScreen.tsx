@@ -102,7 +102,10 @@ export function BriefScreen() {
   const b = load.brief;
   const n = (key: 'alertCount' | 'metrics' | 'regions' | 'weakSignals', count: number) =>
     fill(t[`${key}${pluralKey(count, lang)}`], { n: count });
-  const checked = fill(t.checkedLine, { metrics: n('metrics', b.checked.metrics), regions: n('regions', b.checked.regions) });
+  // The live API leaves `checked` out until it has a source for it; the line is then not shown.
+  const checked = b.checked
+    ? `${fill(t.checkedLine, { metrics: n('metrics', b.checked.metrics), regions: n('regions', b.checked.regions) })}. `
+    : '';
   const date = formatBriefDate(b.run_date, lang);
 
   if (b.state === 'data_error' && b.data_error) {
@@ -146,10 +149,10 @@ export function BriefScreen() {
         <div>
           <h1>{fill(t.briefHeading, { date, alerts: n('alertCount', alerts.length) })}</h1>
           <p className="muted">
-            {checked}. {b.data_error ? t.dataError : t.noDataErrors}.
+            {checked}{b.data_error ? t.dataError : t.noDataErrors}.
           </p>
         </div>
-        <ListenButton url={b.speech.audio_url} />
+        {b.speech && <ListenButton url={b.speech.audio_url} />}
       </div>
 
       {alerts.length === 0 ? (

@@ -11,6 +11,7 @@ export const reportVi: ReportDict = {
   causeLabel: 'Nguyên nhân',
   actionLabel: 'Hành động đề xuất',
   actionRecipient: 'Gửi: {recipient}',
+  actionNone: 'Chưa có hành động đề xuất',
   viewExplanation: 'Xem giải thích',
   weeklyLegend: 'Đường liền: thực tế. Đường đứt: mức nền.',
   reportLoadFailed: 'Không tải được báo cáo.',

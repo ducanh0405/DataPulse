@@ -49,11 +49,13 @@ function Alert({ alert }: { alert: AlertSummary }) {
       </div>
       <div>
         <p className="label">{t.actionLabel}</p>
-        {alert.action && (
+        {alert.action ? (
           <>
             <p>{alert.action.text}</p>
             <p className="muted">{fill(t.actionRecipient, { recipient: alert.action.recipient })}</p>
           </>
+        ) : (
+          <p className="muted">{t.actionNone}</p>
         )}
       </div>
       <Link className="btn report-noprint" href={`/alert/?id=${enc(alert.id)}`} prefetch={false}>

@@ -110,7 +110,8 @@ export interface Brief {
   run_date: string;
   lang?: Lang;
   state: BriefState;
-  checked: { metrics: number; regions: number };
+  /** Left out by the live API until the code has a source for it. */
+  checked?: { metrics: number; regions: number };
   alerts: AlertSummary[];
   week_start?: string;
   week_end?: string;
@@ -120,7 +121,8 @@ export interface Brief {
   data_error: DataError | null;
   data_notes?: string[];
   sources: BriefSource[];
-  speech: Speech;
+  /** Left out by the live API: the brief is not read aloud yet. */
+  speech?: Speech;
   log_id: string;
 }
 

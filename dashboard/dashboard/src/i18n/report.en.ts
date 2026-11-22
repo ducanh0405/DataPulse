@@ -10,6 +10,7 @@ export const reportEn = {
   causeLabel: 'Cause',
   actionLabel: 'Recommended action',
   actionRecipient: 'For: {recipient}',
+  actionNone: 'No action recommended',
   viewExplanation: 'View explanation',
   weeklyLegend: 'Solid line: actual. Dashed line: baseline.',
   reportLoadFailed: 'Could not load the report.',

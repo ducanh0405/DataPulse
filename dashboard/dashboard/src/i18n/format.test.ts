@@ -28,7 +28,7 @@ test('date is dd/mm in both locales', () => {
 
 test('brief date adds the weekday, and a Monday stays a Monday', () => {
   assert.match(formatBriefDate('2026-11-16', 'en'), /^Mon.*16\/11$/);
-  assert.equal(formatBriefDate('2026-11-16', 'vi'), 'Th 2 16/11');
+  assert.match(formatBriefDate('2026-11-16', 'vi'), /^Th(ứ)? 2 16\/11$/); // the spelling depends on Node's locale data
 });
 
 test('a source date is dd/mm for days and mm/yyyy for months, else as sent', () => {
@@ -48,4 +48,11 @@ test('plural key follows the locale: one only in English, never in Vietnamese', 
   assert.equal(pluralKey(0, 'en'), 'Other');
   assert.equal(pluralKey(3, 'en'), 'Other');
   assert.equal(pluralKey(1, 'vi'), 'Other');
+});
+
+test('numbers show no decimals from 1,000 up and one decimal below', () => {
+  assert.equal(formatNumber(5211217873.5, 'en'), '5,211,217,874');
+  assert.equal(formatNumber(62.981, 'en'), '63');
+  assert.equal(formatNumber(31.24, 'vi'), '31,2');
+  assert.equal(formatNumber(-0.166113, 'en'), '-0.2');
 });

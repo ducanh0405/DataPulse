@@ -1,6 +1,6 @@
 // Turns the `params` and `result` objects of a log record into one line of text. No React, no DOM.
 import type { Lang } from '../../api/types.ts';
-import { formatDate, formatNumber } from '../../i18n/format.ts';
+import { formatDate, formatExact } from '../../i18n/format.ts';
 import { named, regionLabel } from '../../i18n/names.ts';
 
 /** How a record's keys and code values are shown. Without it, everything is shown as the API sent it. */
@@ -27,7 +27,7 @@ export const entryNames = (t: Record<string, string>, lang: Lang): EntryNames =>
 
 const show = (v: unknown, lang: Lang, name: (s: string) => string): string =>
   typeof v === 'number'
-    ? formatNumber(v, lang)
+    ? formatExact(v, lang)
     : Array.isArray(v)
       ? v.map((x) => show(x, lang, name)).join(', ')
       : typeof v === 'object'
