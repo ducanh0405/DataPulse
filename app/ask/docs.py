@@ -91,10 +91,12 @@ def search(question: str, limit: int | None = None) -> list[Hit]:
     """The sections that match the question best, best first; none when no section has
     enough of the question's words (`min_coverage` in config/demo.toml)."""
     cfg = settings.config()["docs"]
+    question = written_dates(question)
     plain = _typed_without_accents(question)
     index = _index(plain)
     filler = frozenset(_fold(w) if plain else w for w in cfg["filler_words"])
     terms, said = _question_terms(question, plain, filler)
+    written = f" {' '.join(_words(question, plain))} "
     if not terms:
         return []
     weight = {t: index.idf(t) for t in terms}
@@ -111,10 +113,16 @@ def search(question: str, limit: int | None = None) -> list[Hit]:
             weight[t] * counts[t] * (K1 + 1) / (counts[t] + K1 * (1 - B + B * length / index.mean))
             for t in found
         )
-        covered = sum(weight[t] for t in found if " " not in t)
-        if f" {' '.join(_words(section.title, plain))} " in said:
+        coverage = sum(weight[t] for t in found if " " not in t) / total
+        heading = f" {' '.join(_words(section.title, plain))} "
+        if heading in said:
             score *= NAMED_BOOST  # "số ngày tồn kho" is that section, not "tồn kho"
-        hits.append(Hit(section, score, covered / total))
+        if heading in written:
+            # Written in full by the asker (not read in through another name: "giá" is
+            # not "Giá bán bình quân"), it is the subject even when the rest of the
+            # question is words it lacks: "tháng 3/2026 ở miền Bắc" is the March table.
+            coverage = 1.0
+        hits.append(Hit(section, score, coverage))
     hits.sort(key=lambda h: -h.score)
     if not hits or hits[0].coverage < cfg["min_coverage"]:
         return []
@@ -123,6 +131,28 @@ def search(question: str, limit: int | None = None) -> list[Hit]:
 
 
 # -- words -------------------------------------------------------------------------------
+
+# Month names as said aloud, longest first so "mười một" is not read as "một".
+_SPOKEN_MONTHS = {
+    "mười hai": 12, "mười một": 11, "mười": 10, "chạp": 12, "giêng": 1,
+    "một": 1, "hai": 2, "ba": 3, "tư": 4, "bốn": 4, "năm": 5, "sáu": 6, "bảy": 7,
+    "tám": 8, "chín": 9,
+}  # fmt: skip
+
+
+def written_dates(question: str) -> str:
+    """A month as it is said written as the documents write it, so a spoken question finds
+    the same section as a typed one: "tháng mười một năm 2026" -> "tháng 11/2026". Speech
+    to text writes out what was said, and "năm" with "11 năm" and "năm 2026" would otherwise
+    pull the question towards the calendar's opening lines. Without accents too."""
+    s = unicodedata.normalize("NFC", question)
+    for word, n in _SPOKEN_MONTHS.items():
+        for w in {word, _fold(word)}:
+            # "năm" is a month only when no number follows: "tháng năm 2026" is May, but
+            # "tháng 11 năm 2026" keeps its 11 (the number comes before "năm" there).
+            s = re.sub(rf"(?i)\b(th[aá]ng)\s+{w}\b(?!\s*\d)", rf"\g<1> {n}", s)
+            s = re.sub(rf"(?i)\b(th[aá]ng)\s+{w}(\s+(?:n[aă]m\s+)?\d{{4}})", rf"\g<1> {n}\2", s)
+    return re.sub(r"(?i)\b(th[aá]ng\s+\d{1,2})\s*,?\s*n[aă]m\s+(\d{4})\b", r"\1/\2", s)
 
 
 def _fold(text: str) -> str:
