@@ -65,7 +65,8 @@ docs/
   notes/                  working notes
 kb/                       fictional company documents (2 written, 2 planned)
 logs/                     audit log of questions and answers (not committed)
-scripts/                  one-off scripts: gendata.py (data generator), make_kb.py, eval_ask.py, eval_voice.py, watch_scorecard.py
+scripts/                  one-off scripts: gendata.py (data generator), make_kb.py, eval_ask.py, eval_voice.py, watch_scorecard.py, dump_site_data.py
+site/                     explainer website for the judges (Vite, plain JS), deployed on Vercel; see site/README.md
 tests/                    automated checks for the shared code, Ask, voice, Watch, the data generator and the knowledge base
 ```
 

@@ -1,0 +1,2574 @@
+{
+ "note": "Dữ liệu mô phỏng, không phải dữ liệu Nestlé / Synthetic data, not Nestlé data",
+ "built": "2026-11-22",
+ "watch": {
+  "run_date": "2026-11-16",
+  "vi": {
+   "text": "Bản tin sáng 16/11/2026 — tuần 09/11–15/11/2026\nNguồn: Doanh số đến 15/11\n\nSố liệu đã loại NPP-HCMC-01 (TP.HCM, Kênh truyền thống) do thiếu dữ liệu bán ra ngày 14–15/11/2026.\nSố liệu đã loại NPP-HCMC-01 (TP.HCM) do thiếu dữ liệu nhập hàng ngày 14–15/11/2026.\nNgoài ra 11 lỗi dữ liệu cũ hơn đã được loại khỏi phép tính.\n\n1. Doanh số Southeast TT (3 SKU) tuần 09/11–15/11 giảm 68,8% so với mức nền, đang mở từ tuần 02/11. Nguyên nhân chưa đủ chắc để kết luận (số điểm bán có mua 100,2%, sản lượng mỗi điểm bán -0,5%, giá thuần 0,3%).\n2. Doanh số HCMC MT (RTD-CAN240) tuần 09/11–15/11 tăng 45,6% so với mức nền, đang mở từ tuần 09/11. Nguyên nhân chưa đủ chắc để kết luận (số điểm bán có mua 5,2%, sản lượng mỗi điểm bán 175,3%, giá thuần -80,4%).\n3. Doanh số Hanoi MT (PWD-BAG285) tuần 09/11–15/11 giảm 47,0% so với mức nền, chủ yếu do số điểm bán có mua giảm, đang mở từ tuần 05/10. Việc gợi ý: Kiểm tra tồn kho và giao hàng tại đầu mối kênh (gửi RSM/ASM vùng).\n\n74 tín hiệu chưa đủ chắc, mã nhật ký W-20261122-0004, W-20261122-0005, W-20261122-0006 … xem nhật ký\n\nĐã ghi nhận, không cảnh báo (khớp khuyến mãi):\nHCMC eCommerce tuần 09/11–15/11: doanh số tăng 21,8% khớp với khuyến mãi đang chạy, chỉ ghi nhận.\nHanoi eCommerce tuần 09/11–15/11: doanh số tăng 25,9% khớp với khuyến mãi đang chạy, chỉ ghi nhận.\nMekong eCommerce tuần 09/11–15/11: doanh số tăng 25,5% khớp với khuyến mãi đang chạy, chỉ ghi nhận.",
+   "data_lines": [
+    "Số liệu đã loại NPP-HCMC-01 (TP.HCM, Kênh truyền thống) do thiếu dữ liệu bán ra ngày 14–15/11/2026.",
+    "Số liệu đã loại NPP-HCMC-01 (TP.HCM) do thiếu dữ liệu nhập hàng ngày 14–15/11/2026.",
+    "Ngoài ra 11 lỗi dữ liệu cũ hơn đã được loại khỏi phép tính."
+   ],
+   "expected": [
+    "HCMC eCommerce tuần 09/11–15/11: doanh số tăng 21,8% khớp với khuyến mãi đang chạy, chỉ ghi nhận.",
+    "Hanoi eCommerce tuần 09/11–15/11: doanh số tăng 25,9% khớp với khuyến mãi đang chạy, chỉ ghi nhận.",
+    "Mekong eCommerce tuần 09/11–15/11: doanh số tăng 25,5% khớp với khuyến mãi đang chạy, chỉ ghi nhận."
+   ],
+   "incidents": [
+    "Doanh số Southeast TT (3 SKU) tuần 09/11–15/11 giảm 68,8% so với mức nền, đang mở từ tuần 02/11. Nguyên nhân chưa đủ chắc để kết luận (số điểm bán có mua 100,2%, sản lượng mỗi điểm bán -0,5%, giá thuần 0,3%).",
+    "Doanh số HCMC MT (RTD-CAN240) tuần 09/11–15/11 tăng 45,6% so với mức nền, đang mở từ tuần 09/11. Nguyên nhân chưa đủ chắc để kết luận (số điểm bán có mua 5,2%, sản lượng mỗi điểm bán 175,3%, giá thuần -80,4%).",
+    "Doanh số Hanoi MT (PWD-BAG285) tuần 09/11–15/11 giảm 47,0% so với mức nền, chủ yếu do số điểm bán có mua giảm, đang mở từ tuần 05/10. Việc gợi ý: Kiểm tra tồn kho và giao hàng tại đầu mối kênh (gửi RSM/ASM vùng)."
+   ],
+   "actions": [
+    null,
+    null,
+    "Kiểm tra tồn kho và giao hàng tại đầu mối kênh"
+   ]
+  },
+  "week": [
+   "2026-11-09",
+   "2026-11-15"
+  ],
+  "weak_signals": 74,
+  "sources": [
+   {
+    "name": "sales_daily",
+    "label": "Sales value",
+    "through": "2026-11-15",
+    "stale": false
+   }
+  ],
+  "en": {
+   "text": "Morning brief 16 Nov 2026 — week 9 Nov–15 Nov 2026\nSource: Sales value through 15 Nov\n\nThe figures leave out NPP-HCMC-01 (Ho Chi Minh City, Traditional trade) because its sell-out data is missing on 14–15 Nov 2026.\nThe figures leave out NPP-HCMC-01 (Ho Chi Minh City) because its sell-in data is missing on 14–15 Nov 2026.\nAlso, older data problems left out of the figures: 11.\n\n1. Sales value Southeast TT (3 SKU), week 9 Nov–15 Nov, fell 68.8% vs baseline, open since the week of 2 Nov. The cause is not clear enough to conclude (outlet purchases 100.2%, rate of sale -0.5%, average net price 0.3%).\n2. Sales value HCMC MT (RTD-CAN240), week 9 Nov–15 Nov, rose 45.6% vs baseline, open since the week of 9 Nov. The cause is not clear enough to conclude (outlet purchases 5.2%, rate of sale 175.3%, average net price -80.4%).\n3. Sales value Hanoi MT (PWD-BAG285), week 9 Nov–15 Nov, fell 47.0% vs baseline, mainly because outlet purchases fell, open since the week of 5 Oct. Suggested action: Check stock and delivery at the channel's focal point (send to Regional RSM/ASM).\n\nWeak signals not alerted: 74, log IDs W-20261122-0004, W-20261122-0005, W-20261122-0006 … see log\n\nRecorded, not alerted (matches a running promotion):\nHCMC eCommerce week 9 Nov–15 Nov: sales value up 21.8% in line with a running promotion, recorded only.\nHanoi eCommerce week 9 Nov–15 Nov: sales value up 25.9% in line with a running promotion, recorded only.\nMekong eCommerce week 9 Nov–15 Nov: sales value up 25.5% in line with a running promotion, recorded only.",
+   "data_lines": [
+    "The figures leave out NPP-HCMC-01 (Ho Chi Minh City, Traditional trade) because its sell-out data is missing on 14–15 Nov 2026.",
+    "The figures leave out NPP-HCMC-01 (Ho Chi Minh City) because its sell-in data is missing on 14–15 Nov 2026.",
+    "Also, older data problems left out of the figures: 11."
+   ],
+   "expected": [
+    "HCMC eCommerce week 9 Nov–15 Nov: sales value up 21.8% in line with a running promotion, recorded only.",
+    "Hanoi eCommerce week 9 Nov–15 Nov: sales value up 25.9% in line with a running promotion, recorded only.",
+    "Mekong eCommerce week 9 Nov–15 Nov: sales value up 25.5% in line with a running promotion, recorded only."
+   ],
+   "incidents": [
+    "Sales value Southeast TT (3 SKU), week 9 Nov–15 Nov, fell 68.8% vs baseline, open since the week of 2 Nov. The cause is not clear enough to conclude (outlet purchases 100.2%, rate of sale -0.5%, average net price 0.3%).",
+    "Sales value HCMC MT (RTD-CAN240), week 9 Nov–15 Nov, rose 45.6% vs baseline, open since the week of 9 Nov. The cause is not clear enough to conclude (outlet purchases 5.2%, rate of sale 175.3%, average net price -80.4%).",
+    "Sales value Hanoi MT (PWD-BAG285), week 9 Nov–15 Nov, fell 47.0% vs baseline, mainly because outlet purchases fell, open since the week of 5 Oct. Suggested action: Check stock and delivery at the channel's focal point (send to Regional RSM/ASM)."
+   ],
+   "actions": [
+    null,
+    null,
+    "Check stock and delivery at the channel's focal point"
+   ]
+  },
+  "incidents": [
+   {
+    "region": "Southeast",
+    "channel": "TT",
+    "skus": [
+     "RTD-110",
+     "RTD-180",
+     "RTD-180LS"
+    ],
+    "direction": -1,
+    "change_pct": -0.6879749695400934,
+    "actual": 1595074813,
+    "baseline": 5112009157.24278,
+    "gap_vnd": 3516934344.24278,
+    "agreed": [
+     "yoy",
+     "l4w",
+     "seasonal"
+    ],
+    "start_week": "2026-11-02",
+    "baselines": [
+     {
+      "key": "yoy",
+      "expected": 5078794512,
+      "agrees": true
+     },
+     {
+      "key": "l4w",
+      "expected": 5211217873.5,
+      "agrees": true
+     },
+     {
+      "key": "seasonal",
+      "expected": 5046015086.228339,
+      "agrees": true
+     }
+    ],
+    "trend": [
+     [
+      "2026-08-24",
+      6082933089,
+      5178952703.487867
+     ],
+     [
+      "2026-08-31",
+      6109903315,
+      5305585889.118262
+     ],
+     [
+      "2026-09-07",
+      6003924516,
+      5282008059.986019
+     ],
+     [
+      "2026-09-14",
+      5230310658,
+      4950819947.623547
+     ],
+     [
+      "2026-09-21",
+      5298563319,
+      4900120085.745276
+     ],
+     [
+      "2026-09-28",
+      5388133951,
+      5058417233.909611
+     ],
+     [
+      "2026-10-05",
+      5188608773,
+      5191353291.512823
+     ],
+     [
+      "2026-10-12",
+      5485910952,
+      5142118677.086513
+     ],
+     [
+      "2026-10-19",
+      5183054497,
+      4964191313.062631
+     ],
+     [
+      "2026-10-26",
+      5106767176,
+      5062959249.340275
+     ],
+     [
+      "2026-11-02",
+      3794586146,
+      5021896313.032938
+     ],
+     [
+      "2026-11-09",
+      1595074813,
+      5112009157.24278
+     ]
+    ],
+    "cause": {
+     "outlets_share": 1.0020405901780238,
+     "per_outlet_share": -0.004860210805192818,
+     "main": null,
+     "clear": false,
+     "action": null,
+     "recipient": null,
+     "price_share": 0.0028196206271688035
+    },
+    "breakdown": {
+     "by": "npp",
+     "start": 5216641099.25,
+     "top": "NPP-Southeast-01",
+     "top_change": -3621566286.25,
+     "others": null,
+     "end": 1595074813
+    },
+    "key": "I17"
+   },
+   {
+    "region": "HCMC",
+    "channel": "MT",
+    "skus": [
+     "RTD-CAN240"
+    ],
+    "direction": 1,
+    "change_pct": 0.45637264454183324,
+    "actual": 4914075332,
+    "baseline": 3374188158.790871,
+    "gap_vnd": 1539887173.2091289,
+    "agreed": [
+     "l4w",
+     "seasonal"
+    ],
+    "start_week": "2026-11-09",
+    "baselines": [
+     {
+      "key": "yoy",
+      "expected": 4440888897,
+      "agrees": false
+     },
+     {
+      "key": "l4w",
+      "expected": 3523349076.5,
+      "agrees": true
+     },
+     {
+      "key": "seasonal",
+      "expected": 3225027241.0817423,
+      "agrees": true
+     }
+    ],
+    "trend": [
+     [
+      "2026-08-24",
+      4201599332,
+      3703903320.97015
+     ],
+     [
+      "2026-08-31",
+      3984326818,
+      3948516644.372864
+     ],
+     [
+      "2026-09-07",
+      4008253828,
+      4262019936.4170303
+     ],
+     [
+      "2026-09-14",
+      4007097240,
+      3561159365.8767724
+     ],
+     [
+      "2026-09-21",
+      4517659722,
+      3648402200.665362
+     ],
+     [
+      "2026-09-28",
+      4085668528,
+      3522760401.7786546
+     ],
+     [
+      "2026-10-05",
+      3342613744,
+      3621474859.1395454
+     ],
+     [
+      "2026-10-12",
+      3799348368,
+      3473464327.994049
+     ],
+     [
+      "2026-10-19",
+      3366525874,
+      3766966837.4197655
+     ],
+     [
+      "2026-10-26",
+      3681773327,
+      3736805794.3958282
+     ],
+     [
+      "2026-11-02",
+      3702483361,
+      3493146310.7834644
+     ],
+     [
+      "2026-11-09",
+      4914075332,
+      3729755071.527247
+     ]
+    ],
+    "cause": {
+     "outlets_share": 0.051904345285398695,
+     "per_outlet_share": 1.752555596365548,
+     "main": null,
+     "clear": false,
+     "action": null,
+     "recipient": null,
+     "price_share": -0.8044599416509465
+    },
+    "breakdown": {
+     "by": "sku",
+     "start": 3523349076.5,
+     "top": "RTD-CAN240",
+     "top_change": 1390726255.5,
+     "others": null,
+     "end": 4914075332
+    },
+    "key": "I18"
+   },
+   {
+    "region": "Hanoi",
+    "channel": "MT",
+    "skus": [
+     "PWD-BAG285"
+    ],
+    "direction": -1,
+    "change_pct": -0.4701805106950244,
+    "actual": 1650732265,
+    "baseline": 3115650326.803669,
+    "gap_vnd": 1464918061.803669,
+    "agreed": [
+     "yoy",
+     "l4w",
+     "seasonal"
+    ],
+    "start_week": "2026-10-05",
+    "baselines": [
+     {
+      "key": "yoy",
+      "expected": 3064603572,
+      "agrees": true
+     },
+     {
+      "key": "l4w",
+      "expected": 3404430854.75,
+      "agrees": true
+     },
+     {
+      "key": "seasonal",
+      "expected": 2877916553.661007,
+      "agrees": true
+     }
+    ],
+    "trend": [
+     [
+      "2026-08-24",
+      3407796308,
+      3229875100.61578
+     ],
+     [
+      "2026-08-31",
+      3601879877,
+      3210624875.8325925
+     ],
+     [
+      "2026-09-07",
+      3723520320,
+      3138015279.008541
+     ],
+     [
+      "2026-09-14",
+      3256411345,
+      3288120638.364947
+     ],
+     [
+      "2026-09-21",
+      3327089680,
+      3137635956.086927
+     ],
+     [
+      "2026-09-28",
+      3432342517,
+      3390435321.3512077
+     ],
+     [
+      "2026-10-05",
+      1604654442,
+      3159342427.8676286
+     ],
+     [
+      "2026-10-12",
+      1714874800,
+      3162869989.4301724
+     ],
+     [
+      "2026-10-19",
+      1674566926,
+      3347028768.923178
+     ],
+     [
+      "2026-10-26",
+      1984278338,
+      3214757320.8826623
+     ],
+     [
+      "2026-11-02",
+      1627219916,
+      3157113497.7019744
+     ],
+     [
+      "2026-11-09",
+      1650732265,
+      3115650326.803669
+     ]
+    ],
+    "cause": {
+     "outlets_share": 0.9756457983108228,
+     "per_outlet_share": 0.02339749035623152,
+     "main": "outlets",
+     "clear": true,
+     "action": "Check stock and delivery",
+     "recipient": "Regional RSM/ASM",
+     "price_share": 0.0009567113329455715
+    },
+    "breakdown": {
+     "by": "sku",
+     "start": 3404430854.75,
+     "top": "PWD-BAG285",
+     "top_change": -1753698589.75,
+     "others": null,
+     "end": 1650732265
+    },
+    "key": "I16"
+   }
+  ],
+  "key": {
+   "I16": {
+    "title": "Lost listing, Hanoi MT, powder bag 285 g (still open)",
+    "type": "delisting",
+    "true_driver": "distribution",
+    "explanation": "Half the stores stopped ordering the bag on the same day and have not come back.",
+    "npp_id": ""
+   },
+   "I17": {
+    "title": "Distributor stock-out, Southeast TT, RTD cartons (still open)",
+    "type": "stockout",
+    "true_driver": "distribution",
+    "explanation": "Distributor is out of stock on three carton products; most outlets cannot be supplied. Stock cover hit zero just before sales fell.",
+    "npp_id": "NPP-Southeast-01"
+   },
+   "I18": {
+    "title": "Unplanned deep discount, HCMC MT, can 240 ml (still open)",
+    "type": "pricing_error",
+    "true_driver": "price",
+    "explanation": "Net price fell about 25% with no promotion in the calendar; volume jumped. Margin is being given away.",
+    "npp_id": ""
+   },
+   "Q1": {
+    "title": "Missing load, HCMC distributor 01 (last two days, still open)",
+    "type": "missing_load",
+    "true_driver": "data_quality",
+    "explanation": "Not a business event. This distributor's last two days are absent from both sales and sell-in; the other distributor in the region has them.",
+    "npp_id": "NPP-HCMC-01"
+   }
+  }
+ },
+ "ask": [
+  {
+   "id": "sales_yoy",
+   "voice": true,
+   "vi": {
+    "question": "Doanh số Milo miền Tây tuần rồi so với cùng kỳ thế nào?",
+    "form": {
+     "kind": "answer",
+     "metric": "sales",
+     "period": "last_week",
+     "compare": "yoy",
+     "filters": {
+      "region": "Mekong",
+      "brand": "Milo"
+     }
+    },
+    "answer": {
+     "status": "answered",
+     "text": "Doanh số Miền Tây, Tuần 46/2026 (09/11–15/11/2026): 34,76 tỷ đồng. Tăng 4,0% so với cùng kỳ năm trước (33,43 tỷ đồng).",
+     "chart": {
+      "type": "number",
+      "title": "Doanh số Miền Tây, Tuần 46/2026 (09/11–15/11/2026)",
+      "unit": "VND",
+      "value": 34760000000.0,
+      "deviation_pct": 3.978462
+     },
+     "table": {
+      "columns": [
+       "Chỉ số",
+       "Tuần 46/2026 (09/11–15/11/2026)",
+       "Cùng kỳ năm trước",
+       "Thay đổi (VND)",
+       "Thay đổi (%)"
+      ],
+      "rows": [
+       [
+        "Doanh số",
+        34760000000.0,
+        33430000000.0,
+        1330000000.0,
+        3.978462
+       ]
+      ]
+     },
+     "sources": [
+      {
+       "kind": "data",
+       "name": "sales_daily",
+       "detail": "09/11–15/11/2026; so với Cùng kỳ năm trước: Tuần 46/2025 (10/11–16/11/2025) (dữ liệu mô phỏng)"
+      }
+     ],
+     "refusal": null,
+     "speech": "Doanh số Miền Tây, tuần 46 năm 2026: 34,76 tỷ đồng. Tăng 4,0 phần trăm so với cùng kỳ năm trước (33,43 tỷ đồng)."
+    },
+    "lookups": [
+     {
+      "params": {
+       "metric": "sales",
+       "period": [
+        "2026-11-09",
+        "2026-11-15"
+       ],
+       "compare": "yoy",
+       "compare_periods": [
+        [
+         "2025-11-10",
+         "2025-11-16"
+        ]
+       ],
+       "filters": {
+        "region": [
+         "Mekong"
+        ]
+       },
+       "by": null
+      },
+      "total": {
+       "value_now": 34758176232,
+       "value_before": 33430459580,
+       "change_pct": 3.9715776231635047
+      },
+      "queries": [
+       {
+        "table": "sales_daily",
+        "sums": [
+         "net_value_vnd"
+        ],
+        "start": "2026-11-09",
+        "end": "2026-11-15",
+        "filters": {
+         "region": [
+          "Mekong"
+         ]
+        },
+        "group_by": [],
+        "span": [
+         [
+          "2026-11-09",
+          "2026-11-15"
+         ],
+         [
+          "2025-11-10",
+          "2025-11-16"
+         ]
+        ]
+       },
+       {
+        "table": "sales_daily",
+        "sums": [
+         "net_value_vnd"
+        ],
+        "start": "2025-11-10",
+        "end": "2025-11-16",
+        "filters": {
+         "region": [
+          "Mekong"
+         ]
+        },
+        "group_by": [],
+        "span": [
+         [
+          "2026-11-09",
+          "2026-11-15"
+         ],
+         [
+          "2025-11-10",
+          "2025-11-16"
+         ]
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "en": {
+    "question": "What were Milo sales in the Mekong Delta last week compared with last year?",
+    "form": {
+     "kind": "answer",
+     "metric": "sales",
+     "period": "last_week",
+     "compare": "yoy",
+     "filters": {
+      "region": "Mekong",
+      "brand": "Milo"
+     }
+    },
+    "answer": {
+     "status": "answered",
+     "text": "Sales value (Mekong Delta), Week 46 2026 (9 Nov–15 Nov 2026): 34.76 billion VND. Up 4.0% vs same period last year (33.43 billion VND).",
+     "chart": {
+      "type": "number",
+      "title": "Sales value (Mekong Delta), Week 46 2026 (9 Nov–15 Nov 2026)",
+      "unit": "VND",
+      "value": 34760000000.0,
+      "deviation_pct": 3.978462
+     },
+     "table": {
+      "columns": [
+       "Metric",
+       "Week 46 2026 (9 Nov–15 Nov 2026)",
+       "Same period last year",
+       "Change (VND)",
+       "Change (%)"
+      ],
+      "rows": [
+       [
+        "Sales value",
+        34760000000.0,
+        33430000000.0,
+        1330000000.0,
+        3.978462
+       ]
+      ]
+     },
+     "sources": [
+      {
+       "kind": "data",
+       "name": "sales_daily",
+       "detail": "9 Nov–15 Nov 2026; vs Same period last year: Week 46 2025 (10 Nov–16 Nov 2025) (synthetic data)"
+      }
+     ],
+     "refusal": null,
+     "speech": "Sales value (Mekong Delta), week 46 of 2026: 34.76 billion dong. Up 4.0 percent compared with same period last year (33.43 billion dong)."
+    },
+    "lookups": [
+     {
+      "params": {
+       "metric": "sales",
+       "period": [
+        "2026-11-09",
+        "2026-11-15"
+       ],
+       "compare": "yoy",
+       "compare_periods": [
+        [
+         "2025-11-10",
+         "2025-11-16"
+        ]
+       ],
+       "filters": {
+        "region": [
+         "Mekong"
+        ]
+       },
+       "by": null
+      },
+      "total": {
+       "value_now": 34758176232,
+       "value_before": 33430459580,
+       "change_pct": 3.9715776231635047
+      },
+      "queries": [
+       {
+        "table": "sales_daily",
+        "sums": [
+         "net_value_vnd"
+        ],
+        "start": "2026-11-09",
+        "end": "2026-11-15",
+        "filters": {
+         "region": [
+          "Mekong"
+         ]
+        },
+        "group_by": [],
+        "span": [
+         [
+          "2026-11-09",
+          "2026-11-15"
+         ],
+         [
+          "2025-11-10",
+          "2025-11-16"
+         ]
+        ]
+       },
+       {
+        "table": "sales_daily",
+        "sums": [
+         "net_value_vnd"
+        ],
+        "start": "2025-11-10",
+        "end": "2025-11-16",
+        "filters": {
+         "region": [
+          "Mekong"
+         ]
+        },
+        "group_by": [],
+        "span": [
+         [
+          "2026-11-09",
+          "2026-11-15"
+         ],
+         [
+          "2025-11-10",
+          "2025-11-16"
+         ]
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "follow_up",
+   "voice": false,
+   "vi": {
+    "question": "Còn Hà Nội thì sao?",
+    "form": {
+     "kind": "answer",
+     "compare": "yoy",
+     "filters": {
+      "region": "Hanoi"
+     },
+     "follow_up": true
+    },
+    "answer": {
+     "status": "answered",
+     "text": "Doanh số Hà Nội, Tuần 46/2026 (09/11–15/11/2026): 42,99 tỷ đồng. Giảm 4,8% so với cùng kỳ năm trước (45,17 tỷ đồng).",
+     "chart": {
+      "type": "number",
+      "title": "Doanh số Hà Nội, Tuần 46/2026 (09/11–15/11/2026)",
+      "unit": "VND",
+      "value": 42990000000.0,
+      "deviation_pct": -4.826212
+     },
+     "table": {
+      "columns": [
+       "Chỉ số",
+       "Tuần 46/2026 (09/11–15/11/2026)",
+       "Cùng kỳ năm trước",
+       "Thay đổi (VND)",
+       "Thay đổi (%)"
+      ],
+      "rows": [
+       [
+        "Doanh số",
+        42990000000.0,
+        45170000000.0,
+        -2180000000.0,
+        -4.826212
+       ]
+      ]
+     },
+     "sources": [
+      {
+       "kind": "data",
+       "name": "sales_daily",
+       "detail": "09/11–15/11/2026; so với Cùng kỳ năm trước: Tuần 46/2025 (10/11–16/11/2025) (dữ liệu mô phỏng)"
+      }
+     ],
+     "refusal": null,
+     "speech": "Doanh số Hà Nội, tuần 46 năm 2026: 42,99 tỷ đồng. Giảm 4,8 phần trăm so với cùng kỳ năm trước (45,17 tỷ đồng)."
+    },
+    "lookups": [
+     {
+      "params": {
+       "metric": "sales",
+       "period": [
+        "2026-11-09",
+        "2026-11-15"
+       ],
+       "compare": "yoy",
+       "compare_periods": [
+        [
+         "2025-11-10",
+         "2025-11-16"
+        ]
+       ],
+       "filters": {
+        "region": [
+         "Hanoi"
+        ]
+       },
+       "by": null
+      },
+      "total": {
+       "value_now": 42994187301,
+       "value_before": 45167461615,
+       "change_pct": -4.811592762339917
+      },
+      "queries": [
+       {
+        "table": "sales_daily",
+        "sums": [
+         "net_value_vnd"
+        ],
+        "start": "2026-11-09",
+        "end": "2026-11-15",
+        "filters": {
+         "region": [
+          "Hanoi"
+         ]
+        },
+        "group_by": [],
+        "span": [
+         [
+          "2026-11-09",
+          "2026-11-15"
+         ],
+         [
+          "2025-11-10",
+          "2025-11-16"
+         ]
+        ]
+       },
+       {
+        "table": "sales_daily",
+        "sums": [
+         "net_value_vnd"
+        ],
+        "start": "2025-11-10",
+        "end": "2025-11-16",
+        "filters": {
+         "region": [
+          "Hanoi"
+         ]
+        },
+        "group_by": [],
+        "span": [
+         [
+          "2026-11-09",
+          "2026-11-15"
+         ],
+         [
+          "2025-11-10",
+          "2025-11-16"
+         ]
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "en": {
+    "question": "And in Hanoi?",
+    "form": {
+     "kind": "answer",
+     "compare": "yoy",
+     "filters": {
+      "region": "Hanoi",
+      "brand": "Milo"
+     },
+     "follow_up": true
+    },
+    "answer": {
+     "status": "answered",
+     "text": "Sales value (Hanoi), Week 46 2026 (9 Nov–15 Nov 2026): 42.99 billion VND. Down 4.8% vs same period last year (45.17 billion VND).",
+     "chart": {
+      "type": "number",
+      "title": "Sales value (Hanoi), Week 46 2026 (9 Nov–15 Nov 2026)",
+      "unit": "VND",
+      "value": 42990000000.0,
+      "deviation_pct": -4.826212
+     },
+     "table": {
+      "columns": [
+       "Metric",
+       "Week 46 2026 (9 Nov–15 Nov 2026)",
+       "Same period last year",
+       "Change (VND)",
+       "Change (%)"
+      ],
+      "rows": [
+       [
+        "Sales value",
+        42990000000.0,
+        45170000000.0,
+        -2180000000.0,
+        -4.826212
+       ]
+      ]
+     },
+     "sources": [
+      {
+       "kind": "data",
+       "name": "sales_daily",
+       "detail": "9 Nov–15 Nov 2026; vs Same period last year: Week 46 2025 (10 Nov–16 Nov 2025) (synthetic data)"
+      }
+     ],
+     "refusal": null,
+     "speech": "Sales value (Hanoi), week 46 of 2026: 42.99 billion dong. Down 4.8 percent compared with same period last year (45.17 billion dong)."
+    },
+    "lookups": [
+     {
+      "params": {
+       "metric": "sales",
+       "period": [
+        "2026-11-09",
+        "2026-11-15"
+       ],
+       "compare": "yoy",
+       "compare_periods": [
+        [
+         "2025-11-10",
+         "2025-11-16"
+        ]
+       ],
+       "filters": {
+        "region": [
+         "Hanoi"
+        ]
+       },
+       "by": null
+      },
+      "total": {
+       "value_now": 42994187301,
+       "value_before": 45167461615,
+       "change_pct": -4.811592762339917
+      },
+      "queries": [
+       {
+        "table": "sales_daily",
+        "sums": [
+         "net_value_vnd"
+        ],
+        "start": "2026-11-09",
+        "end": "2026-11-15",
+        "filters": {
+         "region": [
+          "Hanoi"
+         ]
+        },
+        "group_by": [],
+        "span": [
+         [
+          "2026-11-09",
+          "2026-11-15"
+         ],
+         [
+          "2025-11-10",
+          "2025-11-16"
+         ]
+        ]
+       },
+       {
+        "table": "sales_daily",
+        "sums": [
+         "net_value_vnd"
+        ],
+        "start": "2025-11-10",
+        "end": "2025-11-16",
+        "filters": {
+         "region": [
+          "Hanoi"
+         ]
+        },
+        "group_by": [],
+        "span": [
+         [
+          "2026-11-09",
+          "2026-11-15"
+         ],
+         [
+          "2025-11-10",
+          "2025-11-16"
+         ]
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "by_region",
+   "voice": false,
+   "vi": {
+    "question": "Doanh số theo vùng tuần rồi?",
+    "form": {
+     "kind": "answer",
+     "metric": "sales",
+     "period": "last_week",
+     "by": "region"
+    },
+    "answer": {
+     "status": "answered",
+     "text": "Doanh số, Tuần 46/2026 (09/11–15/11/2026): 219,34 tỷ đồng. Tăng 0,0% so với cùng kỳ năm trước (219,24 tỷ đồng). Cao nhất là Hà Nội (42,99 tỷ đồng), thấp nhất là Đông Nam Bộ (28,13 tỷ đồng). So với cùng kỳ năm trước: tăng ở 3, giảm ở 3 trong 6 vùng. Số liệu đã loại NPP-HCMC-01 (TP.HCM, Kênh truyền thống) do thiếu dữ liệu bán ra ngày 14–15/11/2026.",
+     "chart": {
+      "type": "bar_h",
+      "title": "Doanh số, Tuần 46/2026 (09/11–15/11/2026)",
+      "unit": "VND",
+      "categories": [
+       "Hà Nội",
+       "Miền Trung",
+       "TP.HCM",
+       "Miền Bắc (ngoài Hà Nội)",
+       "Miền Tây",
+       "Đông Nam Bộ"
+      ],
+      "series": [
+       {
+        "name": "Tuần 46/2026 (09/11–15/11/2026)",
+        "values": [
+         42990000000.0,
+         39440000000.0,
+         37930000000.0,
+         36080000000.0,
+         34760000000.0,
+         28130000000.0
+        ],
+        "role": "actual"
+       },
+       {
+        "name": "Cùng kỳ năm trước",
+        "values": [
+         45170000000.0,
+         37930000000.0,
+         38300000000.0,
+         34990000000.0,
+         33430000000.0,
+         29420000000.0
+        ],
+        "role": "baseline"
+       }
+      ]
+     },
+     "table": {
+      "columns": [
+       "Vùng",
+       "Tuần 46/2026 (09/11–15/11/2026)",
+       "Cùng kỳ năm trước",
+       "Thay đổi (VND)",
+       "Thay đổi (%)"
+      ],
+      "rows": [
+       [
+        "Miền Trung",
+        39440000000.0,
+        37930000000.0,
+        1510000000.0,
+        3.981018
+       ],
+       [
+        "TP.HCM",
+        37930000000.0,
+        38300000000.0,
+        -370000000.0,
+        -0.966057
+       ],
+       [
+        "Hà Nội",
+        42990000000.0,
+        45170000000.0,
+        -2180000000.0,
+        -4.826212
+       ],
+       [
+        "Miền Tây",
+        34760000000.0,
+        33430000000.0,
+        1330000000.0,
+        3.978462
+       ],
+       [
+        "Miền Bắc (ngoài Hà Nội)",
+        36080000000.0,
+        34990000000.0,
+        1090000000.0,
+        3.115176
+       ],
+       [
+        "Đông Nam Bộ",
+        28130000000.0,
+        29420000000.0,
+        -1290000000.0,
+        -4.384772
+       ],
+       [
+        "Tổng",
+        219340000000.0,
+        219240000000.0,
+        100000000.0,
+        0.045612
+       ]
+      ]
+     },
+     "sources": [
+      {
+       "kind": "data",
+       "name": "sales_daily",
+       "detail": "09/11–15/11/2026; so với Cùng kỳ năm trước: Tuần 46/2025 (10/11–16/11/2025) (dữ liệu mô phỏng)"
+      }
+     ],
+     "refusal": null,
+     "speech": "Doanh số, tuần 46 năm 2026: 219 tỷ đồng. Tăng 0,0 phần trăm so với cùng kỳ năm trước (219 tỷ đồng). Cao nhất là Hà Nội (42,99 tỷ đồng), thấp nhất là Đông Nam Bộ (28,13 tỷ đồng). Có ghi chú về dữ liệu trên màn hình."
+    },
+    "lookups": [
+     {
+      "params": {
+       "metric": "sales",
+       "period": [
+        "2026-11-09",
+        "2026-11-15"
+       ],
+       "compare": "yoy",
+       "compare_periods": [
+        [
+         "2025-11-10",
+         "2025-11-16"
+        ]
+       ],
+       "filters": {},
+       "by": "region"
+      },
+      "total": {
+       "value_now": 219341026880,
+       "value_before": 219241616868,
+       "change_pct": 0.04534267417843955
+      },
+      "queries": [
+       {
+        "table": "sales_daily",
+        "sums": [
+         "net_value_vnd"
+        ],
+        "start": "2026-11-09",
+        "end": "2026-11-15",
+        "filters": {},
+        "group_by": [
+         "region"
+        ],
+        "span": [
+         [
+          "2026-11-09",
+          "2026-11-15"
+         ],
+         [
+          "2025-11-10",
+          "2025-11-16"
+         ]
+        ]
+       },
+       {
+        "table": "sales_daily",
+        "sums": [
+         "net_value_vnd"
+        ],
+        "start": "2025-11-10",
+        "end": "2025-11-16",
+        "filters": {},
+        "group_by": [
+         "region"
+        ],
+        "span": [
+         [
+          "2026-11-09",
+          "2026-11-15"
+         ],
+         [
+          "2025-11-10",
+          "2025-11-16"
+         ]
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "en": {
+    "question": "Sales by region last week?",
+    "form": {
+     "kind": "answer",
+     "metric": "sales",
+     "period": "last_week",
+     "by": "region"
+    },
+    "answer": {
+     "status": "answered",
+     "text": "Sales value, Week 46 2026 (9 Nov–15 Nov 2026): 219.34 billion VND. Up 0.0% vs same period last year (219.24 billion VND). Highest: Hanoi (42.99 billion VND); lowest: Southeast (28.13 billion VND). Vs same period last year: up in 3, down in 3 of 6 regions. The figures leave out NPP-HCMC-01 (Ho Chi Minh City, Traditional trade) because its sell-out data is missing on 14–15 Nov 2026.",
+     "chart": {
+      "type": "bar_h",
+      "title": "Sales value, Week 46 2026 (9 Nov–15 Nov 2026)",
+      "unit": "VND",
+      "categories": [
+       "Hanoi",
+       "Central",
+       "Ho Chi Minh City",
+       "North (excluding Hanoi)",
+       "Mekong Delta",
+       "Southeast"
+      ],
+      "series": [
+       {
+        "name": "Week 46 2026 (9 Nov–15 Nov 2026)",
+        "values": [
+         42990000000.0,
+         39440000000.0,
+         37930000000.0,
+         36080000000.0,
+         34760000000.0,
+         28130000000.0
+        ],
+        "role": "actual"
+       },
+       {
+        "name": "Same period last year",
+        "values": [
+         45170000000.0,
+         37930000000.0,
+         38300000000.0,
+         34990000000.0,
+         33430000000.0,
+         29420000000.0
+        ],
+        "role": "baseline"
+       }
+      ]
+     },
+     "table": {
+      "columns": [
+       "Region",
+       "Week 46 2026 (9 Nov–15 Nov 2026)",
+       "Same period last year",
+       "Change (VND)",
+       "Change (%)"
+      ],
+      "rows": [
+       [
+        "Central",
+        39440000000.0,
+        37930000000.0,
+        1510000000.0,
+        3.981018
+       ],
+       [
+        "Ho Chi Minh City",
+        37930000000.0,
+        38300000000.0,
+        -370000000.0,
+        -0.966057
+       ],
+       [
+        "Hanoi",
+        42990000000.0,
+        45170000000.0,
+        -2180000000.0,
+        -4.826212
+       ],
+       [
+        "Mekong Delta",
+        34760000000.0,
+        33430000000.0,
+        1330000000.0,
+        3.978462
+       ],
+       [
+        "North (excluding Hanoi)",
+        36080000000.0,
+        34990000000.0,
+        1090000000.0,
+        3.115176
+       ],
+       [
+        "Southeast",
+        28130000000.0,
+        29420000000.0,
+        -1290000000.0,
+        -4.384772
+       ],
+       [
+        "Total",
+        219340000000.0,
+        219240000000.0,
+        100000000.0,
+        0.045612
+       ]
+      ]
+     },
+     "sources": [
+      {
+       "kind": "data",
+       "name": "sales_daily",
+       "detail": "9 Nov–15 Nov 2026; vs Same period last year: Week 46 2025 (10 Nov–16 Nov 2025) (synthetic data)"
+      }
+     ],
+     "refusal": null,
+     "speech": "Sales value, week 46 of 2026: 219 billion dong. Up 0.0 percent compared with same period last year (219 billion dong). Highest: Hanoi (42.99 billion dong); lowest: Southeast (28.13 billion dong). There is a data note on screen."
+    },
+    "lookups": [
+     {
+      "params": {
+       "metric": "sales",
+       "period": [
+        "2026-11-09",
+        "2026-11-15"
+       ],
+       "compare": "yoy",
+       "compare_periods": [
+        [
+         "2025-11-10",
+         "2025-11-16"
+        ]
+       ],
+       "filters": {},
+       "by": "region"
+      },
+      "total": {
+       "value_now": 219341026880,
+       "value_before": 219241616868,
+       "change_pct": 0.04534267417843955
+      },
+      "queries": [
+       {
+        "table": "sales_daily",
+        "sums": [
+         "net_value_vnd"
+        ],
+        "start": "2026-11-09",
+        "end": "2026-11-15",
+        "filters": {},
+        "group_by": [
+         "region"
+        ],
+        "span": [
+         [
+          "2026-11-09",
+          "2026-11-15"
+         ],
+         [
+          "2025-11-10",
+          "2025-11-16"
+         ]
+        ]
+       },
+       {
+        "table": "sales_daily",
+        "sums": [
+         "net_value_vnd"
+        ],
+        "start": "2025-11-10",
+        "end": "2025-11-16",
+        "filters": {},
+        "group_by": [
+         "region"
+        ],
+        "span": [
+         [
+          "2026-11-09",
+          "2026-11-15"
+         ],
+         [
+          "2025-11-10",
+          "2025-11-16"
+         ]
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "distribution",
+   "voice": true,
+   "vi": {
+    "question": "Tỷ lệ điểm bán có hàng Milo lon 240 ở Hà Nội kênh ngoài gia đình tuần rồi bao nhiêu?",
+    "form": {
+     "kind": "answer",
+     "metric": "numeric_distribution",
+     "period": "last_week",
+     "filters": {
+      "region": "Hanoi",
+      "channel": "OOH",
+      "sku": "RTD-CAN240",
+      "brand": "Milo"
+     }
+    },
+    "answer": {
+     "status": "answered",
+     "text": "Tỷ lệ điểm bán có hàng Hà Nội, Ngoài gia đình, Milo lon 240 ml, Tuần 46/2026 (09/11–15/11/2026), tại ngày 15/11/2026: 39,2%. Giảm 0,8 điểm phần trăm so với cùng kỳ năm trước (40,0%).",
+     "chart": {
+      "type": "number",
+      "title": "Tỷ lệ điểm bán có hàng Hà Nội, Ngoài gia đình, Milo lon 240 ml, Tuần 46/2026 (09/11–15/11/2026)",
+      "unit": "%",
+      "value": 39.2,
+      "deviation_pct": -2.0
+     },
+     "table": {
+      "columns": [
+       "Chỉ số",
+       "Tuần 46/2026 (09/11–15/11/2026)",
+       "Cùng kỳ năm trước",
+       "Thay đổi (điểm %)",
+       "Thay đổi (%)"
+      ],
+      "rows": [
+       [
+        "Tỷ lệ điểm bán có hàng",
+        39.2,
+        40.0,
+        -0.8,
+        -2.0
+       ]
+      ]
+     },
+     "sources": [
+      {
+       "kind": "data",
+       "name": "sales_daily",
+       "detail": "Ngày 15/11/2026; so với 16/11/2025 (dữ liệu mô phỏng)"
+      },
+      {
+       "kind": "data",
+       "name": "dim_region_channel",
+       "detail": "Tổng số điểm bán theo vùng và kênh (dữ liệu mô phỏng)"
+      }
+     ],
+     "refusal": null,
+     "speech": "Tỷ lệ điểm bán có hàng Hà Nội, Ngoài gia đình, Milo lon 240 mi li lít, tuần 46 năm 2026, tại ngày 15 tháng 11 năm 2026: 39,2 phần trăm. Giảm 0,8 điểm phần trăm so với cùng kỳ năm trước (40,0 phần trăm)."
+    },
+    "lookups": [
+     {
+      "params": {
+       "metric": "numeric_distribution",
+       "period": [
+        "2026-11-09",
+        "2026-11-15"
+       ],
+       "compare": "yoy",
+       "compare_periods": [
+        [
+         "2025-11-10",
+         "2025-11-16"
+        ]
+       ],
+       "filters": {
+        "region": [
+         "Hanoi"
+        ],
+        "channel": [
+         "OOH"
+        ],
+        "sku": [
+         "RTD-CAN240"
+        ]
+       },
+       "by": null
+      },
+      "total": {
+       "value_now": 39.22727272727273,
+       "value_before": 40.04545454545455,
+       "change_pct": -2.0431328036322407
+      },
+      "queries": [
+       {
+        "table": "dim_region_channel",
+        "sums": [
+         "universe_outlets"
+        ],
+        "filters": {
+         "region": [
+          "Hanoi"
+         ],
+         "channel": [
+          "OOH"
+         ]
+        },
+        "group_by": [
+         "region",
+         "channel"
+        ]
+       },
+       {
+        "table": "sales_daily",
+        "sums": [
+         "active_outlets_28d"
+        ],
+        "start": "2026-11-15",
+        "end": "2026-11-15",
+        "filters": {
+         "region": [
+          "Hanoi"
+         ],
+         "channel": [
+          "OOH"
+         ],
+         "sku": [
+          "RTD-CAN240"
+         ]
+        },
+        "group_by": [
+         "region",
+         "channel",
+         "sku"
+        ],
+        "span": [
+         [
+          "2026-11-15",
+          "2026-11-15"
+         ],
+         [
+          "2025-11-16",
+          "2025-11-16"
+         ]
+        ]
+       },
+       {
+        "table": "dim_region_channel",
+        "sums": [
+         "universe_outlets"
+        ],
+        "filters": {
+         "region": [
+          "Hanoi"
+         ],
+         "channel": [
+          "OOH"
+         ]
+        },
+        "group_by": [
+         "region",
+         "channel"
+        ]
+       },
+       {
+        "table": "sales_daily",
+        "sums": [
+         "active_outlets_28d"
+        ],
+        "start": "2025-11-16",
+        "end": "2025-11-16",
+        "filters": {
+         "region": [
+          "Hanoi"
+         ],
+         "channel": [
+          "OOH"
+         ],
+         "sku": [
+          "RTD-CAN240"
+         ]
+        },
+        "group_by": [
+         "region",
+         "channel",
+         "sku"
+        ],
+        "span": [
+         [
+          "2026-11-15",
+          "2026-11-15"
+         ],
+         [
+          "2025-11-16",
+          "2025-11-16"
+         ]
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "en": {
+    "question": "What is the numeric distribution of Milo can 240 in Hanoi, out of home, last week?",
+    "form": {
+     "kind": "answer",
+     "metric": "numeric_distribution",
+     "period": "last_week",
+     "filters": {
+      "region": "Hanoi",
+      "channel": "OOH",
+      "sku": "RTD-CAN240",
+      "brand": "Milo"
+     }
+    },
+    "answer": {
+     "status": "answered",
+     "text": "Numeric distribution (Hanoi, Out of home, RTD can 240 ml), Week 46 2026 (9 Nov–15 Nov 2026), on 15 Nov 2026: 39.2%. Down 0.8 percentage points vs same period last year (40.0%).",
+     "chart": {
+      "type": "number",
+      "title": "Numeric distribution (Hanoi, Out of home, RTD can 240 ml), Week 46 2026 (9 Nov–15 Nov 2026)",
+      "unit": "%",
+      "value": 39.2,
+      "deviation_pct": -2.0
+     },
+     "table": {
+      "columns": [
+       "Metric",
+       "Week 46 2026 (9 Nov–15 Nov 2026)",
+       "Same period last year",
+       "Change (% points)",
+       "Change (%)"
+      ],
+      "rows": [
+       [
+        "Numeric distribution",
+        39.2,
+        40.0,
+        -0.8,
+        -2.0
+       ]
+      ]
+     },
+     "sources": [
+      {
+       "kind": "data",
+       "name": "sales_daily",
+       "detail": "On 15 Nov 2026; vs 16 Nov 2025 (synthetic data)"
+      },
+      {
+       "kind": "data",
+       "name": "dim_region_channel",
+       "detail": "All outlets by region and channel (synthetic data)"
+      }
+     ],
+     "refusal": null,
+     "speech": "Numeric distribution (Hanoi, Out of home, RTD can 240 milliliters), week 46 of 2026, on 15 November 2026: 39.2 percent. Down 0.8 percentage points compared with same period last year (40.0 percent)."
+    },
+    "lookups": [
+     {
+      "params": {
+       "metric": "numeric_distribution",
+       "period": [
+        "2026-11-09",
+        "2026-11-15"
+       ],
+       "compare": "yoy",
+       "compare_periods": [
+        [
+         "2025-11-10",
+         "2025-11-16"
+        ]
+       ],
+       "filters": {
+        "region": [
+         "Hanoi"
+        ],
+        "channel": [
+         "OOH"
+        ],
+        "sku": [
+         "RTD-CAN240"
+        ]
+       },
+       "by": null
+      },
+      "total": {
+       "value_now": 39.22727272727273,
+       "value_before": 40.04545454545455,
+       "change_pct": -2.0431328036322407
+      },
+      "queries": [
+       {
+        "table": "dim_region_channel",
+        "sums": [
+         "universe_outlets"
+        ],
+        "filters": {
+         "region": [
+          "Hanoi"
+         ],
+         "channel": [
+          "OOH"
+         ]
+        },
+        "group_by": [
+         "region",
+         "channel"
+        ]
+       },
+       {
+        "table": "sales_daily",
+        "sums": [
+         "active_outlets_28d"
+        ],
+        "start": "2026-11-15",
+        "end": "2026-11-15",
+        "filters": {
+         "region": [
+          "Hanoi"
+         ],
+         "channel": [
+          "OOH"
+         ],
+         "sku": [
+          "RTD-CAN240"
+         ]
+        },
+        "group_by": [
+         "region",
+         "channel",
+         "sku"
+        ],
+        "span": [
+         [
+          "2026-11-15",
+          "2026-11-15"
+         ],
+         [
+          "2025-11-16",
+          "2025-11-16"
+         ]
+        ]
+       },
+       {
+        "table": "dim_region_channel",
+        "sums": [
+         "universe_outlets"
+        ],
+        "filters": {
+         "region": [
+          "Hanoi"
+         ],
+         "channel": [
+          "OOH"
+         ]
+        },
+        "group_by": [
+         "region",
+         "channel"
+        ]
+       },
+       {
+        "table": "sales_daily",
+        "sums": [
+         "active_outlets_28d"
+        ],
+        "start": "2025-11-16",
+        "end": "2025-11-16",
+        "filters": {
+         "region": [
+          "Hanoi"
+         ],
+         "channel": [
+          "OOH"
+         ],
+         "sku": [
+          "RTD-CAN240"
+         ]
+        },
+        "group_by": [
+         "region",
+         "channel",
+         "sku"
+        ],
+        "span": [
+         [
+          "2026-11-15",
+          "2026-11-15"
+         ],
+         [
+          "2025-11-16",
+          "2025-11-16"
+         ]
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "forecast",
+   "voice": false,
+   "vi": {
+    "question": "Tháng sau mình bán được bao nhiêu?",
+    "form": {
+     "kind": "refuse",
+     "period": "2026-11",
+     "refusal": "forecast"
+    },
+    "answer": {
+     "status": "refused",
+     "text": "Mình không có dữ liệu dự báo, chỉ có số liệu đã xảy ra. Thông tin này có thể có trong: Báo cáo kế hoạch và dự báo bán hàng (ví dụ).",
+     "chart": null,
+     "table": null,
+     "sources": [],
+     "refusal": {
+      "reason": "out_of_scope",
+      "kind": "forecast",
+      "message": "Mình không có dữ liệu dự báo, chỉ có số liệu đã xảy ra. Thông tin này có thể có trong: Báo cáo kế hoạch và dự báo bán hàng (ví dụ).",
+      "suggestions": [
+       "Xu hướng 8 tuần gần nhất",
+       "So với cùng kỳ năm trước"
+      ]
+     },
+     "speech": "Mình không có dữ liệu dự báo, chỉ có số liệu đã xảy ra. Thông tin này có thể có trong: Báo cáo kế hoạch và dự báo bán hàng (ví dụ)."
+    },
+    "lookups": []
+   },
+   "en": {
+    "question": "How much will we sell next month?",
+    "form": {
+     "kind": "refuse",
+     "metric": "sales",
+     "refusal": "forecast"
+    },
+    "answer": {
+     "status": "refused",
+     "text": "I have no forecast data, only what has already happened. This may be in: Sales planning and forecast reports (example).",
+     "chart": null,
+     "table": null,
+     "sources": [],
+     "refusal": {
+      "reason": "out_of_scope",
+      "kind": "forecast",
+      "message": "I have no forecast data, only what has already happened. This may be in: Sales planning and forecast reports (example).",
+      "suggestions": [
+       "Sales value"
+      ]
+     },
+     "speech": "I have no forecast data, only what has already happened. This may be in: Sales planning and forecast reports (example)."
+    },
+    "lookups": []
+   },
+   "parts": {
+    "why": {
+     "vi": "Mình không có dữ liệu dự báo, chỉ có số liệu đã xảy ra.",
+     "en": "I have no forecast data, only what has already happened."
+    },
+    "offer": {
+     "vi": [
+      "Xu hướng 8 tuần gần nhất",
+      "So với cùng kỳ năm trước"
+     ],
+     "en": [
+      "Trend over the last 8 weeks",
+      "Compared with the same period last year"
+     ]
+    },
+    "look_in": {
+     "vi": "Báo cáo kế hoạch và dự báo bán hàng",
+     "en": "Sales planning and forecast reports",
+     "is_example": true
+    }
+   }
+  },
+  {
+   "id": "document",
+   "voice": false,
+   "vi": {
+    "question": "Khuyến mãi tháng 11 năm 2026 có gì?",
+    "form": {
+     "kind": "document",
+     "period": "2026-11"
+    },
+    "answer": {
+     "status": "answered",
+     "text": "Theo tài liệu \"Lịch khuyến mãi Milo 2026\", mục \"Tháng 11/2026\" (tài liệu giả lập): bảng ở bên dưới.",
+     "chart": null,
+     "table": {
+      "columns": [
+       "Mã",
+       "Từ ngày",
+       "Đến ngày",
+       "Kênh",
+       "Vùng",
+       "Sản phẩm",
+       "Cách khuyến mãi",
+       "Mức giảm"
+      ],
+      "rows": [
+       [
+        "P109",
+        "11/11/2026",
+        "11/11/2026",
+        "Thương mại điện tử",
+        "Toàn quốc",
+        "Tất cả sản phẩm",
+        "Ngày đôi trên sàn",
+        "20%"
+       ]
+      ]
+     },
+     "sources": [
+      {
+       "kind": "doc",
+       "name": "lich-khuyen-mai-2026.md",
+       "detail": "Lịch khuyến mãi Milo 2026 › Tháng 11/2026"
+      }
+     ],
+     "refusal": null,
+     "speech": "Theo tài liệu Lịch khuyến mãi Milo 2026, mục tháng 11 năm 2026 (tài liệu giả lập): bảng trên màn hình."
+    },
+    "lookups": []
+   }
+  }
+ ],
+ "ontology": {
+  "metrics": 15,
+  "dimensions": 8,
+  "members": 32,
+  "synonyms": 231,
+  "metric_list": [
+   {
+    "key": "sales",
+    "label": {
+     "vi": "Doanh số",
+     "en": "Sales value"
+    },
+    "cadence": "daily",
+    "unit": "VND",
+    "synonyms": [
+     "doanh số",
+     "doanh thu",
+     "bán ra",
+     "bán được",
+     "sales"
+    ]
+   },
+   {
+    "key": "volume",
+    "label": {
+     "vi": "Sản lượng",
+     "en": "Volume"
+    },
+    "cadence": "daily",
+    "unit": "đơn vị bán lẻ",
+    "synonyms": [
+     "sản lượng",
+     "số hộp",
+     "số lượng",
+     "bao nhiêu hộp",
+     "volume"
+    ]
+   },
+   {
+    "key": "outlet_purchases",
+    "label": {
+     "vi": "Lượt điểm bán có mua hàng",
+     "en": "Outlet purchases"
+    },
+    "cadence": "daily",
+    "unit": "lượt điểm bán",
+    "synonyms": [
+     "điểm bán mua",
+     "lượt mua điểm bán",
+     "số điểm bán",
+     "outlets buying",
+     "outlet purchases"
+    ]
+   },
+   {
+    "key": "active_outlets",
+    "label": {
+     "vi": "Độ phủ điểm bán",
+     "en": "Active outlets"
+    },
+    "cadence": "daily",
+    "unit": "điểm bán",
+    "synonyms": [
+     "độ phủ",
+     "phủ",
+     "điểm bán hoạt động",
+     "distribution",
+     "active outlets"
+    ]
+   },
+   {
+    "key": "numeric_distribution",
+    "label": {
+     "vi": "Tỷ lệ điểm bán có hàng",
+     "en": "Numeric distribution"
+    },
+    "cadence": "daily",
+    "unit": "%",
+    "synonyms": [
+     "tỷ lệ phủ",
+     "% điểm bán",
+     "nd",
+     "numeric distribution"
+    ]
+   },
+   {
+    "key": "rate_of_sale",
+    "label": {
+     "vi": "Sản lượng mỗi lượt điểm bán",
+     "en": "Rate of sale"
+    },
+    "cadence": "daily",
+    "unit": "đơn vị / lượt điểm bán",
+    "synonyms": [
+     "sức bán",
+     "bán mỗi điểm",
+     "mỗi điểm bán bán",
+     "rate of sale",
+     "ros"
+    ]
+   },
+   {
+    "key": "net_price",
+    "label": {
+     "vi": "Giá bán bình quân",
+     "en": "Average net price"
+    },
+    "cadence": "daily",
+    "unit": "VND / đơn vị",
+    "synonyms": [
+     "giá",
+     "giá bán",
+     "giá bình quân",
+     "price",
+     "net price"
+    ]
+   },
+   {
+    "key": "sell_in",
+    "label": {
+     "vi": "Doanh số bán vào nhà phân phối",
+     "en": "Sell-in"
+    },
+    "cadence": "daily",
+    "unit": "VND",
+    "synonyms": [
+     "sell-in",
+     "sell in",
+     "bán vào",
+     "bán cho npp",
+     "bán cho nhà phân phối"
+    ]
+   },
+   {
+    "key": "distributor_stock",
+    "label": {
+     "vi": "Tồn kho nhà phân phối",
+     "en": "Distributor stock"
+    },
+    "cadence": "daily",
+    "unit": "đơn vị bán lẻ",
+    "synonyms": [
+     "tồn kho",
+     "tồn kho npp",
+     "hàng tồn",
+     "stock",
+     "inventory"
+    ]
+   },
+   {
+    "key": "days_of_cover",
+    "label": {
+     "vi": "Số ngày tồn kho",
+     "en": "Days of cover"
+    },
+    "cadence": "daily",
+    "unit": "ngày",
+    "synonyms": [
+     "số ngày tồn kho",
+     "tồn kho đủ bán",
+     "đủ bán mấy ngày",
+     "còn mấy ngày",
+     "ngày tồn"
+    ]
+   },
+   {
+    "key": "value_share",
+    "label": {
+     "vi": "Thị phần",
+     "en": "Value share"
+    },
+    "cadence": "monthly",
+    "unit": "%",
+    "synonyms": [
+     "thị phần",
+     "share",
+     "market share",
+     "thị phần giá trị",
+     "value share"
+    ]
+   },
+   {
+    "key": "volume_share",
+    "label": {
+     "vi": "Thị phần sản lượng",
+     "en": "Volume share"
+    },
+    "cadence": "monthly",
+    "unit": "%",
+    "synonyms": [
+     "thị phần sản lượng",
+     "volume share"
+    ]
+   },
+   {
+    "key": "penetration",
+    "label": {
+     "vi": "Tỷ lệ hộ mua",
+     "en": "Penetration"
+    },
+    "cadence": "monthly",
+    "unit": "% hộ",
+    "synonyms": [
+     "tỷ lệ hộ mua",
+     "độ thâm nhập",
+     "hộ mua",
+     "penetration",
+     "household penetration"
+    ]
+   },
+   {
+    "key": "purchase_frequency",
+    "label": {
+     "vi": "Số lần mua mỗi hộ",
+     "en": "Purchase frequency"
+    },
+    "cadence": "monthly",
+    "unit": "lần / hộ mua",
+    "synonyms": [
+     "tần suất mua",
+     "số lần mua",
+     "frequency",
+     "purchase frequency"
+    ]
+   },
+   {
+    "key": "spend_per_buyer",
+    "label": {
+     "vi": "Chi tiêu mỗi hộ mua",
+     "en": "Spend per buyer"
+    },
+    "cadence": "monthly",
+    "unit": "VND / hộ mua",
+    "synonyms": [
+     "chi tiêu mỗi hộ",
+     "spend per buyer",
+     "spend per household"
+    ]
+   }
+  ],
+  "regions": {
+   "HCMC": {
+    "label": {
+     "vi": "TP.HCM",
+     "en": "Ho Chi Minh City"
+    },
+    "synonyms": [
+     "tp hcm",
+     "hcm",
+     "sài gòn",
+     "saigon",
+     "thành phố"
+    ]
+   },
+   "Southeast": {
+    "label": {
+     "vi": "Đông Nam Bộ",
+     "en": "Southeast"
+    },
+    "synonyms": [
+     "đông nam bộ",
+     "miền đông",
+     "đnb",
+     "south east",
+     "southeast"
+    ]
+   },
+   "Mekong": {
+    "label": {
+     "vi": "Miền Tây",
+     "en": "Mekong Delta"
+    },
+    "synonyms": [
+     "miền tây",
+     "đbscl",
+     "đồng bằng sông cửu long",
+     "mekong",
+     "tây nam bộ"
+    ]
+   },
+   "Central": {
+    "label": {
+     "vi": "Miền Trung",
+     "en": "Central"
+    },
+    "synonyms": [
+     "miền trung",
+     "central"
+    ]
+   },
+   "Hanoi": {
+    "label": {
+     "vi": "Hà Nội",
+     "en": "Hanoi"
+    },
+    "synonyms": [
+     "hà nội",
+     "hn",
+     "ha noi",
+     "hanoi"
+    ]
+   },
+   "North": {
+    "label": {
+     "vi": "Miền Bắc (ngoài Hà Nội)",
+     "en": "North (excluding Hanoi)"
+    },
+    "synonyms": [
+     "các tỉnh phía bắc",
+     "bắc ngoài hà nội",
+     "miền bắc ngoài hà nội",
+     "miền bắc ngoài hn",
+     "north excluding hanoi"
+    ]
+   }
+  },
+  "region_groups": {
+   "South": {
+    "label": {
+     "vi": "Miền Nam (TP.HCM, Đông Nam Bộ, Miền Tây)",
+     "en": "South (HCMC, Southeast, Mekong)"
+    },
+    "members": [
+     "HCMC",
+     "Southeast",
+     "Mekong"
+    ],
+    "synonyms": [
+     "miền nam",
+     "phía nam",
+     "south"
+    ]
+   },
+   "NorthAll": {
+    "label": {
+     "vi": "Miền Bắc (gồm Hà Nội)",
+     "en": "North (including Hanoi)"
+    },
+    "members": [
+     "Hanoi",
+     "North"
+    ],
+    "synonyms": [
+     "miền bắc",
+     "phía bắc",
+     "north"
+    ]
+   }
+  },
+  "channels": {
+   "TT": {
+    "label": {
+     "vi": "Kênh truyền thống",
+     "en": "Traditional trade"
+    },
+    "synonyms": [
+     "tt",
+     "gt",
+     "truyền thống",
+     "tạp hóa",
+     "chợ"
+    ]
+   },
+   "MT": {
+    "label": {
+     "vi": "Kênh hiện đại",
+     "en": "Modern trade"
+    },
+    "synonyms": [
+     "mt",
+     "siêu thị",
+     "hiện đại",
+     "chuỗi",
+     "cửa hàng tiện lợi"
+    ]
+   },
+   "eCommerce": {
+    "label": {
+     "vi": "Thương mại điện tử",
+     "en": "eCommerce"
+    },
+    "synonyms": [
+     "online",
+     "tmđt",
+     "sàn",
+     "ecom",
+     "e-commerce"
+    ]
+   },
+   "OOH": {
+    "label": {
+     "vi": "Ngoài gia đình",
+     "en": "Out of home"
+    },
+    "synonyms": [
+     "ooh",
+     "ngoài gia đình",
+     "out of home",
+     "quán",
+     "căng tin"
+    ]
+   }
+  },
+  "skus": {
+   "RTD-180": {
+    "label": {
+     "vi": "Milo hộp 180 ml",
+     "en": "RTD carton 180 ml"
+    },
+    "segment": "RTD",
+    "synonyms": [
+     "hộp 180",
+     "180ml",
+     "180 ml",
+     "hộp lớn",
+     "carton 180"
+    ]
+   },
+   "RTD-110": {
+    "label": {
+     "vi": "Milo hộp 110 ml",
+     "en": "RTD carton 110 ml"
+    },
+    "segment": "RTD",
+    "synonyms": [
+     "hộp 110",
+     "110ml",
+     "110 ml",
+     "hộp nhỏ",
+     "carton 110"
+    ]
+   },
+   "RTD-180LS": {
+    "label": {
+     "vi": "Milo hộp 180 ml ít đường",
+     "en": "RTD carton 180 ml reduced sugar"
+    },
+    "segment": "RTD",
+    "synonyms": [
+     "ít đường",
+     "180 ít đường",
+     "giảm đường",
+     "less sugar",
+     "reduced sugar"
+    ]
+   },
+   "RTD-CAN240": {
+    "label": {
+     "vi": "Milo lon 240 ml",
+     "en": "RTD can 240 ml"
+    },
+    "segment": "RTD",
+    "synonyms": [
+     "lon 240",
+     "lon nước",
+     "240ml",
+     "240 ml",
+     "can 240"
+    ]
+   },
+   "PWD-SACH22": {
+    "label": {
+     "vi": "Milo bột gói 22 g",
+     "en": "Powder sachet 22 g"
+    },
+    "segment": "Powder",
+    "synonyms": [
+     "gói 22",
+     "gói",
+     "dây",
+     "sachet",
+     "22g"
+    ]
+   },
+   "PWD-BAG285": {
+    "label": {
+     "vi": "Milo bột bịch 285 g",
+     "en": "Powder bag 285 g"
+    },
+    "segment": "Powder",
+    "synonyms": [
+     "bịch 285",
+     "bịch",
+     "túi 285",
+     "bag 285",
+     "285g"
+    ]
+   },
+   "PWD-TIN400": {
+    "label": {
+     "vi": "Milo bột lon 400 g",
+     "en": "Powder tin 400 g"
+    },
+    "segment": "Powder",
+    "synonyms": [
+     "lon 400",
+     "lon bột",
+     "hộp thiếc",
+     "tin 400",
+     "400g"
+    ]
+   }
+  },
+  "segments": {
+   "RTD": {
+    "label": {
+     "vi": "Sữa uống liền",
+     "en": "Ready to drink"
+    },
+    "synonyms": [
+     "rtd",
+     "uống liền",
+     "sữa nước",
+     "hộp",
+     "ready to drink"
+    ]
+   },
+   "Powder": {
+    "label": {
+     "vi": "Sữa bột",
+     "en": "Powder"
+    },
+    "synonyms": [
+     "bột",
+     "powder",
+     "milo bột"
+    ]
+   }
+  },
+  "brands": {
+   "Milo": {
+    "label": {
+     "vi": "Milo",
+     "en": "Milo"
+    },
+    "synonyms": [
+     "milo"
+    ]
+   },
+   "Competitor A": {
+    "label": {
+     "vi": "Đối thủ A",
+     "en": "Competitor A"
+    },
+    "synonyms": [
+     "đối thủ a",
+     "competitor a"
+    ]
+   },
+   "Competitor B": {
+    "label": {
+     "vi": "Đối thủ B",
+     "en": "Competitor B"
+    },
+    "synonyms": [
+     "đối thủ b",
+     "competitor b"
+    ]
+   },
+   "Competitor C": {
+    "label": {
+     "vi": "Đối thủ C",
+     "en": "Competitor C"
+    },
+    "synonyms": [
+     "đối thủ c",
+     "competitor c"
+    ]
+   },
+   "Others": {
+    "label": {
+     "vi": "Nhãn khác",
+     "en": "Others"
+    },
+    "synonyms": [
+     "nhãn khác"
+    ]
+   },
+   "All others": {
+    "label": {
+     "vi": "Tất cả nhãn khác",
+     "en": "All others"
+    },
+    "synonyms": []
+   }
+  },
+  "periods": {
+   "yesterday": {
+    "synonyms": [
+     "hôm qua",
+     "hiện giờ",
+     "hiện tại",
+     "bây giờ",
+     "hiện nay"
+    ]
+   },
+   "this_week": {
+    "synonyms": [
+     "tuần này",
+     "tuần hiện tại",
+     "wtd",
+     "this week",
+     "week to date"
+    ]
+   },
+   "last_week": {
+    "synonyms": [
+     "tuần rồi",
+     "tuần qua",
+     "tuần trước",
+     "tuần trc",
+     "tuần vừa rồi"
+    ]
+   },
+   "this_month": {
+    "synonyms": [
+     "tháng này",
+     "tháng hiện tại",
+     "từ đầu tháng",
+     "mtd",
+     "this month"
+    ]
+   },
+   "last_month": {
+    "synonyms": [
+     "tháng trước",
+     "tháng rồi",
+     "tháng trc",
+     "tháng qua",
+     "tháng vừa rồi"
+    ]
+   },
+   "this_quarter": {
+    "synonyms": [
+     "quý này",
+     "qtd",
+     "this quarter",
+     "quarter to date"
+    ]
+   },
+   "last_quarter": {
+    "synonyms": [
+     "quý trước",
+     "quý rồi",
+     "quý trc",
+     "quý vừa rồi",
+     "quý vừa qua"
+    ]
+   },
+   "this_year": {
+    "synonyms": [
+     "năm nay",
+     "từ đầu năm",
+     "ytd",
+     "this year",
+     "year to date"
+    ]
+   }
+  },
+  "sales_synonyms": [
+   "doanh số",
+   "doanh thu",
+   "bán ra",
+   "bán được",
+   "sales",
+   "revenue",
+   "doanh số bán ra"
+  ],
+  "ambiguous": {
+   "lon": [
+    "RTD-CAN240",
+    "PWD-TIN400"
+   ]
+  }
+ },
+ "proof": {
+  "holdout": {
+   "right": 17,
+   "total": 20,
+   "file": "holdout-20261116-211041.md"
+  },
+  "tests": 813
+ },
+ "tokens": {
+  "input": 3722,
+  "output": 222,
+  "measured": "2026-11-21",
+  "model": "gemini-3.1-flash-lite"
+ }
+}

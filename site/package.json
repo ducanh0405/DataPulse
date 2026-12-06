@@ -1,0 +1,14 @@
+{
+  "name": "datapulse-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "check": "node check.mjs",
+    "build": "node check.mjs && vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "8.3.5"
+  }
+}

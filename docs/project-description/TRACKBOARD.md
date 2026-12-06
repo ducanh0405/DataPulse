@@ -174,6 +174,7 @@ Also needed for the demo, after step 5: the chat screen (C6) and the chart rules
 | E1 | Final scorecard: thresholds set on 2025 only, 2026 scored once, second random seed; misses reported | Answer key; `README.md` §11 (risk of tuning to our own key) | Đức Anh | 0.5 | Not started |
 | E2 | Demo put online with a link | Submission form | Đức Anh | 0.25 | Not started |
 | E3 | Demo script and video, about three minutes | DataPulse `demo-tro-ly-giong-noi.md` §6 | Bảo | 1 | Not started |
+| E3b | Explainer website for the judges, Vietnamese and English: the problem, Watch, Ask, the metric ontology, trust rules, results, architecture, cost estimate, pilot; every figure from the project's code (`scripts/dump_site_data.py`) | Bảo's request, 21 Nov | Bảo | 0.5 | In progress (21 Nov): built in `site/` on branch `feat/site`; deploy on Vercel by Bảo |
 | E4 | Proposal: the problem, the examples with their basis, how the product solves each | `README.md` §3, §7; `docs/research/` | Bảo | 1 | Not started |
 | E5 | Proposal: CMS-1 section | `docs/research/research_report.md` §10 | Bảo | 0.25 | Not started |
 | E6 | Proposal: SC-3 section | `data/README.md` fit check; B9 | Đức Anh | 0.25 | Not started |

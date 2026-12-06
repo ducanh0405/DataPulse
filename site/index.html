@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DataPulse</title>
+    <meta name="description" content="DataPulse: morning alerts and voice questions for the Milo brand team. Synthetic data." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      // Theme and language before the first paint: ?lang= in the link, else the saved choice,
+      // else the browser's first language if it is Vietnamese, else English.
+      try {
+        var t = localStorage.getItem("dp:theme");
+        if (t === "dark" || t === "light") document.documentElement.dataset.theme = t;
+      } catch (e) {}
+      (function () {
+        var q = new URLSearchParams(location.search).get("lang");
+        var saved = null;
+        try { saved = localStorage.getItem("dp:lang"); } catch (e) {}
+        var nav = (navigator.languages || [navigator.language || "en"])[0] || "en";
+        var lang = q === "vi" || q === "en" ? q : saved === "vi" || saved === "en" ? saved : /^vi/i.test(nav) ? "vi" : "en";
+        document.documentElement.lang = lang;
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#problem">Skip</a>
+    <header class="top">
+      <a class="brand" href="#top" aria-label="DataPulse">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 18h7l3-9 5 16 4-11 2 4h7" /></svg>
+        <span>DataPulse</span>
+      </a>
+      <nav class="links" aria-label="sections">
+        <a href="#problem" data-t="nav.problem"></a>
+        <a href="#watch" data-t="nav.watch"></a>
+        <a href="#ask" data-t="nav.ask"></a>
+        <a href="#ontology" data-t="nav.ontology"></a>
+        <a href="#proof" data-t="nav.proof"></a>
+        <a href="#cost" data-t="nav.cost"></a>
+        <a href="#pilot" data-t="nav.pilot"></a>
+      </nav>
+      <div class="controls">
+        <div class="lang" role="group" aria-label="Language">
+          <button type="button" data-lang="vi">VI</button>
+          <button type="button" data-lang="en">EN</button>
+        </div>
+        <button type="button" class="theme" data-t-title="theme" aria-label="theme">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" /><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" /></svg>
+        </button>
+      </div>
+    </header>
+    <div class="banner" data-t="synthetic"></div>
+
+    <main id="top">
+      <section class="hero">
+        <div class="wrap">
+          <p class="kicker" data-t="hero.kicker"></p>
+          <h1 data-t="hero.title"></h1>
+          <p class="lead" data-t="hero.lead"></p>
+          <ul class="chips">
+            <li data-t="hero.chip1"></li>
+            <li data-t="hero.chip2"></li>
+            <li data-t="hero.chip3"></li>
+          </ul>
+          <div class="pulse" id="pulse" aria-hidden="true"></div>
+          <p class="scroll-hint" data-t="hero.scroll"></p>
+        </div>
+      </section>
+
+      <section id="problem" class="band">
+        <div class="wrap">
+          <h2 data-t="problem.title"></h2>
+          <p class="lead" data-t="problem.lead"></p>
+          <div class="versus reveal">
+            <div class="col today">
+              <h3 data-t="problem.today"></h3>
+              <ol>
+                <li data-t="problem.t1"></li>
+                <li data-t="problem.t2"></li>
+                <li data-t="problem.t3"></li>
+                <li data-t="problem.t4"></li>
+              </ol>
+            </div>
+            <div class="arrow" aria-hidden="true">→</div>
+            <div class="col with">
+              <h3 data-t="problem.with"></h3>
+              <ol>
+                <li data-t="problem.w1"></li>
+                <li data-t="problem.w2"></li>
+                <li data-t="problem.w3"></li>
+                <li data-t="problem.w4"></li>
+              </ol>
+            </div>
+          </div>
+          <p class="fine" data-t="problem.note"></p>
+          <div class="copilot reveal">
+            <h3 data-t="copilot.title"></h3>
+            <p data-t="copilot.lead"></p>
+            <ul class="grid4">
+              <li data-t="copilot.1"></li>
+              <li data-t="copilot.2"></li>
+              <li data-t="copilot.3"></li>
+              <li data-t="copilot.4"></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="watch">
+        <div class="scrolly" data-scrolly="watch">
+          <div class="pin">
+            <div class="wrap head">
+              <p class="kicker" data-t="watch.kicker"></p>
+              <h2 data-t="watch.title"></h2>
+              <p class="lead" id="watch-lead"></p>
+            </div>
+            <div class="wrap grid">
+              <div class="stage"><div class="stage-in" id="watch-stage"></div></div>
+              <div class="steps" aria-live="polite">
+              <div class="step" data-step="0"><h3 data-t="watch.s0.t"></h3><p data-t="watch.s0.p"></p></div>
+              <div class="step" data-step="1"><h3 data-t="watch.s1.t"></h3><p data-t="watch.s1.p"></p></div>
+              <div class="step" data-step="2"><h3 data-t="watch.s2.t"></h3><p data-t="watch.s2.p"></p></div>
+              <div class="step" data-step="3"><h3 data-t="watch.s3.t"></h3><p data-t="watch.s3.p"></p></div>
+              <div class="step" data-step="4"><h3 data-t="watch.s4.t"></h3><p data-t="watch.s4.p"></p></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="ask" class="band">
+        <div class="scrolly" data-scrolly="ask">
+          <div class="pin">
+            <div class="wrap head">
+              <p class="kicker" data-t="ask.kicker"></p>
+              <h2 data-t="ask.title"></h2>
+              <p class="lead" data-t="ask.lead"></p>
+            </div>
+            <div class="wrap grid">
+              <div class="stage"><div class="stage-in" id="ask-stage"></div></div>
+              <div class="steps" aria-live="polite">
+              <div class="step" data-step="0"><h3 data-t="ask.s0.t"></h3><p data-t="ask.s0.p"></p></div>
+              <div class="step" data-step="1"><h3 data-t="ask.s1.t"></h3><p data-t="ask.s1.p"></p></div>
+              <div class="step" data-step="2"><h3 data-t="ask.s2.t"></h3><p data-t="ask.s2.p"></p></div>
+              <div class="step" data-step="3"><h3 data-t="ask.s3.t"></h3><p data-t="ask.s3.p"></p></div>
+              <div class="step" data-step="4"><h3 data-t="ask.s4.t"></h3><p data-t="ask.s4.p"></p></div>
+              <div class="step" data-step="5"><h3 data-t="ask.s5.t"></h3><p data-t="ask.s5.p"></p></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="wrap">
+          <h3 class="sub" data-t="ask.more"></h3>
+          <div class="examples reveal" id="ask-examples"></div>
+        </div>
+      </section>
+
+      <section id="ontology">
+        <div class="wrap">
+          <p class="kicker" data-t="onto.kicker"></p>
+          <h2 data-t="onto.title"></h2>
+          <p class="lead" data-t="onto.lead"></p>
+          <div class="stats" id="onto-stats"></div>
+          <div class="onto reveal">
+            <div class="onto-graph" id="onto-graph"></div>
+            <aside class="onto-panel" id="onto-panel"><p data-t="onto.hint"></p></aside>
+          </div>
+          <h3 class="sub" data-t="onto.does"></h3>
+          <div class="does" id="onto-does"></div>
+          <h3 class="sub" data-t="onto.tree"></h3>
+          <div class="tree reveal" id="onto-tree"></div>
+          <p class="fine" data-t="onto.honest"></p>
+        </div>
+      </section>
+
+      <section id="trust" class="band">
+        <div class="wrap">
+          <p class="kicker" data-t="trust.kicker"></p>
+          <h2 data-t="trust.title"></h2>
+          <div class="cards6" id="trust-cards"></div>
+        </div>
+      </section>
+
+      <section id="proof">
+        <div class="wrap">
+          <p class="kicker" data-t="proof.kicker"></p>
+          <h2 data-t="proof.title"></h2>
+          <p class="lead" data-t="proof.lead"></p>
+          <div class="proof" id="proof-cards"></div>
+          <p class="fine" data-t="proof.early"></p>
+        </div>
+      </section>
+
+      <section id="arch" class="band">
+        <div class="wrap">
+          <p class="kicker" data-t="arch.kicker"></p>
+          <h2 data-t="arch.title"></h2>
+          <p class="lead" data-t="arch.lead"></p>
+          <div class="arch reveal" id="arch-diagram"></div>
+        </div>
+      </section>
+
+      <section id="cost">
+        <div class="wrap">
+          <p class="kicker" data-t="cost.kicker"></p>
+          <h2 data-t="cost.title"></h2>
+          <p class="lead" data-t="cost.lead"></p>
+          <div class="cost" id="cost-calc"></div>
+          <p class="fine" id="cost-note"></p>
+        </div>
+      </section>
+
+      <section id="pilot" class="band">
+        <div class="wrap">
+          <p class="kicker" data-t="pilot.kicker"></p>
+          <h2 data-t="pilot.title"></h2>
+          <p class="lead" data-t="pilot.lead"></p>
+          <ol class="phases reveal" id="phases"></ol>
+          <h3 class="sub" data-t="pilot.measure"></h3>
+          <ul class="measures">
+            <li data-t="pilot.m1"></li>
+            <li data-t="pilot.m2"></li>
+            <li data-t="pilot.m3"></li>
+            <li data-t="pilot.m4"></li>
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="wrap">
+        <p data-t="foot.team"></p>
+        <p class="fine" id="foot-data"></p>
+      </div>
+    </footer>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
